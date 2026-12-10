@@ -3,6 +3,7 @@ import { PROJECT_BOOK_META } from '../../model/projectBookConfig'
 import type { ProjectBookEntry } from '../../model/projectBookData'
 
 const FALLBACK_COPY = projectsContent.fallback
+const FIELDS = projectsContent.fields
 
 type ProjectBookFallbackProps = {
   entries: readonly ProjectBookEntry[]
@@ -25,6 +26,8 @@ export function ProjectBookFallback({
     )
   }
 
+  const [cover, ...supporting] = active.images
+
   return (
     <div className="project-book-fallback" aria-label={PROJECT_BOOK_META.coverTitle}>
       <header className="project-book-fallback__header">
@@ -34,47 +37,81 @@ export function ProjectBookFallback({
           {PROJECT_BOOK_META.years}
         </p>
         <p className="project-book-fallback__count" aria-live="polite">
-          {active.number} / {String(entries.length).padStart(2, '0')}
+          {active.number} / {active.total}
         </p>
       </header>
 
-      <article className="project-book-fallback__spread">
+      <article
+        className="project-book-fallback__spread"
+        style={{ ['--project-accent' as string]: active.accent }}
+      >
         <div className="project-book-fallback__visual">
-          <img src={active.coverImage} alt="" />
-        </div>
-        <div className="project-book-fallback__copy">
-          <h3 className="project-book-fallback__title">{active.title}</h3>
-          <p className="project-book-fallback__summary">{active.summary}</p>
-          {active.role ? (
-            <p className="project-book-fallback__block">
-              <span>{FALLBACK_COPY.blocks.role}</span>
-              {active.role}
-            </p>
+          {cover ? (
+            <img
+              key={cover.src}
+              className="project-book-fallback__cover"
+              src={cover.src}
+              alt={cover.alt}
+              width={1280}
+              height={720}
+              decoding="async"
+            />
           ) : null}
+          {supporting.length ? (
+            <ul className="project-book-fallback__gallery">
+              {supporting.map((image) => (
+                <li key={image.src}>
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    width={1280}
+                    height={720}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
+        <div className="project-book-fallback__copy">
+          <p className="project-book-fallback__category">{active.category}</p>
+          <h3 className="project-book-fallback__title">{active.title}</h3>
+          <p className="project-book-fallback__subtitle">{active.subtitle}</p>
+          <p className="project-book-fallback__summary">{active.overview}</p>
+          <p className="project-book-fallback__block">
+            <span>{FIELDS.role}</span>
+            {active.role}
+          </p>
           {active.challenge ? (
             <p className="project-book-fallback__block">
-              <span>{FALLBACK_COPY.blocks.challenge}</span>
+              <span>{FIELDS.challenge}</span>
               {active.challenge}
             </p>
           ) : null}
-          {active.solution ? (
-            <p className="project-book-fallback__block">
-              <span>{FALLBACK_COPY.blocks.solution}</span>
-              {active.solution}
-            </p>
-          ) : null}
-          {active.results ? (
-            <p className="project-book-fallback__block">
-              <span>{FALLBACK_COPY.blocks.results}</span>
-              {active.results}
-            </p>
+          {active.contributions.length ? (
+            <div className="project-book-fallback__block">
+              <span>{FIELDS.contributions}</span>
+              <ul className="project-book-fallback__contributions">
+                {active.contributions.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           {active.technologies.length ? (
-            <ul className="project-book-fallback__tech">
+            <ul
+              className="project-book-fallback__tech"
+              aria-label={FIELDS.technologies}
+            >
               {active.technologies.map((tech) => (
                 <li key={tech}>{tech}</li>
               ))}
             </ul>
+          ) : null}
+          {active.confidentiality ? (
+            <p className="project-book-fallback__note">{active.confidentiality}</p>
           ) : null}
         </div>
       </article>
@@ -93,6 +130,7 @@ export function ProjectBookFallback({
               <button
                 type="button"
                 aria-current={index === spreadIndex ? 'true' : undefined}
+                aria-label={entry.title}
                 onClick={() => onSelect(index)}
               >
                 {entry.number}

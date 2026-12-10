@@ -34,7 +34,8 @@ export function framingDistance(args: {
   const fov = (args.fovDeg * Math.PI) / 180
   const halfWidth = (args.worldWidth / fill) * 0.5
   // Visible half-width at distance d: d * tan(fov/2) * aspect
-  const denom = Math.tan(fov * 0.5) * Math.max(0.5, args.aspect)
+  const aspect = Math.min(PROJECT_BOOK_CAMERA.maxFramingAspect, Math.max(0.5, args.aspect))
+  const denom = Math.tan(fov * 0.5) * aspect
   if (denom <= 1e-6) return PROJECT_BOOK_CAMERA.maxDistance
   return clampZoomDistance(halfWidth / denom)
 }

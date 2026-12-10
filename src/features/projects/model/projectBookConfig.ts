@@ -34,9 +34,14 @@ export const PROJECT_BOOK_CAMERA = {
   maxDistance: 6.0,
   /**
    * Target fraction of viewport width for the open spread.
-   * ~25% less than the prior 0.72 product close-up.
+   * ~13% larger than the previous 0.54 so case-study text reads at the default pose.
    */
-  openWidthFill: 0.54,
+  openWidthFill: 0.61,
+  /**
+   * Wider viewports frame as if they were this aspect, so the tilted spread's
+   * height never outgrows the panel when width-based framing pulls in close.
+   */
+  maxFramingAspect: 1.65,
   /**
    * Per-notch zoom scale (distance *= factor). Smaller = smoother scroll zoom.
    * Outward uses the factor; inward uses 1/factor.

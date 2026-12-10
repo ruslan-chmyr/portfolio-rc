@@ -9,6 +9,7 @@ import {
 import { Canvas } from '@react-three/fiber'
 import { ContactShadows } from '@react-three/drei'
 import type { Group } from 'three'
+import { formatContent, projectsContent } from '../../../../content'
 import {
   bookSheetCount,
   maxPageIndex,
@@ -35,6 +36,8 @@ import { ProjectBook } from './ProjectBook'
 import { ProjectBookFallback } from './ProjectBookFallback'
 import '../../styles/book-toolbar.css'
 
+const FIELDS = projectsContent.fields
+
 export type ProjectBookSceneProps = {
   entries: readonly ProjectBookEntry[]
   reducedMotion: boolean
@@ -45,10 +48,11 @@ export type ProjectBookSceneProps = {
 function BookLights() {
   return (
     <>
-      <ambientLight intensity={0.42} color="#c8d6ff" />
+      {/* Slightly brighter fill/key (was 0.42 / 1.85) so the paper reads whiter. */}
+      <ambientLight intensity={0.62} color="#c8d6ff" />
       <directionalLight
         castShadow
-        intensity={1.85}
+        intensity={2.05}
         color="#e8eeff"
         position={[2.2, 5.2, 2.4]}
         shadow-mapSize={[1024, 1024]}
@@ -76,15 +80,40 @@ function ActiveSpreadAnnouncement({
       </div>
     )
   }
+  const field = (label: string, value: string) =>
+    formatContent(projectsContent.a11y.field, { label, value })
   return (
     <div className="project-book-scene__sr" aria-live="polite">
       <h3>{active.title}</h3>
-      <p>{active.summary}</p>
-      {active.challenge ? <p>Challenge: {active.challenge}</p> : null}
-      {active.solution ? <p>Solution: {active.solution}</p> : null}
-      {active.results ? <p>Result: {active.results}</p> : null}
+      <p>{active.subtitle}</p>
+      <p>{active.overview}</p>
+      <p>{field(FIELDS.role, active.role)}</p>
+      {active.challenge ? <p>{field(FIELDS.challenge, active.challenge)}</p> : null}
+      {active.contributions.length ? (
+        <>
+          <h4>{FIELDS.contributions}</h4>
+          <ul>
+            {active.contributions.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {active.technologies.length ? (
-        <p>Technologies: {active.technologies.join(', ')}</p>
+        <p>{field(FIELDS.technologies, active.technologies.join(', '))}</p>
+      ) : null}
+      {active.confidentiality ? (
+        <p>{field(FIELDS.confidentiality, active.confidentiality)}</p>
+      ) : null}
+      {active.images.length ? (
+        <>
+          <h4>{projectsContent.a11y.images}</h4>
+          <ul>
+            {active.images.map((image) => (
+              <li key={image.src}>{image.alt}</li>
+            ))}
+          </ul>
+        </>
       ) : null}
     </div>
   )

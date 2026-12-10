@@ -29,19 +29,37 @@ export function sheetFaceCacheKey(face: BookSheetFace): string {
       return `cover:${PROJECT_BOOK_META.coverTitle}:${PROJECT_BOOK_META.years}`
     case 'backCover':
       return 'backCover'
-    case 'visual':
-      return `visual:${face.entry.id}:${face.entry.coverImage}`
+    case 'visual': {
+      const e = face.entry
+      // Fields painted by createProjectVisualPageCanvas.
+      return [
+        'visual',
+        e.id,
+        e.number,
+        e.total,
+        e.accent,
+        // Single-image pages print the alt text as a figure caption.
+        ...e.images.map((image) => `${image.role}=${image.src}=${image.alt}`),
+      ].join('|')
+    }
     case 'detail': {
       const e = face.entry
-      // Only fields painted by createProjectDetailPageCanvas.
+      // Fields painted by createProjectDetailPageCanvas.
       return [
         'detail',
         e.id,
+        e.number,
+        e.category,
         e.title,
-        e.summary,
-        e.role ?? '',
+        e.subtitle,
+        e.accent,
+        e.overview,
+        e.role,
+        e.challenge ?? '',
+        e.contributions.join('\u241e'),
         e.technologies.join(','),
-      ].join(':')
+        e.confidentiality ?? '',
+      ].join('|')
     }
   }
 }
@@ -64,7 +82,7 @@ function paintFaceCanvas(
     case 'visual':
       return createProjectVisualPageCanvas(face.entry, notify)
     case 'detail':
-      return createProjectDetailPageCanvas(face.entry)
+      return createProjectDetailPageCanvas(face.entry, notify)
   }
 }
 

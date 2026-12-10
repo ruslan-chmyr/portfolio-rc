@@ -17,7 +17,12 @@ import footer from './en/footer.json'
 import intro from './en/intro.json'
 import metadata from './en/metadata.json'
 import navigation from './en/navigation.json'
-import projects from './en/projects.json'
+import alty from './en/projects/alty.json'
+import angelbe from './en/projects/angelbe.json'
+import gamificationWidgets from './en/projects/gamification-widgets.json'
+import igamingBackoffice from './en/projects/igaming-backoffice.json'
+import projects from './en/projects/index.json'
+import revealio from './en/projects/revealio.json'
 import skills from './en/skills.json'
 import stories from './en/stories.json'
 import type {
@@ -29,6 +34,7 @@ import type {
   IntroContent,
   MetadataContent,
   NavigationContent,
+  ProjectCaseStudies,
   ProjectsContent,
   SkillsContent,
   StoriesContent,
@@ -43,6 +49,14 @@ export const introContent: IntroContent = intro
 export const metadataContent: MetadataContent = metadata
 export const navigationContent: NavigationContent = navigation
 export const projectsContent: ProjectsContent = projects
+/** Case studies keyed by project id; order lives in the projects model. */
+export const projectCaseStudies: ProjectCaseStudies = {
+  angelbe,
+  revealio,
+  alty,
+  'gamification-widgets': gamificationWidgets,
+  'igaming-backoffice': igamingBackoffice,
+}
 export const skillsContent: SkillsContent = skills
 export const storiesContent: StoriesContent = stories
 

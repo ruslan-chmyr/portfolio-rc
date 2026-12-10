@@ -11,10 +11,16 @@ function entry(id: string): ProjectBookEntry {
   return {
     id,
     number: id,
+    total: '03',
     title: id,
-    summary: id,
+    subtitle: id,
+    category: id,
+    overview: id,
+    role: id,
+    contributions: [],
     technologies: [],
-    coverImage: `cover:${id}`,
+    images: [{ role: 'cover', src: `cover:${id}`, alt: id }],
+    accent: '#000000',
   }
 }
 
