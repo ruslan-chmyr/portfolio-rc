@@ -24,20 +24,30 @@
     "zoomHint": "Scroll to zoom"
   },
   "page": {
-    "kicker": "{number}  ·  PROJECT",
-    "focusLabel": "FOCUS",
-    "technologiesLabel": "TECHNOLOGIES"
+    "kicker": "{number}  ·  {category}",
+    "count": "/ {total}"
   },
   "fallback": {
     "empty": "Projects coming soon.",
     "navLabel": "Project spreads",
     "previous": "Previous",
-    "next": "Next",
-    "blocks": {
-      "role": "Focus",
-      "challenge": "Challenge",
-      "solution": "Solution",
-      "results": "Result"
-    }
+    "next": "Next"
+  },
+  "fields": {
+    "overview": "Overview",
+    "role": "My role",
+    "challenge": "Challenge",
+    "contributions": "Key contributions",
+    "technologies": "Technologies",
+    "confidentiality": "Confidentiality"
+  },
+  "imageRoles": {
+    "cover": "Overview",
+    "product": "Product",
+    "engineering": "Engineering"
+  },
+  "a11y": {
+    "field": "{label}: {value}",
+    "images": "Project images"
   }
 }

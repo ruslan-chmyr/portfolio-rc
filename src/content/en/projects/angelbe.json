@@ -1,0 +1,29 @@
+{
+  "title": "Angelbe",
+  "subtitle": "Multi-Tenant Architecture & Product Ownership",
+  "category": "Multi-tenant SaaS platform",
+  "overview": "A multi-tenant SaaS platform for corporate social responsibility and community engagement. Organizations publish social-impact initiatives, run voting and present them under their own brand and domain.",
+  "role": "Frontend engineer owning the platform frontend from architecture to delivery.",
+  "challenge": "Each tenant needed its own branding, content and domain without maintaining a separate frontend for every client.",
+  "contributions": [
+    "Built a configuration-driven Next.js application that renders tenant-specific branding, content and settings from one codebase.",
+    "Separated tenant configuration from reusable React components, keeping client-specific conditions out of shared UI.",
+    "Developed the central admin panel for projects, voting configuration, users, pages and tenant branding.",
+    "Kept the admin panel and tenant-facing sites as independent frontend applications, with custom domain support per tenant."
+  ],
+  "technologies": ["React", "Next.js", "TypeScript"],
+  "images": {
+    "cover": {
+      "src": "/images/angelbe/01-cover.webp",
+      "alt": "Angelbe overview: a tenant website listing active social-impact initiatives with voting, next to the admin panel with project, voting and branding settings."
+    },
+    "product": {
+      "src": "/images/angelbe/02-product.webp",
+      "alt": "Angelbe admin panel showing the project list, voting configuration with single and multi-choice options, and tenant branding with logo, brand colors and custom domain."
+    },
+    "engineering": {
+      "src": "/images/angelbe/03-engineering.webp",
+      "alt": "Architecture diagram: a central admin panel and tenant configuration feed one shared Next.js application that renders multiple branded tenant websites on their own domains."
+    }
+  }
+}

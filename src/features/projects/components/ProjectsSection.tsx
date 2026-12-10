@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from 'react'
 import { projectsContent } from '../../../content'
-import { canUseWebGL, prefersReducedMotion } from '../../skills/lib/webglSupport'
+import { useNearViewport } from '../../skills/hooks/useNearViewport'
+import { canUseWebGL } from '../../skills/lib/webglSupport'
 import { useProjectBookPreloadTrigger } from '../hooks/useProjectBookPreloadTrigger'
 import { useProjectsBookModule } from '../hooks/useProjectsBookModule'
 import { useProjectsNavOwned } from '../hooks/useProjectsNavOwned'
+import { useProjectsPresentation } from '../hooks/useProjectsPresentation'
 import { useProjectsScrollTransition } from '../hooks/useProjectsScrollTransition'
-import { PROJECT_BOOK_SCENE } from '../model/projectBookConfig'
+import { isProjectsContentReady } from '../lib/projectsScrollConfig'
 import { PROJECT_BOOK_ENTRIES } from '../model/projectBookData'
 import { BookLoading } from './book/BookLoading'
 import { ProjectBookFallback } from './book/ProjectBookFallback'
@@ -26,32 +28,38 @@ export function ProjectsSection() {
     [],
   )
 
-  useProjectsScrollTransition(scrollTargets)
+  const { mode, bookFallback, reducedMotion } = useProjectsPresentation()
+  useProjectsScrollTransition(scrollTargets, mode)
 
   const projectsReady = useProjectsNavOwned()
   const [webgl] = useState(() => canUseWebGL())
-  const [reducedMotion] = useState(() => prefersReducedMotion())
-  const [isMobile] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      window.matchMedia(`(max-width: ${PROJECT_BOOK_SCENE.mobileMaxWidthPx}px)`)
-        .matches,
-  )
+  const sectionNear = useNearViewport(sectionRef, {
+    rootMargin: '40% 0px',
+    threshold: 0.01,
+    latch: true,
+    enabled: mode === 'static',
+  })
+  const contentReady = isProjectsContentReady({
+    mode,
+    navOwned: projectsReady,
+    sectionNear,
+  })
 
-  const canUseBook = webgl && !isMobile
+  const canUseBook = webgl && !bookFallback
   const shouldPreload = useProjectBookPreloadTrigger(sectionRef, canUseBook)
   // Canvas mounts only after Projects owns the wipe — never during live Skills.
-  const shouldMount = projectsReady && canUseBook
+  const shouldMount = contentReady && canUseBook
 
   const { status, Component: ProjectBookScene } =
     useProjectsBookModule(shouldPreload)
 
   const [fallbackSpread, setFallbackSpread] = useState(0)
-  const showBookContent = projectsReady
+  const showBookContent = contentReady
   const show3d =
     shouldMount &&
     Boolean(ProjectBookScene) &&
     status !== 'error'
+  const showFallback = !show3d && (status === 'error' || bookFallback || !webgl)
 
   return (
     <section
@@ -64,9 +72,9 @@ export function ProjectsSection() {
           ? 'idle'
           : show3d
             ? 'webgl'
-            : status === 'loading' || status === 'idle'
-              ? 'loading'
-              : 'fallback'
+            : showFallback
+              ? 'fallback'
+              : 'loading'
       }
     >
       <div ref={pinRef} className="projects-section__pin">
@@ -77,9 +85,9 @@ export function ProjectsSection() {
                 <ProjectBookScene
                   entries={PROJECT_BOOK_ENTRIES}
                   reducedMotion={reducedMotion}
-                  sectionVisible={projectsReady}
+                  sectionVisible={contentReady}
                 />
-              ) : status === 'error' || isMobile || !webgl ? (
+              ) : showFallback ? (
                 <ProjectBookFallback
                   entries={PROJECT_BOOK_ENTRIES}
                   spreadIndex={fallbackSpread}

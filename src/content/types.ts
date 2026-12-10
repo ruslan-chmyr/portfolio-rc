@@ -10,6 +10,10 @@ import type { PortfolioSectionId } from '../app/portfolio/lib/portfolioSections'
 import type { ContactSocialId } from '../features/contact/model/contactConfig'
 import type { ExperienceEntry } from '../features/experience/model/experienceConfig'
 import type {
+  ProjectId,
+  ProjectImageRole,
+} from '../features/projects/model/projectBookData'
+import type {
   SkillBoardCategory,
   SkillGroup,
   SkillId,
@@ -129,16 +133,60 @@ export type ProjectsContent = {
     a11yControlsLabel: string
     zoomHint: string
   }
-  /** Canvas-painted page labels. `kicker` accepts `{number}`. */
-  page: { kicker: string; focusLabel: string; technologiesLabel: string }
+  /**
+   * Canvas-painted page chrome. `kicker` accepts `{number}` and `{category}`;
+   * `count` accepts `{total}`.
+   */
+  page: { kicker: string; count: string }
+  /** Case-study field labels, shared by book pages, fallback and screen readers. */
+  fields: Record<
+    | 'overview'
+    | 'role'
+    | 'challenge'
+    | 'contributions'
+    | 'technologies'
+    | 'confidentiality',
+    string
+  >
+  /** Short captions for supporting images. */
+  imageRoles: Record<ProjectImageRole, string>
+  /** `field` accepts `{label}` and `{value}`. */
+  a11y: { field: string; images: string }
   fallback: {
     empty: string
     navLabel: string
     previous: string
     next: string
-    blocks: { role: string; challenge: string; solution: string; results: string }
   }
 }
+
+export type ProjectImageCopy = {
+  /** Path under `public/`, e.g. `/images/<project>/01-cover.webp`. */
+  src: string
+  alt: string
+}
+
+/** One commercial case study (`src/content/<locale>/projects/<id>.json`). */
+export type ProjectCaseStudyContent = {
+  title: string
+  subtitle: string
+  category: string
+  overview: string
+  role: string
+  challenge?: string
+  contributions: readonly string[]
+  technologies: readonly string[]
+  /** `cover` is the dominant visual; others are supporting images. */
+  images: { cover: ProjectImageCopy } & Partial<
+    Record<Exclude<ProjectImageRole, 'cover'>, ProjectImageCopy>
+  >
+  /** Shown for NDA / confidential work. */
+  confidentiality?: string
+  /** Only verified public URLs. */
+  links?: readonly { label: string; href: string }[]
+}
+
+export type ProjectCaseStudies = Record<ProjectId, ProjectCaseStudyContent>
 
 export type ExperienceContent = {
   heading: { title: string; lede: string }

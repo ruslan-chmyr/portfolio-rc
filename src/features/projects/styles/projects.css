@@ -109,6 +109,15 @@ html:has(.portfolio-chrome[data-mode='rail'][data-active-section='projects'])
   transform: none;
 }
 
+/*
+ * Experience tucks under Projects (--experience-underlap) for the scroll-wipe
+ * exit. The static layout (mobile / reduced motion) has no pinned exit, so the
+ * underlap would pull Experience over the whole Projects panel.
+ */
+.skills-projects-stack:has(> .projects-section--static) + .experience-section {
+  --experience-underlap: 0px;
+}
+
 @media (max-width: 1200px) {
   .projects-section {
     --projects-inset-x: 4.5vw;

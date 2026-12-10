@@ -112,17 +112,20 @@ export function SkinnedBookPage({
     const skeleton = new Skeleton(bones)
     const geometry = getSkinnedPageGeometry()
     const isCover = number === 0 || number === sheetCount - 1
+    // Printed pages stay matte enough that the key light does not burn out
+    // case-study text on the curved paper (was 0.18 — glossy streaks).
+    const PAGE_ROUGHNESS = 0.5
 
     const materials = [
       ...edgeMaterials,
       new MeshStandardMaterial({
         color: whiteColor,
-        roughness: isCover && number === 0 ? 0.72 : 0.18,
+        roughness: isCover && number === 0 ? 0.72 : PAGE_ROUGHNESS,
         metalness: isCover && number === 0 ? 0.12 : 0,
       }),
       new MeshStandardMaterial({
         color: whiteColor,
-        roughness: isCover && number === sheetCount - 1 ? 0.72 : 0.18,
+        roughness: isCover && number === sheetCount - 1 ? 0.72 : PAGE_ROUGHNESS,
         metalness: 0,
       }),
     ]

@@ -16,11 +16,20 @@ import {
 const entry = (overrides: Partial<ProjectBookEntry> = {}): ProjectBookEntry => ({
   id: 'alpha',
   number: '01',
+  total: '02',
   title: 'Alpha',
-  summary: 'Summary A',
+  subtitle: 'Subtitle A',
+  category: 'Category A',
+  overview: 'Overview A',
   role: 'Frontend',
+  challenge: 'Challenge A',
+  contributions: ['First', 'Second', 'Third'],
   technologies: ['React', 'Three'],
-  coverImage: '/img/a.jpg',
+  images: [
+    { role: 'cover', src: '/img/a.webp', alt: 'Cover A' },
+    { role: 'product', src: '/img/b.webp', alt: 'Product A' },
+  ],
+  accent: '#123456',
   ...overrides,
 })
 
@@ -33,14 +42,35 @@ describe('sheetFaceCacheKey', () => {
     const a: BookSheetFace = { kind: 'detail', entry: entry() }
     const b: BookSheetFace = {
       kind: 'detail',
-      entry: entry({ summary: 'Summary B' }),
+      entry: entry({ overview: 'Overview B' }),
     }
     const c: BookSheetFace = {
       kind: 'detail',
       entry: entry({ technologies: ['Vue'] }),
     }
+    const d: BookSheetFace = {
+      kind: 'detail',
+      entry: entry({ contributions: ['First', 'Second', 'Changed'] }),
+    }
+    const e: BookSheetFace = {
+      kind: 'detail',
+      entry: entry({ confidentiality: 'NDA' }),
+    }
+    const keyA = sheetFaceCacheKey(a)
+    for (const other of [b, c, d, e]) {
+      expect(sheetFaceCacheKey(other)).not.toBe(keyA)
+    }
+  })
+
+  it('changes when visual images change', () => {
+    const a: BookSheetFace = { kind: 'visual', entry: entry() }
+    const b: BookSheetFace = {
+      kind: 'visual',
+      entry: entry({
+        images: [{ role: 'cover', src: '/img/other.webp', alt: 'Other' }],
+      }),
+    }
     expect(sheetFaceCacheKey(a)).not.toBe(sheetFaceCacheKey(b))
-    expect(sheetFaceCacheKey(a)).not.toBe(sheetFaceCacheKey(c))
   })
 
   it('is stable for identical faces', () => {
@@ -55,6 +85,7 @@ describe('sheetFaceTexture cache lifecycle', () => {
     // jsdom has no real 2d context; stub so canvas painters can run.
     HTMLCanvasElement.prototype.getContext = vi.fn(() => {
       return {
+        setTransform: vi.fn(),
         fillRect: vi.fn(),
         fillText: vi.fn(),
         measureText: () => ({ width: 40 }),
@@ -65,6 +96,7 @@ describe('sheetFaceTexture cache lifecycle', () => {
         rect: vi.fn(),
         clip: vi.fn(),
         drawImage: vi.fn(),
+        fill: vi.fn(),
         strokeRect: vi.fn(),
         stroke: vi.fn(),
         moveTo: vi.fn(),

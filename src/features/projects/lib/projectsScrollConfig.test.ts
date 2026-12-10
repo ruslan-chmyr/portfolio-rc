@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   PROJECTS_SCROLL,
+  isProjectsContentReady,
   isSkillsEntranceDone,
   projectsExitDistancePx,
   projectsExitStartsAt,
@@ -99,5 +100,28 @@ describe('resolveProjectsTriggerStart', () => {
     } as unknown as HTMLElement
     expect(resolveProjectsTriggerStart(skills)).toBe(PROJECTS_SCROLL.triggerStart)
     expect(isSkillsEntranceDone(skills)).toBe(true)
+  })
+})
+
+describe('isProjectsContentReady', () => {
+  it('static layout reveals content near the viewport without nav ownership (empty mobile panel regression)', () => {
+    expect(
+      isProjectsContentReady({ mode: 'static', navOwned: false, sectionNear: true }),
+    ).toBe(true)
+  })
+
+  it('static layout waits until the section is near', () => {
+    expect(
+      isProjectsContentReady({ mode: 'static', navOwned: false, sectionNear: false }),
+    ).toBe(false)
+  })
+
+  it('scroll mode waits for the wipe to hand over nav ownership', () => {
+    expect(
+      isProjectsContentReady({ mode: 'scroll', navOwned: false, sectionNear: true }),
+    ).toBe(false)
+    expect(
+      isProjectsContentReady({ mode: 'scroll', navOwned: true, sectionNear: false }),
+    ).toBe(true)
   })
 })

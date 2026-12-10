@@ -70,6 +70,21 @@ export function selectProjectsPresentationMode(input: {
   return 'scroll'
 }
 
+/**
+ * Whether Projects should render its book (or fallback).
+ * - Scroll mode: only once the panel wipe hands nav ownership to Projects.
+ * - Static mode: there is no wipe, so ownership is never established —
+ *   reveal as soon as the section is near the viewport.
+ */
+export function isProjectsContentReady(input: {
+  mode: ProjectsPresentationMode
+  navOwned: boolean
+  sectionNear: boolean
+}): boolean {
+  if (input.navOwned) return true
+  return input.mode === 'static' && input.sectionNear
+}
+
 /** Entrance scrub only (Skills wipe → settled Projects). */
 export function projectsScrubDistancePx(viewportHeight: number): number {
   return Math.max(
