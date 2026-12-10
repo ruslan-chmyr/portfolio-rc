@@ -1,3 +1,4 @@
+import { experienceContent } from '../../../content'
 import { EXPERIENCE_ENTRIES } from '../model/experienceConfig'
 import { ExperienceTimeline } from './ExperienceTimeline'
 import '../styles/experience.css'
@@ -16,11 +17,10 @@ export function ExperienceSection() {
             intro={
               <header className="experience-section__header">
                 <h2 id="experience-heading" className="experience-section__title">
-                  Experience
+                  {experienceContent.heading.title}
                 </h2>
                 <p className="experience-section__lede">
-                  A journey through the products, teams, and challenges that
-                  shaped my engineering approach.
+                  {experienceContent.heading.lede}
                 </p>
               </header>
             }

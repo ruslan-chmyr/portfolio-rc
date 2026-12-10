@@ -1,3 +1,4 @@
+import { commonContent } from '../../../content'
 import { useTheme } from '../../theme/useTheme'
 import './ThemeToggle.css'
 
@@ -11,7 +12,11 @@ export function ThemeToggle() {
       className="theme-toggle"
       onClick={toggleTheme}
       aria-pressed={isDark}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={
+        isDark
+          ? commonContent.theme.switchToLight
+          : commonContent.theme.switchToDark
+      }
     >
       <span className="theme-toggle__icon" aria-hidden="true">
         {isDark ? (

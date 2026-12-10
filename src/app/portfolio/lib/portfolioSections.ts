@@ -1,3 +1,5 @@
+import { navigationContent } from '../../../content'
+
 export type PortfolioSectionId =
   | 'intro'
   | 'about'
@@ -23,10 +25,11 @@ export const PORTFOLIO_RAIL_SECTIONS: ReadonlySet<PortfolioSectionId> = new Set(
 ])
 
 
+const SECTION_COPY = navigationContent.sections
+
 export const PORTFOLIO_CURRENT_SECTION: PortfolioSectionEntry = {
   id: 'about',
-  number: '01',
-  title: 'About',
+  ...SECTION_COPY.about,
   targetId: 'about-heading',
 }
 
@@ -36,10 +39,10 @@ export function formatPortfolioSectionLabel(number: string, title: string) {
 
 /** Rows below 01 / About — single source of truth for editorial numbering. */
 export const PORTFOLIO_FOLLOWING_SECTIONS: PortfolioSectionEntry[] = [
-  { id: 'expertise', number: '02', title: 'Skills', targetId: 'expertise' },
-  { id: 'projects', number: '03', title: 'Projects', targetId: 'projects' },
-  { id: 'experience', number: '04', title: 'Experience', targetId: 'experience' },
-  { id: 'contact', number: '05', title: 'Contact', targetId: 'contact' },
+  { id: 'expertise', ...SECTION_COPY.expertise, targetId: 'expertise' },
+  { id: 'projects', ...SECTION_COPY.projects, targetId: 'projects' },
+  { id: 'experience', ...SECTION_COPY.experience, targetId: 'experience' },
+  { id: 'contact', ...SECTION_COPY.contact, targetId: 'contact' },
 ]
 
 /** Navigable portfolio sections in document order (excludes intro). */

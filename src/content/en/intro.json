@@ -1,0 +1,9 @@
+{
+  "caption": {
+    "separator": "·",
+    "segments": ["Portfolio", "Ruslan Chmyr", "Senior Frontend Developer"]
+  },
+  "scrollHint": {
+    "words": ["Scroll", "Down"]
+  }
+}

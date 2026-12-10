@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
+import { formatContent, storiesContent } from '../../../../content'
 import {
   canCloseStory,
   canOpenStory,
@@ -114,8 +115,11 @@ export function StoriesPanel({
       const categoryLabel = story ? storyCategoryLabel(story.category) : ''
       return {
         ...item,
-        eyebrow: `Highlight ${String(index + 1).padStart(2, '0')} · ${categoryLabel}`,
-        cta: 'Explore Highlight',
+        eyebrow: formatContent(storiesContent.card.eyebrow, {
+          index: String(index + 1).padStart(2, '0'),
+          category: categoryLabel,
+        }),
+        cta: storiesContent.card.cta,
       } satisfies CircularCarouselItem
     })
   }, [])
@@ -523,12 +527,12 @@ export function StoriesPanel({
         .filter(Boolean)
         .join(' ')}
       data-skills-stories-slot
-      aria-label="Engineering stories"
+      aria-label={storiesContent.panel.ariaLabel}
     >
       <div className="skills-stories__workspace">
         {!focusActive ? (
           <p className="skills-stories__eyebrow" aria-hidden="true">
-            Engineering stories
+            {storiesContent.panel.eyebrow}
           </p>
         ) : null}
 
@@ -570,14 +574,14 @@ export function StoriesPanel({
             parallax={reducedMotion || focusActive ? 0 : 0.08}
             stretch={0}
             momentum={0.48}
-            ariaLabel="Engineering stories carousel. Drag to explore, click or press Enter to open."
+            ariaLabel={storiesContent.panel.carouselLabel}
             onItemClick={handleItemClick}
           />
         </div>
 
         {!focusActive ? (
           <p className="skills-stories__hint" aria-hidden="true">
-            Drag to explore
+            {storiesContent.panel.hint}
           </p>
         ) : null}
 

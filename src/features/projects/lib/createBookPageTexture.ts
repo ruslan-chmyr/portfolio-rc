@@ -1,6 +1,9 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import logoSrc from '../../../assets/rc-logo-white.svg'
+import { commonContent, formatContent, projectsContent } from '../../../content'
 import type { ProjectBookEntry } from '../model/projectBookData'
+
+const PAGE_COPY = projectsContent.page
 
 const PAGE_W = 1024
 const PAGE_H = 1408
@@ -153,7 +156,7 @@ export function createProjectDetailPageCanvas(
 
   ctx.fillStyle = '#9a9388'
   ctx.font = `600 18px ${FONT}`
-  ctx.fillText(`${entry.number}  ·  PROJECT`, mx, y)
+  ctx.fillText(formatContent(PAGE_COPY.kicker, { number: entry.number }), mx, y)
   y += 58
 
   ctx.fillStyle = '#14120f'
@@ -167,7 +170,7 @@ export function createProjectDetailPageCanvas(
   if (entry.role) {
     ctx.fillStyle = '#9a9388'
     ctx.font = `600 16px ${FONT}`
-    ctx.fillText('FOCUS', mx, y)
+    ctx.fillText(PAGE_COPY.focusLabel, mx, y)
     y += 32
     ctx.fillStyle = '#2a2620'
     ctx.font = `500 26px ${FONT}`
@@ -178,7 +181,7 @@ export function createProjectDetailPageCanvas(
   if (entry.technologies.length) {
     ctx.fillStyle = '#9a9388'
     ctx.font = `600 16px ${FONT}`
-    ctx.fillText('TECHNOLOGIES', mx, y)
+    ctx.fillText(PAGE_COPY.technologiesLabel, mx, y)
     y += 38
 
     const chips = entry.technologies.slice(0, 6)
@@ -297,7 +300,7 @@ export function createBackCoverCanvas(onPaint?: PaintNotify): HTMLCanvasElement 
   ctx.fillStyle = 'rgba(180,186,196,0.45)'
   ctx.font = `500 22px ${FONT}`
   ctx.textAlign = 'center'
-  ctx.fillText('RC', PAGE_W / 2, PAGE_H * 0.52)
+  ctx.fillText(commonContent.brand.monogram, PAGE_W / 2, PAGE_H * 0.52)
   ctx.textAlign = 'left'
   onPaint?.()
   return canvas

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { skillsContent } from '../../../content'
 import { hasSkillDescription } from '../lib/skillSelection'
 import type { SkillDefinition } from '../model/skillsConfig'
 
@@ -54,9 +55,11 @@ export function SkillInspection({ skill }: SkillInspectionProps) {
           </>
         ) : (
           <>
-            <h3 className="skills-inspection__name">Beyond the stack.</h3>
+            <h3 className="skills-inspection__name">
+              {skillsContent.inspection.idleTitle}
+            </h3>
             <p className="skills-inspection__lede">
-              Tools, architecture, and the decisions behind what I build.
+              {skillsContent.inspection.idleLede}
             </p>
           </>
         )}

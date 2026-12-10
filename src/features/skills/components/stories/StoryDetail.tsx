@@ -1,8 +1,11 @@
+import { commonContent, storiesContent } from '../../../../content'
 import { getSkill } from '../../model/skillsConfig'
 import {
   storyCategoryLabel,
   type EngineeringStory,
 } from '../../model/storiesConfig'
+
+const SECTION_TITLES = storiesContent.detail.sections
 
 type StoryDetailProps = {
   story: EngineeringStory
@@ -32,7 +35,9 @@ export function StoryDetail({ story, onClose }: StoryDetailProps) {
     >
       <header className="skills-story-detail__header">
         <div className="skills-story-detail__meta">
-          <p className="skills-story-detail__eyebrow">Engineering Highlight</p>
+          <p className="skills-story-detail__eyebrow">
+            {storiesContent.detail.eyebrow}
+          </p>
           <p className="skills-story-detail__category">{categoryLabel}</p>
         </div>
         <button
@@ -40,7 +45,7 @@ export function StoryDetail({ story, onClose }: StoryDetailProps) {
           className="skills-story-detail__close"
           onClick={onClose}
         >
-          Close
+          {commonContent.actions.close}
         </button>
       </header>
 
@@ -50,17 +55,19 @@ export function StoryDetail({ story, onClose }: StoryDetailProps) {
       <p className="skills-story-detail__subtitle">{story.subtitle}</p>
 
       <div className="skills-story-detail__body">
-        <StorySection title="Challenge" body={story.challenge} />
-        <StorySection title="Engineering Decision" body={story.approach} />
+        <StorySection title={SECTION_TITLES.challenge} body={story.challenge} />
+        <StorySection title={SECTION_TITLES.approach} body={story.approach} />
         <StorySection
-          title="Implementation & Outcome"
+          title={SECTION_TITLES.outcome}
           body={story.outcome}
         />
       </div>
 
       {related.length > 0 ? (
         <footer className="skills-story-detail__related">
-          <h4 className="skills-story-detail__section-title">Related skills</h4>
+          <h4 className="skills-story-detail__section-title">
+            {storiesContent.detail.relatedSkills}
+          </h4>
           <ul className="skills-story-detail__skills">
             {related.map((skill) => (
               <li key={skill.id}>{skill.name}</li>

@@ -1,0 +1,27 @@
+{
+  "sections": {
+    "about": { "number": "01", "title": "About" },
+    "expertise": { "number": "02", "title": "Skills" },
+    "projects": { "number": "03", "title": "Projects" },
+    "experience": { "number": "04", "title": "Experience" },
+    "contact": { "number": "05", "title": "Contact" }
+  },
+  "landmarks": {
+    "primary": "Primary",
+    "rail": "Section primary",
+    "sectionIndex": "Portfolio sections"
+  },
+  "links": {
+    "contact": "Contact",
+    "resume": "Resume",
+    "resumeComingSoon": "Resume coming soon"
+  },
+  "menu": {
+    "toggle": "Menu",
+    "openLabel": "Open sections menu",
+    "closeLabel": "Close sections menu"
+  },
+  "sectionIndex": {
+    "goTo": "Go to {title}"
+  }
+}

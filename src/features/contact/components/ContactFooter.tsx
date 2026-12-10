@@ -2,7 +2,7 @@ import { navigatePortfolioSection } from '../../../app/portfolio'
 import logoOnDarkBg from '../../../assets/rc-logo-white.svg'
 import logoOnLightBg from '../../../assets/rc-logo-dark.svg'
 import { portfolioLogoSrc, useTheme } from '../../../shared/theme'
-import { CONTACT_CONFIG } from '../model/contactConfig'
+import { footerContent } from '../../../content'
 
 export function ContactFooter() {
   const { theme } = useTheme()
@@ -31,12 +31,12 @@ export function ContactFooter() {
             />
           </span>
           <div>
-            <p className="contact-footer__copy">{CONTACT_CONFIG.copyright}</p>
-            <p className="contact-footer__tagline">{CONTACT_CONFIG.tagline}</p>
+            <p className="contact-footer__copy">{footerContent.copyright}</p>
+            <p className="contact-footer__tagline">{footerContent.tagline}</p>
           </div>
         </div>
         <button type="button" className="contact-footer__top" onClick={onTop}>
-          <span className="contact-footer__top-label">Back to top</span>
+          <span className="contact-footer__top-label">{footerContent.backToTop}</span>
           <span className="contact-footer__top-icon" aria-hidden="true">
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
               <path

@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react'
+import { skillsContent } from '../../../content'
 import type { SkillEngageOptions } from '../lib/skillEngagement'
 import { getSkillsForBoard, type SkillBoardCategory, type SkillId } from '../model/skillsConfig'
 
@@ -24,7 +25,7 @@ export function SkillsKeyboardA11y({
   const skills = getSkillsForBoard(category)
 
   return (
-    <ul className="skills-keyboard-a11y" aria-label="Skill keys">
+    <ul className="skills-keyboard-a11y" aria-label={skillsContent.board.keysLabel}>
       {skills.map((skill) => {
         const selected = selectedSkillId === skill.id
         const skillId = skill.id as SkillId

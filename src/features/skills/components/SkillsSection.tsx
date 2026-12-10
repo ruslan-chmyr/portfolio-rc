@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { findPortfolioSection, formatPortfolioSectionLabel } from '../../../app/portfolio'
+import { skillsContent } from '../../../content'
 import { useKeyboardSound } from '../hooks/useKeyboardSound'
 import { useNearViewport } from '../hooks/useNearViewport'
 import { useSkillCategoryTransition } from '../hooks/useSkillCategoryTransition'
@@ -29,6 +31,12 @@ import { SkillSoundToggle } from './SkillSoundToggle'
 import { SkillsKeyboardFallback } from './SkillsKeyboardFallback'
 import { StoriesPanel } from './stories/StoriesPanel'
 import '../styles/skills.css'
+
+const SKILLS_SECTION = findPortfolioSection('expertise')!
+const SKILLS_SECTION_LABEL = formatPortfolioSectionLabel(
+  SKILLS_SECTION.number,
+  SKILLS_SECTION.title,
+)
 
 export function SkillsSection() {
   const sectionRef = useRef<HTMLElement>(null)
@@ -173,13 +181,13 @@ export function SkillsSection() {
                 ? 'pending'
                 : 'fallback'
       }
-      aria-label="Skills"
+      aria-label={SKILLS_SECTION.title}
     >
       <div className="skills-section__shell">
         <div className="skills-section__keyboard-panel">
           <div className="skills-section__board">
             <p className="skills-section__index" aria-hidden="true">
-              02 / Skills
+              {SKILLS_SECTION_LABEL}
             </p>
 
             <div ref={inspectionRef} className="skills-section__inspection-slot">
@@ -204,7 +212,7 @@ export function SkillsSection() {
             <div
               ref={stageRef}
               className="skills-section__stage"
-              aria-label="Interactive skills keyboard"
+              aria-label={skillsContent.board.ariaLabel}
             >
               <div className="skills-section__stars" aria-hidden />
               {canvasReady && SkillsKeyboardCanvas ? (

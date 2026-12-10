@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatContent, navigationContent } from '../../../content'
 import { navigatePortfolioSection } from '../lib/navigatePortfolioSection'
 import {
   formatPortfolioSectionLabel,
@@ -47,7 +48,9 @@ function SectionIndexRow({
     <button
       type="button"
       className="about-section__index about-section__index--inactive"
-      aria-label={`Go to ${section.title}`}
+      aria-label={formatContent(navigationContent.sectionIndex.goTo, {
+        title: section.title,
+      })}
       onClick={() => navigatePortfolioSection(section.id)}
     >
       <span className="about-section__index-label">{label}</span>
@@ -72,7 +75,7 @@ export function PortfolioSectionIndex() {
   }, [])
 
   return (
-    <nav className="about-section__index-column" aria-label="Portfolio sections">
+    <nav className="about-section__index-column" aria-label={navigationContent.landmarks.sectionIndex}>
       <SectionIndexRow section={PORTFOLIO_CURRENT_SECTION} active />
       <div className="about-section__index-stack">
         <span

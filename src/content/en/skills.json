@@ -1,0 +1,214 @@
+{
+  "inspection": {
+    "idleTitle": "Beyond the stack.",
+    "idleLede": "Tools, architecture, and the decisions behind what I build."
+  },
+  "board": {
+    "ariaLabel": "Interactive skills keyboard",
+    "keysLabel": "Skill keys",
+    "decorativeKey": "Decorative key",
+    "emptyCategory": "This category is coming soon."
+  },
+  "categories": {
+    "groupLabel": "Skill board category",
+    "boards": {
+      "fe": {
+        "label": "FE",
+        "ariaLabel": "Frontend skills board"
+      },
+      "ai": {
+        "label": "AI",
+        "ariaLabel": "AI skills board"
+      }
+    }
+  },
+  "sound": {
+    "mute": "Mute keyboard sounds",
+    "enable": "Enable keyboard sounds"
+  },
+  "groups": {
+    "core": "Core",
+    "state-data": "State & Data",
+    "architecture": "Architecture",
+    "performance": "Performance",
+    "testing": "Testing",
+    "tooling-ui": "Tooling & UI",
+    "automation": "Automation",
+    "llm": "LLM Engineering",
+    "data": "Data",
+    "ai-dev": "AI Development",
+    "integrations": "Integrations"
+  },
+  "items": {
+    "typescript": {
+      "name": "TypeScript",
+      "shortLabel": "TS",
+      "description": "Building type-safe applications with reusable contracts, predictable data flows, and maintainable architecture."
+    },
+    "javascript": {
+      "name": "JavaScript",
+      "shortLabel": "JS",
+      "description": "Designing shared business logic and reusable libraries for 10+ interactive widgets across web and mobile."
+    },
+    "react": {
+      "name": "React",
+      "shortLabel": "React",
+      "description": "Architecting complex React interfaces, from configurable admin panels to performance-critical data views."
+    },
+    "nextjs": {
+      "name": "Next.js",
+      "shortLabel": "Next",
+      "description": "Building configurable, multi-tenant frontend experiences with dynamic content, branding, and tenant-specific settings."
+    },
+    "redux-toolkit": {
+      "name": "Redux Toolkit",
+      "shortLabel": "Redux",
+      "description": "Managing complex application state with predictable updates and maintainable data flows."
+    },
+    "rtk-query": {
+      "name": "RTK Query",
+      "shortLabel": "RTK Q",
+      "description": "Handling API data, caching, and synchronization between server state and frontend interfaces."
+    },
+    "rest-apis": {
+      "name": "REST APIs",
+      "shortLabel": "REST",
+      "description": "Integrating frontend applications with backend services through reliable, maintainable API contracts."
+    },
+    "websockets": {
+      "name": "WebSockets",
+      "shortLabel": "WS",
+      "description": "Implementing real-time communication and event-driven updates in interactive applications."
+    },
+    "system-design": {
+      "name": "System Design",
+      "shortLabel": "System",
+      "description": "Designing reusable frontend systems with clear contracts, application boundaries, and cross-platform integration."
+    },
+    "micro-frontends": {
+      "name": "Micro Frontends",
+      "shortLabel": "MFE",
+      "description": "Structuring modular frontend applications with independent modules and reusable shared packages."
+    },
+    "module-federation": {
+      "name": "Module Federation",
+      "shortLabel": "Fed",
+      "description": "Building modular frontend architectures with Webpack Module Federation and shared application dependencies."
+    },
+    "nx-monorepos": {
+      "name": "Nx / Monorepos",
+      "shortLabel": "Nx",
+      "description": "Working with shared libraries, build pipelines, testing, and coordinated delivery across multiple applications."
+    },
+    "performance-optimization": {
+      "name": "Performance Optimization",
+      "shortLabel": "Perf",
+      "description": "Solving React rendering bottlenecks through virtualization, lighter component trees, and selective updates."
+    },
+    "virtualization": {
+      "name": "Virtualization",
+      "shortLabel": "Virtualization",
+      "description": "Keeping large editable tables responsive by rendering visible rows and mounting input components only when needed."
+    },
+    "jest": {
+      "name": "Jest",
+      "shortLabel": "Jest",
+      "description": "Writing unit tests for application logic, reusable modules, and predictable component behavior."
+    },
+    "vite": {
+      "name": "Vite",
+      "shortLabel": "Vite",
+      "description": "Using modern build tooling to streamline frontend development and maintain efficient build workflows."
+    },
+    "cicd": {
+      "name": "CI/CD",
+      "shortLabel": "CI/CD",
+      "description": "Working with automated build, test, validation, publishing, and deployment pipelines in Nx-based monorepos."
+    },
+    "material-ui": {
+      "name": "Material UI",
+      "shortLabel": "MUI",
+      "description": "Building consistent, reusable interfaces for complex administrative applications."
+    },
+    "react-testing-library": {
+      "name": "React Testing Library",
+      "shortLabel": "RTL",
+      "description": "Testing React components through user-focused interactions and observable application behavior."
+    },
+    "n8n": {
+      "name": "n8n",
+      "shortLabel": "n8n",
+      "description": "Building multi-step AI automations with external APIs, branching logic, retries, and structured result handling."
+    },
+    "workflow-automation": {
+      "name": "Workflow Automation",
+      "shortLabel": "Workflows",
+      "description": "Automating GitHub code reviews, research, and recruitment operations through integrated, multi-step workflows."
+    },
+    "webhooks": {
+      "name": "Webhooks",
+      "shortLabel": "Hooks",
+      "description": "Connecting event-driven systems through webhook triggers, automated processing, and API communication."
+    },
+    "llm-apis": {
+      "name": "LLM APIs",
+      "shortLabel": "LLM",
+      "description": "Integrating LLMs into workflows with contextual inputs, structured outputs, retries, and completeness validation."
+    },
+    "api-integrations": {
+      "name": "API Integrations",
+      "shortLabel": "APIs",
+      "description": "Integrating external platforms and AI services into automated workflows with structured data exchange."
+    },
+    "prompt-engineering": {
+      "name": "Prompt Engineering",
+      "shortLabel": "Prompts",
+      "description": "Structuring prompts, task context, and output requirements to improve consistency across LLM-powered workflows."
+    },
+    "ai-agents": {
+      "name": "AI Agents",
+      "shortLabel": "Agents",
+      "description": "Building configuration and chat interfaces for AI-agent workflows, connecting users to automated processes."
+    },
+    "data-extraction": {
+      "name": "Data Extraction",
+      "shortLabel": "Extraction",
+      "description": "Extracting structured information from emails, documents, and external sources using AI-powered workflows."
+    },
+    "data-enrichment": {
+      "name": "Data Enrichment",
+      "shortLabel": "Enrichment",
+      "description": "Combining external data sources and LLM processing to produce more complete, actionable information."
+    },
+    "cursor": {
+      "name": "Cursor",
+      "shortLabel": "Cursor",
+      "description": "Using AI-assisted development workflows to accelerate implementation, debugging, and codebase exploration."
+    },
+    "claude-code": {
+      "name": "Claude Code",
+      "shortLabel": "Claude",
+      "description": "Applying AI coding assistance to implementation planning, code analysis, and iterative development."
+    },
+    "github-copilot": {
+      "name": "GitHub Copilot",
+      "shortLabel": "Copilot",
+      "description": "Supporting development with AI-assisted suggestions, code generation, and routine implementation tasks."
+    },
+    "github-integration": {
+      "name": "GitHub Integration",
+      "shortLabel": "GitHub",
+      "description": "Processing pull request changes and diffs as inputs for automated AI-assisted code review."
+    },
+    "jira-integration": {
+      "name": "Jira Integration",
+      "shortLabel": "Jira",
+      "description": "Enriching automated code reviews with relevant Jira task context to support more actionable feedback."
+    },
+    "mcp": {
+      "name": "MCP",
+      "shortLabel": "MCP",
+      "description": "Exploring Model Context Protocol for connecting AI development tools with external context and capabilities."
+    }
+  }
+}

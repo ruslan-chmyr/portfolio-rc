@@ -6,6 +6,7 @@ export {
 } from './components/PortfolioActiveSectionMarker'
 export { PortfolioSectionIndex } from './components/PortfolioSectionIndex'
 export {
+  findPortfolioSection,
   formatPortfolioSectionLabel,
   PORTFOLIO_CURRENT_SECTION,
   PORTFOLIO_FOLLOWING_SECTIONS,

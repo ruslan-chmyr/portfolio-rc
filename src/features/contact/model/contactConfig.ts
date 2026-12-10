@@ -2,8 +2,20 @@ import {
   findPortfolioSection,
   formatPortfolioSectionLabel,
 } from '../../../app/portfolio/lib/portfolioSections'
+import { contactContent } from '../../../content'
 
 const CONTACT_SECTION = findPortfolioSection('contact')!
+
+/** Display order of social links; labels and URLs live in content. */
+export const CONTACT_SOCIAL_IDS = ['github', 'linkedin', 'telegram'] as const
+
+export type ContactSocialId = (typeof CONTACT_SOCIAL_IDS)[number]
+
+export type ContactSocial = {
+  id: ContactSocialId
+  label: string
+  href: string
+}
 
 /**
  * Contact section copy and verified public destinations.
@@ -13,43 +25,21 @@ export const CONTACT_CONFIG = {
     CONTACT_SECTION.number,
     CONTACT_SECTION.title,
   ),
-  availability: 'Open to opportunities',
-  headingLineOne: 'Have something',
-  headingLineTwo: 'in mind?',
-  description:
-    "I'm interested in ambitious products, challenging engineering problems, and meaningful collaborations. Let's connect.",
-  email: 'ruslan.chmyr.98@gmail.com',
-  formTitle: 'Or send me a message',
-  formLede: "Tell me a little about what you're working on.",
-  privacyNote:
-    'Your details will only be used to respond to your inquiry. Delivery uses a private email relay when configured.',
-  successMessage: "Thanks for reaching out! I'll get back to you soon.",
-  errorMessage:
-    'Something went wrong. Please try again or contact me directly by email.',
-  unavailableMessage:
-    'Message delivery is not configured yet. Please email me directly.',
-  copyright: '© 2026 Ruslan Chmyr',
-  tagline: 'Built with care & code.',
-  socials: [
-    {
-      id: 'github',
-      label: 'GitHub',
-      href: 'https://github.com/ruslan-chmyr',
-    },
-    {
-      id: 'linkedin',
-      label: 'LinkedIn',
-      href: 'https://www.linkedin.com/in/ruslan-chmyr-99419818a/',
-    },
-    {
-      id: 'telegram',
-      label: 'Telegram',
-      href: 'https://t.me/ruslanchhh',
-    },
-  ],
+  availability: contactContent.availability,
+  headingLineOne: contactContent.heading.lineOne,
+  headingLineTwo: contactContent.heading.lineTwo,
+  description: contactContent.description,
+  email: contactContent.email,
+  formTitle: contactContent.form.title,
+  formLede: contactContent.form.lede,
+  privacyNote: contactContent.form.privacyNote,
+  successMessage: contactContent.form.status.success,
+  errorMessage: contactContent.form.status.error,
+  unavailableMessage: contactContent.form.status.unavailable,
+  socials: CONTACT_SOCIAL_IDS.map(
+    (id): ContactSocial => ({ id, ...contactContent.socials[id] }),
+  ),
 } as const
-
-export type ContactSocial = (typeof CONTACT_CONFIG.socials)[number]
 
 /** Max lengths enforced client + server. */
 export const CONTACT_FIELD_LIMITS = {

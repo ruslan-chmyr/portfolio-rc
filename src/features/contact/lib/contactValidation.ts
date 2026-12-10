@@ -1,4 +1,7 @@
+import { contactContent, formatContent } from '../../../content'
 import { CONTACT_FIELD_LIMITS } from '../model/contactConfig'
+
+const MESSAGES = contactContent.validation
 
 export type ContactFormValues = {
   name: string
@@ -31,28 +34,32 @@ export function validateContactForm(
   const next = normalizeContactValues(values)
   const errors: ContactFieldErrors = {}
 
-  if (!next.name) errors.name = 'Please enter your name.'
+  if (!next.name) errors.name = MESSAGES.nameRequired
   else if (next.name.length > CONTACT_FIELD_LIMITS.name) {
-    errors.name = `Name must be under ${CONTACT_FIELD_LIMITS.name} characters.`
+    errors.name = formatContent(MESSAGES.nameTooLong, {
+      max: CONTACT_FIELD_LIMITS.name,
+    })
   }
 
-  if (!next.email) errors.email = 'Please enter your email.'
+  if (!next.email) errors.email = MESSAGES.emailRequired
   else if (next.email.length > CONTACT_FIELD_LIMITS.email) {
-    errors.email = 'Email is too long.'
+    errors.email = MESSAGES.emailTooLong
   } else if (!EMAIL_PATTERN.test(next.email)) {
-    errors.email = 'Please enter a valid email address.'
+    errors.email = MESSAGES.emailInvalid
   }
 
-  if (!next.message) errors.message = 'Please enter a message.'
+  if (!next.message) errors.message = MESSAGES.messageRequired
   else if (next.message.length < 10) {
-    errors.message = 'Message is a bit short — add a few more details.'
+    errors.message = MESSAGES.messageTooShort
   } else if (next.message.length > CONTACT_FIELD_LIMITS.message) {
-    errors.message = `Message must be under ${CONTACT_FIELD_LIMITS.message} characters.`
+    errors.message = formatContent(MESSAGES.messageTooLong, {
+      max: CONTACT_FIELD_LIMITS.message,
+    })
   }
 
   // Honeypot filled → treat as invalid without revealing the trap.
   if (next.company) {
-    errors.form = 'Unable to send this message.'
+    errors.form = MESSAGES.rejected
   }
 
   return errors

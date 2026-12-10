@@ -1,0 +1,43 @@
+{
+  "section": {
+    "ariaLabel": "Selected Projects"
+  },
+  "book": {
+    "coverTitle": "SELECTED WORK",
+    "years": "2022 — 2026",
+    "sceneLabel": "Interactive project book",
+    "loadingLabel": "Loading project book",
+    "toolbarLabel": "Book view controls",
+    "openLabel": "Open book",
+    "closeLabel": "Close book",
+    "nextLabel": "Next page",
+    "prevLabel": "Previous page",
+    "detailsLabel": "Project details",
+    "detailsCloseLabel": "Close details",
+    "resetViewLabel": "Reset view",
+    "zoomInLabel": "Zoom in",
+    "zoomOutLabel": "Zoom out",
+    "closeBookLabel": "Close book",
+    "fullscreenEnterLabel": "Enter fullscreen",
+    "fullscreenExitLabel": "Exit fullscreen",
+    "a11yControlsLabel": "Project book controls",
+    "zoomHint": "Scroll to zoom"
+  },
+  "page": {
+    "kicker": "{number}  ·  PROJECT",
+    "focusLabel": "FOCUS",
+    "technologiesLabel": "TECHNOLOGIES"
+  },
+  "fallback": {
+    "empty": "Projects coming soon.",
+    "navLabel": "Project spreads",
+    "previous": "Previous",
+    "next": "Next",
+    "blocks": {
+      "role": "Focus",
+      "challenge": "Challenge",
+      "solution": "Solution",
+      "results": "Result"
+    }
+  }
+}
