@@ -1,0 +1,24 @@
+{
+  "heroWords": {
+    "senior": "Senior",
+    "frontend": "Frontend",
+    "engineer": "Engineer"
+  },
+  "greeting": {
+    "text": "Hi, I'm Ruslan",
+    "emoji": "👋"
+  },
+  "intro": {
+    "lead": "I'm a Senior Frontend Engineer with 7+ years of commercial experience, passionate about solving challenging problems and turning complex ideas into intuitive, user-friendly interfaces.",
+    "detail": "My work focuses on building complex, data-heavy applications with React, Next.js and TypeScript, with an emphasis on frontend architecture, performance, and maintainability."
+  },
+  "expertise": {
+    "primary": "Frontend Architecture · AI Automation · Performance & System Design",
+    "secondary": "Admin Platforms / Back-Office Systems / Client-Facing Applications"
+  },
+  "portrait": {
+    "alt": "Ruslan Chmyr",
+    "caption": "Portrait of Ruslan Chmyr"
+  },
+  "scrollLabel": "Scroll"
+}

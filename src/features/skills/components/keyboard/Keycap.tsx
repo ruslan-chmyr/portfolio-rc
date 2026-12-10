@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { RoundedBox, Text } from '@react-three/drei'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import type { Group, Material, Mesh, Object3D } from 'three'
+import { skillsContent } from '../../../../content'
 import {
   pointerTypeToModality,
   type SkillEngageOptions,
@@ -64,7 +65,7 @@ export function Keycap({
   const interactive = Boolean(skill) && !interactionsLocked && !storyMuted
   const visual = skill ? getSkillVisual(skill) : null
   const label = skill?.shortLabel ?? keyDef.label
-  const accessibleName = skill?.name ?? label ?? 'Decorative key'
+  const accessibleName = skill?.name ?? label ?? skillsContent.board.decorativeKey
   const hasIcon = Boolean(visual?.iconUrl)
   const { texture: iconTexture, status: iconStatus } = useSvgTexture(
     visual?.iconUrl,

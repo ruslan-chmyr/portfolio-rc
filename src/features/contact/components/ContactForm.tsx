@@ -6,7 +6,10 @@ import {
   type ContactFormValues,
 } from '../lib/contactValidation'
 import { submitContactMessage } from '../lib/submitContactMessage'
+import { contactContent } from '../../../content'
 import { CONTACT_CONFIG, CONTACT_FIELD_LIMITS } from '../model/contactConfig'
+
+const FIELDS = contactContent.form.fields
 
 function SendIcon() {
   return (
@@ -104,7 +107,7 @@ export function ContactForm() {
         noValidate
       >
         <div className="contact-form__honeypot" aria-hidden="true">
-          <label htmlFor={`${formId}-company`}>Company</label>
+          <label htmlFor={`${formId}-company`}>{FIELDS.company.label}</label>
           <input
             id={`${formId}-company`}
             name="company"
@@ -119,13 +122,13 @@ export function ContactForm() {
 
         <div className="contact-form__row">
           <div className="contact-form__field">
-            <label htmlFor={`${formId}-name`}>Full name</label>
+            <label htmlFor={`${formId}-name`}>{FIELDS.name.label}</label>
             <input
               id={`${formId}-name`}
               name="name"
               type="text"
               autoComplete="name"
-              placeholder="Your name"
+              placeholder={FIELDS.name.placeholder}
               maxLength={CONTACT_FIELD_LIMITS.name}
               value={values.name}
               disabled={disabled}
@@ -143,14 +146,14 @@ export function ContactForm() {
           </div>
 
           <div className="contact-form__field">
-            <label htmlFor={`${formId}-email`}>Email address</label>
+            <label htmlFor={`${formId}-email`}>{FIELDS.email.label}</label>
             <input
               id={`${formId}-email`}
               name="email"
               type="email"
               autoComplete="email"
               inputMode="email"
-              placeholder="you@example.com"
+              placeholder={FIELDS.email.placeholder}
               maxLength={CONTACT_FIELD_LIMITS.email}
               value={values.email}
               disabled={disabled}
@@ -169,12 +172,12 @@ export function ContactForm() {
         </div>
 
         <div className="contact-form__field">
-          <label htmlFor={`${formId}-message`}>Your message</label>
+          <label htmlFor={`${formId}-message`}>{FIELDS.message.label}</label>
           <textarea
             id={`${formId}-message`}
             name="message"
             rows={5}
-            placeholder="Tell me about your project or opportunity..."
+            placeholder={FIELDS.message.placeholder}
             maxLength={CONTACT_FIELD_LIMITS.message}
             value={values.message}
             disabled={disabled}
@@ -199,7 +202,9 @@ export function ContactForm() {
           disabled={disabled}
         >
           <SendIcon />
-          <span>{status === 'sending' ? 'Sending…' : 'Send Message'}</span>
+          <span>{status === 'sending'
+              ? contactContent.form.sending
+              : contactContent.form.submit}</span>
         </button>
 
         <p className="contact-form__privacy">{CONTACT_CONFIG.privacyNote}</p>

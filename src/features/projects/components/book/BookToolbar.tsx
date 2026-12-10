@@ -197,7 +197,7 @@ export function BookToolbar({
     <div
       className="book-toolbar"
       role="toolbar"
-      aria-label="Book view controls"
+      aria-label={PROJECT_BOOK_META.toolbarLabel}
       onPointerDown={(event) => event.stopPropagation()}
       onWheel={(event) => event.stopPropagation()}
     >

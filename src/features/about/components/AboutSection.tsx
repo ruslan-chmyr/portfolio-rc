@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react'
+import { aboutContent } from '../../../content'
 import { useAboutScrollAnimation } from '../hooks/useAboutScrollAnimation'
 import { AboutContent } from './AboutContent'
 import { AboutIntroTypography } from './AboutIntroTypography'
@@ -52,7 +53,7 @@ export function AboutSection() {
         <AboutTechAmbient />
         <AboutContent contentRef={contentRef} />
         <p className="about-section__scroll-label" aria-hidden>
-          <span>Scroll</span>
+          <span>{aboutContent.scrollLabel}</span>
           <span className="about-section__scroll-arrow" aria-hidden>
             ↓
           </span>

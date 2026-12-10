@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { projectsContent } from '../../../content'
 import { canUseWebGL, prefersReducedMotion } from '../../skills/lib/webglSupport'
 import { useProjectBookPreloadTrigger } from '../hooks/useProjectBookPreloadTrigger'
 import { useProjectsBookModule } from '../hooks/useProjectsBookModule'
@@ -57,7 +58,7 @@ export function ProjectsSection() {
       ref={sectionRef}
       id="projects"
       className="projects-section"
-      aria-label="Selected Projects"
+      aria-label={projectsContent.section.ariaLabel}
       data-projects-book={
         !showBookContent
           ? 'idle'

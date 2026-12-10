@@ -1,0 +1,193 @@
+/**
+ * Contracts for the static JSON content in `src/content/<locale>/`.
+ *
+ * Every JSON module is assigned to one of these types in `./index.ts`, so a
+ * missing or mistyped field fails type checking. Records keyed by domain ids
+ * (skills, stories, sections, socials) reuse the feature's own id unions, so
+ * adding an id in code without content (or the reverse) is a compile error.
+ */
+import type { PortfolioSectionId } from '../app/portfolio/lib/portfolioSections'
+import type { ContactSocialId } from '../features/contact/model/contactConfig'
+import type { ExperienceEntry } from '../features/experience/model/experienceConfig'
+import type {
+  SkillBoardCategory,
+  SkillGroup,
+  SkillId,
+} from '../features/skills/model/skillsConfig'
+import type {
+  EngineeringStory,
+  EngineeringStoryId,
+} from '../features/skills/model/storiesConfig'
+
+export type CommonContent = {
+  brand: { monogram: string }
+  actions: { close: string }
+  theme: { switchToLight: string; switchToDark: string }
+}
+
+export type MetadataContent = {
+  title: string
+}
+
+export type NavigationSectionCopy = {
+  number: string
+  title: string
+}
+
+export type NavigationContent = {
+  sections: Record<Exclude<PortfolioSectionId, 'intro'>, NavigationSectionCopy>
+  landmarks: { primary: string; rail: string; sectionIndex: string }
+  links: { contact: string; resume: string; resumeComingSoon: string }
+  menu: { toggle: string; openLabel: string; closeLabel: string }
+  /** `goTo` accepts `{title}`. */
+  sectionIndex: { goTo: string }
+}
+
+export type IntroContent = {
+  caption: { separator: string; segments: readonly string[] }
+  scrollHint: { words: readonly string[] }
+}
+
+export type AboutContent = {
+  heroWords: { senior: string; frontend: string; engineer: string }
+  greeting: { text: string; emoji: string }
+  intro: { lead: string; detail: string }
+  expertise: { primary: string; secondary: string }
+  portrait: { alt: string; caption: string }
+  scrollLabel: string
+}
+
+export type SkillCopy = {
+  /** Full display name — never abbreviated away. */
+  name: string
+  /** Short keycap legend. */
+  shortLabel: string
+  /** Inspection copy — empty until authored. */
+  description: string
+}
+
+export type SkillsContent = {
+  inspection: { idleTitle: string; idleLede: string }
+  board: {
+    ariaLabel: string
+    keysLabel: string
+    decorativeKey: string
+    emptyCategory: string
+  }
+  categories: {
+    groupLabel: string
+    boards: Record<SkillBoardCategory, { label: string; ariaLabel: string }>
+  }
+  sound: { mute: string; enable: string }
+  groups: Record<SkillGroup, string>
+  items: Record<SkillId, SkillCopy>
+}
+
+export type StoryCopy = Pick<
+  EngineeringStory,
+  'title' | 'subtitle' | 'challenge' | 'approach' | 'outcome'
+>
+
+export type StoriesContent = {
+  panel: {
+    ariaLabel: string
+    eyebrow: string
+    hint: string
+    carouselLabel: string
+  }
+  /** `eyebrow` accepts `{index}` and `{category}`. */
+  card: { eyebrow: string; cta: string }
+  detail: {
+    eyebrow: string
+    sections: { challenge: string; approach: string; outcome: string }
+    relatedSkills: string
+  }
+  categoryLabels: Record<EngineeringStory['category'], string>
+  items: Record<EngineeringStoryId, StoryCopy>
+}
+
+export type ProjectsContent = {
+  section: { ariaLabel: string }
+  book: {
+    coverTitle: string
+    years: string
+    sceneLabel: string
+    loadingLabel: string
+    toolbarLabel: string
+    openLabel: string
+    closeLabel: string
+    nextLabel: string
+    prevLabel: string
+    detailsLabel: string
+    detailsCloseLabel: string
+    resetViewLabel: string
+    zoomInLabel: string
+    zoomOutLabel: string
+    closeBookLabel: string
+    fullscreenEnterLabel: string
+    fullscreenExitLabel: string
+    a11yControlsLabel: string
+    zoomHint: string
+  }
+  /** Canvas-painted page labels. `kicker` accepts `{number}`. */
+  page: { kicker: string; focusLabel: string; technologiesLabel: string }
+  fallback: {
+    empty: string
+    navLabel: string
+    previous: string
+    next: string
+    blocks: { role: string; challenge: string; solution: string; results: string }
+  }
+}
+
+export type ExperienceContent = {
+  heading: { title: string; lede: string }
+  card: { tagsLabel: string }
+  entries: readonly ExperienceEntry[]
+}
+
+type ContactFieldCopy = { label: string; placeholder?: string }
+
+export type ContactContent = {
+  availability: string
+  heading: { lineOne: string; lineTwo: string }
+  description: string
+  email: string
+  socials: Record<ContactSocialId, { label: string; href: string }>
+  links: {
+    copy: string
+    copied: string
+    copyLabel: string
+    copiedLabel: string
+    copiedAnnouncement: string
+    /** Accepts `{label}`. */
+    externalLabel: string
+  }
+  form: {
+    title: string
+    lede: string
+    fields: Record<'company' | 'name' | 'email' | 'message', ContactFieldCopy>
+    submit: string
+    sending: string
+    privacyNote: string
+    status: { success: string; error: string; unavailable: string }
+  }
+  /** `nameTooLong` / `messageTooLong` accept `{max}`. */
+  validation: {
+    nameRequired: string
+    nameTooLong: string
+    emailRequired: string
+    emailTooLong: string
+    emailInvalid: string
+    messageRequired: string
+    messageTooShort: string
+    messageTooLong: string
+    rejected: string
+  }
+}
+
+export type FooterContent = {
+  copyright: string
+  tagline: string
+  backToTop: string
+}

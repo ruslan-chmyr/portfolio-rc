@@ -1,3 +1,4 @@
+import { storiesContent, type StoryCopy } from '../../../content'
 import type { SkillBoardCategory, SkillId } from './skillsConfig'
 
 export type EngineeringStoryId =
@@ -63,18 +64,16 @@ function coverGradient(args: {
 export function storyCategoryLabel(
   category: EngineeringStory['category'],
 ): string {
-  return category === 'fe' ? 'Frontend' : 'AI'
+  return storiesContent.categoryLabels[category]
 }
 
 /**
- * Central Engineering Highlights catalog.
- * Expand fields later without reshaping the UI.
+ * Central Engineering Highlights catalog (order, category, cover, skills).
+ * Story copy lives in src/content/en/stories.json, keyed by story id.
  */
-export const engineeringStories: EngineeringStory[] = [
+const STORY_CATALOG: readonly Omit<EngineeringStory, keyof StoryCopy>[] = [
   {
     id: 'architecture-reusability',
-    title: 'Architecture & Reusability',
-    subtitle: 'One shared core. 10+ interactive experiences.',
     category: 'fe',
     cover: coverGradient({
       from: '#1A3A6B',
@@ -88,17 +87,9 @@ export const engineeringStories: EngineeringStory[] = [
       'system-design',
       'nx-monorepos',
     ],
-    challenge:
-      'Multiple interactive widgets needed different web and mobile interfaces while sharing much of the same business logic. Duplicating that logic would make the system harder to maintain.',
-    approach:
-      'I separated business logic from presentation by building a framework-independent JavaScript core with reusable state models and consistent data contracts.',
-    outcome:
-      'Using shared modules within an Nx monorepo, I established a common foundation for 10+ interactive widgets across web and mobile, reducing duplication and keeping their behavior consistent.',
   },
   {
     id: 'performance-engineering',
-    title: 'Performance Engineering',
-    subtitle: 'Rendering less. Keeping complex interfaces responsive.',
     category: 'fe',
     cover: coverGradient({
       from: '#0E3A42',
@@ -112,17 +103,9 @@ export const engineeringStories: EngineeringStory[] = [
       'virtualization',
       'performance-optimization',
     ],
-    challenge:
-      'Large editable tables were becoming expensive to render, with complex input components and unnecessary React updates affecting responsiveness.',
-    approach:
-      'Rather than relying on virtualization alone, I combined visible-row rendering with lightweight display cells and mounted expensive inputs only when users started editing.',
-    outcome:
-      'I optimized component boundaries and state updates to reduce unnecessary rendering while preserving full editing functionality. The result was a more responsive, maintainable interface for data-heavy workflows.',
   },
   {
     id: 'configurable-systems',
-    title: 'Configurable Systems',
-    subtitle: 'Flexible products without duplicated frontends.',
     category: 'fe',
     cover: coverGradient({
       from: '#243056',
@@ -131,17 +114,9 @@ export const engineeringStories: EngineeringStory[] = [
       accent: '#A8B8FF',
     }),
     relatedSkillIds: ['react', 'nextjs', 'typescript', 'system-design'],
-    challenge:
-      'Customer-facing applications needed to support different branding, content, and interface requirements without maintaining separate implementations for every client.',
-    approach:
-      'I separated product-specific configuration from reusable React and Next.js components, allowing interfaces to adapt without scattering client-specific conditions throughout the codebase.',
-    outcome:
-      'I worked on customer-facing applications and administrative interfaces using shared UI patterns and explicit data contracts. This created a more flexible foundation for customization while keeping frontend development maintainable.',
   },
   {
     id: 'reliable-ai-automation',
-    title: 'Reliable AI Automation',
-    subtitle: 'Beyond prompts: building a reliable AI review workflow.',
     category: 'ai',
     cover: coverGradient({
       from: '#2A1A58',
@@ -156,14 +131,12 @@ export const engineeringStories: EngineeringStory[] = [
       'github-integration',
       'jira-integration',
     ],
-    challenge:
-      'Automated code reviews became difficult when pull requests contained large diffs, missing task context, or incomplete LLM responses.',
-    approach:
-      'Instead of relying on a single AI prompt, I designed a structured review pipeline that separates context collection, code analysis, and output validation.',
-    outcome:
-      'I connected n8n, GitHub, Jira, and LLM APIs, using diff chunking, shared context, retries, and completeness checks. The result was a repeatable AI-assisted review workflow with more structured, context-aware feedback.',
   },
 ]
+
+export const engineeringStories: EngineeringStory[] = STORY_CATALOG.map(
+  (story) => ({ ...story, ...storiesContent.items[story.id] }),
+)
 
 export function getEngineeringStory(id: string | null | undefined): EngineeringStory | null {
   if (!id) return null

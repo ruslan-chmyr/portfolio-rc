@@ -302,7 +302,7 @@ export function ProjectBookScene({
       className="project-book-scene"
       data-fullscreen={fullscreen ? 'true' : 'false'}
       role="region"
-      aria-label="Interactive project book"
+      aria-label={PROJECT_BOOK_META.sceneLabel}
     >
       <BookGestureProvider
         bumpActivity={bumpActivity}

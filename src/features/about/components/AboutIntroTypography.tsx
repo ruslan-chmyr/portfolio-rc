@@ -1,4 +1,7 @@
 import type { RefObject } from 'react'
+import { aboutContent } from '../../../content'
+
+const WORDS = aboutContent.heroWords
 
 type AboutIntroTypographyProps = {
   stageRef: RefObject<HTMLDivElement | null>
@@ -18,13 +21,13 @@ export function AboutIntroTypography({
       <div className="about-hero-type__anchor">
         <div ref={stageRef} className="about-hero-type__stage">
           <div ref={seniorRef} className="about-hero-type__word about-hero-type__word--senior">
-            <span className="about-hero-type__line">Senior</span>
+            <span className="about-hero-type__line">{WORDS.senior}</span>
           </div>
           <div ref={frontendRef} className="about-hero-type__word about-hero-type__word--frontend">
-            <span className="about-hero-type__line">Frontend</span>
+            <span className="about-hero-type__line">{WORDS.frontend}</span>
           </div>
           <div ref={engineerRef} className="about-hero-type__word about-hero-type__word--engineer">
-            <span className="about-hero-type__line">Engineer</span>
+            <span className="about-hero-type__line">{WORDS.engineer}</span>
           </div>
         </div>
       </div>

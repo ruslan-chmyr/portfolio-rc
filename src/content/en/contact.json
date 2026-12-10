@@ -1,0 +1,63 @@
+{
+  "availability": "Open to opportunities",
+  "heading": {
+    "lineOne": "Have something",
+    "lineTwo": "in mind?"
+  },
+  "description": "I'm interested in ambitious products, challenging engineering problems, and meaningful collaborations. Let's connect.",
+  "email": "ruslan.chmyr.98@gmail.com",
+  "socials": {
+    "github": {
+      "label": "GitHub",
+      "href": "https://github.com/ruslan-chmyr"
+    },
+    "linkedin": {
+      "label": "LinkedIn",
+      "href": "https://www.linkedin.com/in/ruslan-chmyr-99419818a/"
+    },
+    "telegram": {
+      "label": "Telegram",
+      "href": "https://t.me/ruslanchhh"
+    }
+  },
+  "links": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyLabel": "Copy email address",
+    "copiedLabel": "Email copied",
+    "copiedAnnouncement": "Email address copied to clipboard.",
+    "externalLabel": "{label} (opens in a new tab)"
+  },
+  "form": {
+    "title": "Or send me a message",
+    "lede": "Tell me a little about what you're working on.",
+    "fields": {
+      "company": { "label": "Company" },
+      "name": { "label": "Full name", "placeholder": "Your name" },
+      "email": { "label": "Email address", "placeholder": "you@example.com" },
+      "message": {
+        "label": "Your message",
+        "placeholder": "Tell me about your project or opportunity..."
+      }
+    },
+    "submit": "Send Message",
+    "sending": "Sending…",
+    "privacyNote": "Your details will only be used to respond to your inquiry. Delivery uses a private email relay when configured.",
+    "status": {
+      "success": "Thanks for reaching out! I'll get back to you soon.",
+      "error": "Something went wrong. Please try again or contact me directly by email.",
+      "unavailable": "Message delivery is not configured yet. Please email me directly."
+    }
+  },
+  "validation": {
+    "nameRequired": "Please enter your name.",
+    "nameTooLong": "Name must be under {max} characters.",
+    "emailRequired": "Please enter your email.",
+    "emailTooLong": "Email is too long.",
+    "emailInvalid": "Please enter a valid email address.",
+    "messageRequired": "Please enter a message.",
+    "messageTooShort": "Message is a bit short — add a few more details.",
+    "messageTooLong": "Message must be under {max} characters.",
+    "rejected": "Unable to send this message."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "panel": {
+    "ariaLabel": "Engineering stories",
+    "eyebrow": "Engineering stories",
+    "hint": "Drag to explore",
+    "carouselLabel": "Engineering stories carousel. Drag to explore, click or press Enter to open."
+  },
+  "card": {
+    "eyebrow": "Highlight {index} · {category}",
+    "cta": "Explore Highlight"
+  },
+  "detail": {
+    "eyebrow": "Engineering Highlight",
+    "sections": {
+      "challenge": "Challenge",
+      "approach": "Engineering Decision",
+      "outcome": "Implementation & Outcome"
+    },
+    "relatedSkills": "Related skills"
+  },
+  "categoryLabels": {
+    "fe": "Frontend",
+    "ai": "AI"
+  },
+  "items": {
+    "architecture-reusability": {
+      "title": "Architecture & Reusability",
+      "subtitle": "One shared core. 10+ interactive experiences.",
+      "challenge": "Multiple interactive widgets needed different web and mobile interfaces while sharing much of the same business logic. Duplicating that logic would make the system harder to maintain.",
+      "approach": "I separated business logic from presentation by building a framework-independent JavaScript core with reusable state models and consistent data contracts.",
+      "outcome": "Using shared modules within an Nx monorepo, I established a common foundation for 10+ interactive widgets across web and mobile, reducing duplication and keeping their behavior consistent."
+    },
+    "performance-engineering": {
+      "title": "Performance Engineering",
+      "subtitle": "Rendering less. Keeping complex interfaces responsive.",
+      "challenge": "Large editable tables were becoming expensive to render, with complex input components and unnecessary React updates affecting responsiveness.",
+      "approach": "Rather than relying on virtualization alone, I combined visible-row rendering with lightweight display cells and mounted expensive inputs only when users started editing.",
+      "outcome": "I optimized component boundaries and state updates to reduce unnecessary rendering while preserving full editing functionality. The result was a more responsive, maintainable interface for data-heavy workflows."
+    },
+    "configurable-systems": {
+      "title": "Configurable Systems",
+      "subtitle": "Flexible products without duplicated frontends.",
+      "challenge": "Customer-facing applications needed to support different branding, content, and interface requirements without maintaining separate implementations for every client.",
+      "approach": "I separated product-specific configuration from reusable React and Next.js components, allowing interfaces to adapt without scattering client-specific conditions throughout the codebase.",
+      "outcome": "I worked on customer-facing applications and administrative interfaces using shared UI patterns and explicit data contracts. This created a more flexible foundation for customization while keeping frontend development maintainable."
+    },
+    "reliable-ai-automation": {
+      "title": "Reliable AI Automation",
+      "subtitle": "Beyond prompts: building a reliable AI review workflow.",
+      "challenge": "Automated code reviews became difficult when pull requests contained large diffs, missing task context, or incomplete LLM responses.",
+      "approach": "Instead of relying on a single AI prompt, I designed a structured review pipeline that separates context collection, code analysis, and output validation.",
+      "outcome": "I connected n8n, GitHub, Jira, and LLM APIs, using diff chunking, shared context, retries, and completeness checks. The result was a repeatable AI-assisted review workflow with more structured, context-aware feedback."
+    }
+  }
+}

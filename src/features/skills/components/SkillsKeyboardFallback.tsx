@@ -1,24 +1,10 @@
+import { skillsContent } from '../../../content'
 import type { SkillEngageOptions } from '../lib/skillEngagement'
 import {
   getSkillsForBoard,
   type SkillBoardCategory,
-  type SkillGroup,
   type SkillId,
 } from '../model/skillsConfig'
-
-const GROUP_LABELS: Partial<Record<SkillGroup, string>> = {
-  core: 'Core',
-  'state-data': 'State & Data',
-  architecture: 'Architecture',
-  performance: 'Performance',
-  testing: 'Testing',
-  'tooling-ui': 'Tooling & UI',
-  automation: 'Automation',
-  llm: 'LLM Engineering',
-  data: 'Data',
-  'ai-dev': 'AI Development',
-  integrations: 'Integrations',
-}
 
 type SkillsKeyboardFallbackProps = {
   activeCategory: SkillBoardCategory
@@ -39,7 +25,9 @@ export function SkillsKeyboardFallback({
   if (skills.length === 0) {
     return (
       <div className="skills-fallback">
-        <p className="skills-fallback__empty">This category is coming soon.</p>
+        <p className="skills-fallback__empty">
+          {skillsContent.board.emptyCategory}
+        </p>
       </div>
     )
   }
@@ -57,7 +45,7 @@ export function SkillsKeyboardFallback({
         const groupSkills = skills.filter((skill) => skill.group === group)
         return (
           <div key={group} className="skills-fallback__group">
-            <h3 className="skills-fallback__heading">{GROUP_LABELS[group] ?? group}</h3>
+            <h3 className="skills-fallback__heading">{skillsContent.groups[group]}</h3>
             <ul className="skills-fallback__list">
               {groupSkills.map((skill) => {
                 const selected = selectedSkillId === skill.id

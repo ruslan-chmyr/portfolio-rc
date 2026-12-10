@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { useScrollHintRepel } from '../../hooks/useScrollHintRepel'
+import { introContent } from '../../../../content'
 import './IntroScrollHint.css'
 
 export function IntroScrollHint() {
@@ -8,8 +9,11 @@ export function IntroScrollHint() {
 
   return (
     <p ref={hintRef} className="intro-scroll-hint">
-      <span className="intro-scroll-hint__word">Scroll</span>
-      <span className="intro-scroll-hint__word">Down</span>
+      {introContent.scrollHint.words.map((word, index) => (
+        <span key={`${index}-${word}`} className="intro-scroll-hint__word">
+          {word}
+        </span>
+      ))}
     </p>
   )
 }

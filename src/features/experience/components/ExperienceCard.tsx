@@ -1,3 +1,4 @@
+import { experienceContent } from '../../../content'
 import type { ExperienceEntry } from '../model/experienceConfig'
 import { cardSideForIndex, type ExperienceTimelineLayout } from '../lib/experienceTimelineConfig'
 
@@ -23,7 +24,7 @@ export function ExperienceCard({ entry, index, layout }: ExperienceCardProps) {
       <p className="experience-card__org">{entry.organization}</p>
       <p className="experience-card__summary">{entry.summary}</p>
       {entry.tags && entry.tags.length > 0 ? (
-        <ul className="experience-card__tags" aria-label="Technologies">
+        <ul className="experience-card__tags" aria-label={experienceContent.card.tagsLabel}>
           {entry.tags.map((tag) => (
             <li key={tag} className="experience-card__tag">
               {tag}

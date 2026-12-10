@@ -1,10 +1,11 @@
 import { useRef } from 'react'
 import { useCaptionLetterBulge } from '../../hooks/useCaptionLetterBulge'
+import { introContent } from '../../../../content'
 import './IntroCaption.css'
 
-const CAPTION_LABEL = 'Portfolio · Ruslan Chmyr · Senior Frontend Developer'
+const { segments: SEGMENTS, separator: SEPARATOR } = introContent.caption
 
-const SEGMENTS = ['Portfolio', 'Ruslan Chmyr', 'Senior Frontend Developer'] as const
+const CAPTION_LABEL = SEGMENTS.join(` ${SEPARATOR} `)
 
 function CaptionLetters({ text }: { text: string }) {
   return (
@@ -33,7 +34,7 @@ export function IntroCaption() {
           <span key={segment} className="intro-caption__segment">
             {index > 0 ? (
               <span className="intro-caption__sep" aria-hidden="true">
-                ·
+                {SEPARATOR}
               </span>
             ) : null}
             <CaptionLetters text={segment} />

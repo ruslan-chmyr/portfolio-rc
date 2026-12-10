@@ -1,8 +1,11 @@
 import { useCallback, useId, useRef, type KeyboardEvent } from 'react'
+import { skillsContent } from '../../../content'
 import {
   canSelectSkillBoardCategory,
   type SkillBoardCategory,
 } from '../model/skillsConfig'
+
+const CATEGORY_COPY = skillsContent.categories
 
 type SkillCategorySelectorProps = {
   activeCategory: SkillBoardCategory
@@ -86,7 +89,7 @@ export function SkillCategorySelector({
       onKeyDown={onGroupKeyDown}
     >
       <span id={labelId} className="skills-keyboard-a11y">
-        Skill board category
+        {CATEGORY_COPY.groupLabel}
       </span>
       <button
         type="button"
@@ -98,11 +101,11 @@ export function SkillCategorySelector({
           .filter(Boolean)
           .join(' ')}
         aria-pressed={activeCategory === 'fe'}
-        aria-label="Frontend skills board"
+        aria-label={CATEGORY_COPY.boards.fe.ariaLabel}
         disabled={!feAvailable || (locked && activeCategory !== 'fe')}
         onClick={() => selectCategory('fe')}
       >
-        FE
+        {CATEGORY_COPY.boards.fe.label}
       </button>
       <button
         type="button"
@@ -114,11 +117,11 @@ export function SkillCategorySelector({
           .filter(Boolean)
           .join(' ')}
         aria-pressed={activeCategory === 'ai'}
-        aria-label="AI skills board"
+        aria-label={CATEGORY_COPY.boards.ai.ariaLabel}
         disabled={!aiAvailable || (locked && activeCategory !== 'ai')}
         onClick={() => selectCategory('ai')}
       >
-        AI
+        {CATEGORY_COPY.boards.ai.label}
       </button>
     </div>
   )

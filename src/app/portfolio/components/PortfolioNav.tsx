@@ -5,6 +5,7 @@ import {
   EXPERIENCE_CV_PDF_URL,
   isExperienceCvPdfConfigured,
 } from '../../../features/experience/model/experienceConfig'
+import { commonContent, navigationContent } from '../../../content'
 import { chromeLogoSrc, useTheme } from '../../../shared/theme'
 import { ThemeToggle } from '../../../shared/ui/ThemeToggle/ThemeToggle'
 import { usePortfolioNavigation } from '../hooks/usePortfolioNavigation'
@@ -12,6 +13,7 @@ import { navigatePortfolioSection } from '../lib/navigatePortfolioSection'
 import {
   findPortfolioSection,
   formatPortfolioSectionLabel,
+  PORTFOLIO_CURRENT_SECTION,
   PORTFOLIO_NAV_SECTIONS,
   PORTFOLIO_RAIL_SECTIONS,
   type PortfolioSectionId,
@@ -19,6 +21,8 @@ import {
 import type { PortfolioMarkerSectionId } from '../lib/portfolioSectionProgress'
 import { PortfolioActiveSectionMarker } from './PortfolioActiveSectionMarker'
 import '../styles/portfolio-chrome.css'
+
+const BRAND_ALT = commonContent.brand.monogram
 
 function railMarkerSectionId(
   activeSection: PortfolioSectionId,
@@ -48,13 +52,13 @@ function ResumeControl({
         target="_blank"
         rel="noreferrer"
       >
-        Resume
+        {navigationContent.links.resume}
       </a>
     )
   }
   return (
-    <span className={className ? `${className} portfolio-nav__soon` : 'portfolio-nav__soon'} title="Resume coming soon">
-      Resume
+    <span className={className ? `${className} portfolio-nav__soon` : 'portfolio-nav__soon'} title={navigationContent.links.resumeComingSoon}>
+      {navigationContent.links.resume}
     </span>
   )
 }
@@ -76,9 +80,11 @@ export function PortfolioNav() {
   const activeEntry = findPortfolioSection(
     activeSection === 'intro' ? 'about' : activeSection,
   )
-  const activeLabel = activeEntry
-    ? formatPortfolioSectionLabel(activeEntry.number, activeEntry.title)
-    : '01 / About'
+  const fallbackEntry = activeEntry ?? PORTFOLIO_CURRENT_SECTION
+  const activeLabel = formatPortfolioSectionLabel(
+    fallbackEntry.number,
+    fallbackEntry.title,
+  )
 
   // Close menu when leaving compact mode without leaving stale open state.
   const [menuMode, setMenuMode] = useState(mode)
@@ -147,7 +153,7 @@ export function PortfolioNav() {
         ]
           .filter(Boolean)
           .join(' ')}
-        aria-label="Primary"
+        aria-label={navigationContent.landmarks.primary}
       >
         {!railActive ? (
           <a
@@ -164,7 +170,7 @@ export function PortfolioNav() {
                 src={logoSrc}
                 width={40}
                 height={40}
-                alt="RC"
+                alt={BRAND_ALT}
               />
             </span>
             <span className="portfolio-nav__rule" aria-hidden />
@@ -194,7 +200,7 @@ export function PortfolioNav() {
                       goTo('contact')
                     }}
                   >
-                    Contact
+                    {navigationContent.links.contact}
                   </a>
                 </li>
               ) : null}
@@ -210,7 +216,7 @@ export function PortfolioNav() {
                 goTo('contact')
               }}
             >
-              Contact
+              {navigationContent.links.contact}
             </a>
           ) : null}
 
@@ -224,11 +230,15 @@ export function PortfolioNav() {
                 aria-controls={menuId}
                 aria-haspopup="true"
                 aria-label={
-                  menuVisible ? 'Close sections menu' : 'Open sections menu'
+                  menuVisible
+                    ? navigationContent.menu.closeLabel
+                    : navigationContent.menu.openLabel
                 }
                 onClick={() => setMenuOpen((open) => !open)}
               >
-                <span aria-hidden>{menuVisible ? 'Close' : 'Menu'}</span>
+                <span aria-hidden>
+                  {menuVisible ? commonContent.actions.close : navigationContent.menu.toggle}
+                </span>
               </button>
               {menuVisible ? (
                 <ul id={menuId} className="portfolio-nav__menu-list" role="list">
@@ -274,7 +284,7 @@ export function PortfolioNav() {
       ) : null}
 
       {railActive ? (
-        <nav className="portfolio-nav-rail" aria-label="Section primary">
+        <nav className="portfolio-nav-rail" aria-label={navigationContent.landmarks.rail}>
           <a
             className="portfolio-nav-rail__brand"
             href="#about-heading"
@@ -288,7 +298,7 @@ export function PortfolioNav() {
               src={logoSrc}
               width={36}
               height={36}
-              alt="RC"
+              alt={BRAND_ALT}
             />
           </a>
 
@@ -304,7 +314,7 @@ export function PortfolioNav() {
                   goTo('contact')
                 }}
               >
-                Contact
+                {navigationContent.links.contact}
               </a>
             </li>
             <li>

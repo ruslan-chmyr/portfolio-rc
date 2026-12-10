@@ -1,3 +1,5 @@
+import { skillsContent } from '../../../content'
+
 type SkillSoundToggleProps = {
   enabled: boolean
   onToggle: () => void
@@ -53,7 +55,7 @@ export function SkillSoundToggle({
   onToggle,
   disabled = false,
 }: SkillSoundToggleProps) {
-  const label = enabled ? 'Mute keyboard sounds' : 'Enable keyboard sounds'
+  const label = enabled ? skillsContent.sound.mute : skillsContent.sound.enable
 
   return (
     <button

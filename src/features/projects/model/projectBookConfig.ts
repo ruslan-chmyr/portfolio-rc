@@ -1,22 +1,7 @@
-/** Cover + book chrome copy — keep years configurable without touching 3D code. */
-export const PROJECT_BOOK_META = {
-  coverTitle: 'SELECTED WORK',
-  years: '2022 — 2026',
-  openLabel: 'Open book',
-  closeLabel: 'Close book',
-  nextLabel: 'Next page',
-  prevLabel: 'Previous page',
-  detailsLabel: 'Project details',
-  detailsCloseLabel: 'Close details',
-  resetViewLabel: 'Reset view',
-  zoomInLabel: 'Zoom in',
-  zoomOutLabel: 'Zoom out',
-  closeBookLabel: 'Close book',
-  fullscreenEnterLabel: 'Enter fullscreen',
-  fullscreenExitLabel: 'Exit fullscreen',
-  a11yControlsLabel: 'Project book controls',
-  zoomHint: 'Scroll to zoom',
-} as const
+import { projectsContent } from '../../../content'
+
+/** Cover + book chrome copy (src/content/en/projects.json) — keep years configurable without touching 3D code. */
+export const PROJECT_BOOK_META = projectsContent.book
 
 /**
  * Physical page dims aligned with the reference SkinnedMesh book slider

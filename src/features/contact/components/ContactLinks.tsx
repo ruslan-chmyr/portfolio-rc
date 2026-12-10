@@ -2,9 +2,12 @@ import { useState } from 'react'
 import githubIcon from '../assets/github.svg'
 import linkedinIcon from '../assets/linkedin.svg'
 import telegramIcon from '../assets/telegram.svg'
-import { CONTACT_CONFIG, type ContactSocial } from '../model/contactConfig'
+import { contactContent, formatContent } from '../../../content'
+import { CONTACT_CONFIG, type ContactSocialId } from '../model/contactConfig'
 
-const SOCIAL_ICONS: Record<ContactSocial['id'], string> = {
+const LINKS_COPY = contactContent.links
+
+const SOCIAL_ICONS: Record<ContactSocialId, string> = {
   github: githubIcon,
   linkedin: linkedinIcon,
   telegram: telegramIcon,
@@ -95,13 +98,13 @@ export function ContactLinks() {
           onClick={() => {
             void onCopy()
           }}
-          aria-label={copied ? 'Email copied' : 'Copy email address'}
+          aria-label={copied ? LINKS_COPY.copiedLabel : LINKS_COPY.copyLabel}
         >
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? LINKS_COPY.copied : LINKS_COPY.copy}
         </button>
       </div>
       <p className="visually-hidden" aria-live="polite">
-        {copied ? 'Email address copied to clipboard.' : ''}
+        {copied ? LINKS_COPY.copiedAnnouncement : ''}
       </p>
 
       <ul className="contact-links__socials">
@@ -112,7 +115,9 @@ export function ContactLinks() {
               href={social.href}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${social.label} (opens in a new tab)`}
+              aria-label={formatContent(LINKS_COPY.externalLabel, {
+                label: social.label,
+              })}
             >
               <img
                 className="contact-links__social-icon"

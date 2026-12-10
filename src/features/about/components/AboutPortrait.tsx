@@ -5,6 +5,7 @@ import portrait480Webp from '../../../assets/me/portrait-480.webp'
 import portrait720Avif from '../../../assets/me/portrait-720.avif'
 import portrait720Jpg from '../../../assets/me/portrait-720.jpg'
 import portrait720Webp from '../../../assets/me/portrait-720.webp'
+import { aboutContent } from '../../../content'
 
 /**
  * Display width tracks About CSS:
@@ -31,7 +32,7 @@ export function AboutPortrait() {
           <img
             className="about-portrait__image"
             src={portrait720Jpg}
-            alt="Ruslan Chmyr"
+            alt={aboutContent.portrait.alt}
             width={400}
             height={500}
             sizes={PORTRAIT_SIZES}
@@ -41,7 +42,9 @@ export function AboutPortrait() {
           />
         </picture>
       </div>
-      <figcaption className="visually-hidden">Portrait of Ruslan Chmyr</figcaption>
+      <figcaption className="visually-hidden">
+        {aboutContent.portrait.caption}
+      </figcaption>
     </figure>
   )
 }

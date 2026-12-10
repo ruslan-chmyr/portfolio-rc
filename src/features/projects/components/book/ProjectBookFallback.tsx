@@ -1,5 +1,8 @@
+import { projectsContent } from '../../../../content'
 import { PROJECT_BOOK_META } from '../../model/projectBookConfig'
 import type { ProjectBookEntry } from '../../model/projectBookData'
+
+const FALLBACK_COPY = projectsContent.fallback
 
 type ProjectBookFallbackProps = {
   entries: readonly ProjectBookEntry[]
@@ -17,7 +20,7 @@ export function ProjectBookFallback({
   if (!active) {
     return (
       <div className="project-book-fallback">
-        <p className="project-book-fallback__empty">Projects coming soon.</p>
+        <p className="project-book-fallback__empty">{FALLBACK_COPY.empty}</p>
       </div>
     )
   }
@@ -44,25 +47,25 @@ export function ProjectBookFallback({
           <p className="project-book-fallback__summary">{active.summary}</p>
           {active.role ? (
             <p className="project-book-fallback__block">
-              <span>Focus</span>
+              <span>{FALLBACK_COPY.blocks.role}</span>
               {active.role}
             </p>
           ) : null}
           {active.challenge ? (
             <p className="project-book-fallback__block">
-              <span>Challenge</span>
+              <span>{FALLBACK_COPY.blocks.challenge}</span>
               {active.challenge}
             </p>
           ) : null}
           {active.solution ? (
             <p className="project-book-fallback__block">
-              <span>Solution</span>
+              <span>{FALLBACK_COPY.blocks.solution}</span>
               {active.solution}
             </p>
           ) : null}
           {active.results ? (
             <p className="project-book-fallback__block">
-              <span>Result</span>
+              <span>{FALLBACK_COPY.blocks.results}</span>
               {active.results}
             </p>
           ) : null}
@@ -76,13 +79,13 @@ export function ProjectBookFallback({
         </div>
       </article>
 
-      <nav className="project-book-fallback__nav" aria-label="Project spreads">
+      <nav className="project-book-fallback__nav" aria-label={FALLBACK_COPY.navLabel}>
         <button
           type="button"
           disabled={spreadIndex <= 0}
           onClick={() => onSelect(spreadIndex - 1)}
         >
-          Previous
+          {FALLBACK_COPY.previous}
         </button>
         <ol>
           {entries.map((entry, index) => (
@@ -102,7 +105,7 @@ export function ProjectBookFallback({
           disabled={spreadIndex >= entries.length - 1}
           onClick={() => onSelect(spreadIndex + 1)}
         >
-          Next
+          {FALLBACK_COPY.next}
         </button>
       </nav>
     </div>

@@ -1,9 +1,12 @@
 import { forwardRef } from 'react'
+import { commonContent, formatContent, storiesContent } from '../../../../content'
 import { getSkill } from '../../model/skillsConfig'
 import {
   storyCategoryLabel,
   type EngineeringStory,
 } from '../../model/storiesConfig'
+
+const SECTION_TITLES = storiesContent.detail.sections
 
 type StoryExpandedCardProps = {
   story: EngineeringStory
@@ -42,14 +45,17 @@ export const StoryExpandedCard = forwardRef<HTMLElement, StoryExpandedCardProps>
         <div className="skills-story-expanded__scrim" aria-hidden />
         <header className="skills-story-expanded__top">
           <p className="skills-story-expanded__eyebrow">
-            Highlight {indexLabel} · {categoryLabel}
+            {formatContent(storiesContent.card.eyebrow, {
+              index: indexLabel,
+              category: categoryLabel,
+            })}
           </p>
           <button
             type="button"
             className="skills-story-expanded__close"
             onClick={onClose}
           >
-            Close
+            {commonContent.actions.close}
           </button>
         </header>
 
@@ -71,10 +77,10 @@ export const StoryExpandedCard = forwardRef<HTMLElement, StoryExpandedCardProps>
             <p className="skills-story-expanded__subtitle">{story.subtitle}</p>
 
             <div className="skills-story-expanded__body">
-              <StorySection title="Challenge" body={story.challenge} />
-              <StorySection title="Engineering Decision" body={story.approach} />
+              <StorySection title={SECTION_TITLES.challenge} body={story.challenge} />
+              <StorySection title={SECTION_TITLES.approach} body={story.approach} />
               <StorySection
-                title="Implementation & Outcome"
+                title={SECTION_TITLES.outcome}
                 body={story.outcome}
               />
             </div>
@@ -83,7 +89,7 @@ export const StoryExpandedCard = forwardRef<HTMLElement, StoryExpandedCardProps>
           {related.length > 0 ? (
             <footer className="skills-story-expanded__related">
               <h4 className="skills-story-expanded__section-title">
-                Related skills
+                {storiesContent.detail.relatedSkills}
               </h4>
               <ul className="skills-story-expanded__skills">
                 {related.map((skill) => (
