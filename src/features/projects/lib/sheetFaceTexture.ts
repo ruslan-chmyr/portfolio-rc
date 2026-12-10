@@ -17,6 +17,8 @@ type CacheEntry = {
   refs: number
   disposed: boolean
   listeners: Set<SheetFacePaintListener>
+  /** Aborted on dispose: stops async repaints and pending image loads. */
+  paintAbort: AbortController
 }
 
 const textureCache = new Map<string, CacheEntry>()
@@ -67,6 +69,7 @@ export function sheetFaceCacheKey(face: BookSheetFace): string {
 function paintFaceCanvas(
   face: BookSheetFace,
   notify: () => void,
+  signal: AbortSignal,
 ): HTMLCanvasElement {
   switch (face.kind) {
     case 'cover':
@@ -76,13 +79,14 @@ function paintFaceCanvas(
           years: PROJECT_BOOK_META.years,
         },
         notify,
+        signal,
       )
     case 'backCover':
       return createBackCoverCanvas(notify)
     case 'visual':
-      return createProjectVisualPageCanvas(face.entry, notify)
+      return createProjectVisualPageCanvas(face.entry, notify, signal)
     case 'detail':
-      return createProjectDetailPageCanvas(face.entry, notify)
+      return createProjectDetailPageCanvas(face.entry, notify, signal)
   }
 }
 
@@ -113,16 +117,24 @@ export function createSheetFaceTexture(
     refs: 1,
     disposed: false,
     listeners: new Set(onPaint ? [onPaint] : []),
+    paintAbort: new AbortController(),
   }
 
   const notify = () => notifyListeners(entry)
 
-  const canvas = paintFaceCanvas(face, notify)
+  const canvas = paintFaceCanvas(face, notify, entry.paintAbort.signal)
   entry.texture = canvasToTexture(canvas)
   textureCache.set(key, entry)
   // Sync painters may have fired before the texture existed.
   notifyListeners(entry)
   return entry.texture
+}
+
+function disposeEntry(entry: CacheEntry): void {
+  entry.disposed = true
+  entry.listeners.clear()
+  entry.paintAbort.abort()
+  entry.texture.dispose()
 }
 
 /** Drop one retain. Optionally detach a paint listener registered by that owner. */
@@ -135,9 +147,7 @@ export function releaseSheetFaceTexture(
   if (onPaint) entry.listeners.delete(onPaint)
   entry.refs = Math.max(0, entry.refs - 1)
   if (entry.refs > 0) return
-  entry.disposed = true
-  entry.listeners.clear()
-  entry.texture.dispose()
+  disposeEntry(entry)
   textureCache.delete(key)
   warmupKeys.delete(key)
 }
@@ -186,10 +196,8 @@ export function releaseWarmupBookTextures(): void {
  */
 export function clearSheetFaceTextureCache(): void {
   for (const entry of textureCache.values()) {
-    entry.disposed = true
     entry.refs = 0
-    entry.listeners.clear()
-    entry.texture.dispose()
+    disposeEntry(entry)
   }
   textureCache.clear()
   warmupKeys.clear()

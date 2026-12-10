@@ -49,7 +49,31 @@ function paintPaper(ctx: CanvasRenderingContext2D) {
 
 /* —— Shared text helpers —— */
 
-/** Break text into lines that fit `maxWidth`. Never truncates. */
+/** Split one word wider than `maxWidth` into pieces that each fit. */
+function breakWord(
+  ctx: CanvasRenderingContext2D,
+  word: string,
+  maxWidth: number,
+): string[] {
+  const pieces: string[] = []
+  let piece = ''
+  for (const char of Array.from(word)) {
+    const test = piece + char
+    if (piece && ctx.measureText(test).width > maxWidth) {
+      pieces.push(piece)
+      piece = char
+    } else {
+      piece = test
+    }
+  }
+  if (piece) pieces.push(piece)
+  return pieces
+}
+
+/**
+ * Break text into lines that fit `maxWidth`. Never truncates: a single word
+ * wider than the measure (a long URL or identifier) is split across lines.
+ */
 export function wrapLines(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -59,12 +83,18 @@ export function wrapLines(
   let line = ''
   for (const word of text.split(/\s+/).filter(Boolean)) {
     const test = line ? `${line} ${word}` : word
-    if (line && ctx.measureText(test).width > maxWidth) {
-      lines.push(line)
-      line = word
-    } else {
+    if (ctx.measureText(test).width <= maxWidth) {
       line = test
+      continue
     }
+    if (line) lines.push(line)
+    if (ctx.measureText(word).width <= maxWidth) {
+      line = word
+      continue
+    }
+    const pieces = breakWord(ctx, word, maxWidth)
+    line = pieces.pop() ?? ''
+    lines.push(...pieces)
   }
   if (line) lines.push(line)
   return lines
@@ -309,21 +339,33 @@ function paintVisualFooter(ctx: CanvasRenderingContext2D, entry: ProjectBookEntr
   ctx.letterSpacing = '0px'
 }
 
-/** Left spread — project visuals. Repaints as images and fonts arrive. */
+function captionMeasure(ctx: CanvasRenderingContext2D): MeasureLines {
+  return (text, maxWidth) => {
+    setFont(ctx, 400, VISUAL_PAGE.single.descriptionSize)
+    return wrapLines(ctx, text, maxWidth)
+  }
+}
+
+/**
+ * Left spread — project visuals. Paints immediately, then repaints as each
+ * image and the page fonts arrive (in any order); every repaint draws all
+ * images loaded so far, so the last one is complete. Aborting `signal`
+ * (texture disposed) stops repaints, cancels pending image requests and
+ * releases decoded images.
+ */
 export function createProjectVisualPageCanvas(
   entry: ProjectBookEntry,
   onPaint?: PaintNotify,
+  signal?: AbortSignal,
 ): HTMLCanvasElement {
   const { canvas, ctx } = createPageCanvas()
   if (!ctx) return canvas
 
   // Caption wrapping depends on the loaded font, so layout is redone per paint.
-  const measure: MeasureLines = (text, maxWidth) => {
-    setFont(ctx, 400, VISUAL_PAGE.single.descriptionSize)
-    return wrapLines(ctx, text, maxWidth)
-  }
+  const measure = captionMeasure(ctx)
   const slots = layoutVisualSlots(entry.images)
   const loaded = new Map<string, HTMLImageElement>()
+  const requests: HTMLImageElement[] = []
   let pending = slots.length + 1 // images + fonts
 
   const paint = () => {
@@ -337,19 +379,43 @@ export function createProjectVisualPageCanvas(
     }
   }
 
+  const release = () => {
+    loaded.clear()
+    for (const img of requests) {
+      img.onload = null
+      img.onerror = null
+    }
+    requests.length = 0
+  }
+
   const settle = () => {
+    if (signal?.aborted) return
     paint()
     onPaint?.()
     pending -= 1
     // Decoded images are only needed for repaints; drop them once final.
-    if (pending === 0) loaded.clear()
+    if (pending === 0) release()
   }
+
+  signal?.addEventListener(
+    'abort',
+    () => {
+      // Stop in-flight downloads (an empty src cancels the request).
+      for (const img of requests) {
+        if (!img.complete) img.removeAttribute('src')
+      }
+      release()
+    },
+    { once: true },
+  )
 
   paint()
 
   for (const slot of slots) {
+    if (signal?.aborted) break
     const img = new Image()
     img.decoding = 'async'
+    requests.push(img)
     let done = false
     const finish = () => {
       if (done) return
@@ -362,6 +428,7 @@ export function createProjectVisualPageCanvas(
     img.onload = finish
     img.onerror = finish
     img.src = slot.image.src
+    // Already decoded (memory cache): no load event is guaranteed to follow.
     if (img.complete && img.naturalWidth > 0) finish()
   }
 
@@ -376,7 +443,7 @@ export function createProjectVisualPageCanvas(
  * Right page: spine is the canvas left edge. The page curls up near the
  * spine, so text keeps a wide inner margin (~16% of the page).
  */
-const DETAIL_PAGE = {
+export const DETAIL_PAGE = {
   spine: 168,
   outer: 52,
   top: 84,
@@ -390,23 +457,37 @@ const DETAIL_PAGE = {
   scaleStep: 0.03,
 } as const
 
+/** Content box of the case-study page, in layout units. */
+export const DETAIL_CONTENT_BOX = {
+  left: DETAIL_PAGE.spine,
+  right: PAGE_W - DETAIL_PAGE.outer,
+  top: DETAIL_PAGE.top,
+  bottom: PAGE_H - DETAIL_PAGE.bottom,
+} as const
+
+type DetailExtent = { bottom: number; right: number }
+
 /**
  * Paint (or only measure, when `draw` is false) the case study at a type
- * scale. Returns the bottom y of the content.
+ * scale. Returns how far the content reaches down and right.
  */
 function layoutDetailPage(
   ctx: CanvasRenderingContext2D,
   entry: ProjectBookEntry,
   s: number,
   draw: boolean,
-): number {
+): DetailExtent {
   const x = DETAIL_PAGE.spine
   const maxW = PAGE_W - DETAIL_PAGE.spine - DETAIL_PAGE.outer
   let y = DETAIL_PAGE.top
+  let right: number = x
   ctx.textBaseline = 'top'
 
   const lines = (text: string, lineHeight: number, color: string, indent = 0) => {
     const wrapped = wrapLines(ctx, text, maxW - indent)
+    for (const line of wrapped) {
+      right = Math.max(right, x + indent + ctx.measureText(line).width)
+    }
     if (draw) {
       ctx.fillStyle = color
       wrapped.forEach((line, i) => ctx.fillText(line, x + indent, y + i * lineHeight))
@@ -484,27 +565,37 @@ function layoutDetailPage(
     const padX = 16 * s
     const gapX = 10 * s
     const gapY = 10 * s
+    const chipLineH = 24 * s
     let cx = x
     let rowY = y
+    let rowH = chipH
     for (const tech of entry.technologies) {
-      const w = ctx.measureText(tech).width + padX * 2
+      // A label wider than the column wraps inside a taller chip.
+      const label = wrapLines(ctx, tech, maxW - padX * 2)
+      const textW = Math.max(...label.map((line) => ctx.measureText(line).width))
+      const w = textW + padX * 2
+      const h = Math.max(chipH, label.length * chipLineH + (chipH - chipLineH))
       if (cx > x && cx + w > x + maxW) {
         cx = x
-        rowY += chipH + gapY
+        rowY += rowH + gapY
+        rowH = chipH
       }
+      rowH = Math.max(rowH, h)
+      right = Math.max(right, cx + w)
       if (draw) {
-        roundRect(ctx, cx, rowY, w, chipH, chipH / 2)
+        roundRect(ctx, cx, rowY, w, h, chipH / 2)
         ctx.strokeStyle = 'rgba(40, 36, 30, 0.3)'
         ctx.lineWidth = 1.5
         ctx.stroke()
         ctx.fillStyle = '#221f19'
         ctx.textBaseline = 'middle'
-        ctx.fillText(tech, cx + padX, rowY + chipH / 2 + 1)
+        const firstY = rowY + h / 2 - ((label.length - 1) * chipLineH) / 2 + 1
+        label.forEach((line, i) => ctx.fillText(line, cx + padX, firstY + i * chipLineH))
         ctx.textBaseline = 'top'
       }
       cx += w + gapX
     }
-    y = rowY + chipH + 26 * s
+    y = rowY + rowH + 26 * s
   }
 
   if (entry.confidentiality) {
@@ -514,43 +605,87 @@ function layoutDetailPage(
 
   ctx.letterSpacing = '0px'
   ctx.textBaseline = 'alphabetic'
-  return y
+  return { bottom: y, right }
+}
+
+export type DetailPageFit = {
+  /** Type scale used for painting. */
+  scale: number
+  /** True when the content stays inside DETAIL_CONTENT_BOX at `scale`. */
+  fits: boolean
+  bottom: number
+  right: number
+}
+
+function extentFits(extent: DetailExtent): boolean {
+  return (
+    extent.bottom <= DETAIL_CONTENT_BOX.bottom &&
+    extent.right <= DETAIL_CONTENT_BOX.right + 0.5
+  )
 }
 
 /**
- * Largest type scale at which the case study fits the page. Long copy shrinks
- * slightly instead of being cut off.
+ * Largest type scale (base → min, fixed steps) at which the case study fits.
+ * Copy that fits at the base scale keeps it; longer copy shrinks slightly.
+ * Content that does not fit even at the minimum scale reports `fits: false`
+ * and is painted at the minimum scale, clipped to the page content box.
  */
 export function detailPageScale(
   ctx: CanvasRenderingContext2D,
   entry: ProjectBookEntry,
-): { scale: number; fits: boolean; bottom: number } {
-  const limit = PAGE_H - DETAIL_PAGE.bottom
+): DetailPageFit {
   let scale: number = DETAIL_PAGE.baseScale
-  let bottom = layoutDetailPage(ctx, entry, scale, false)
-  while (bottom > limit && scale - DETAIL_PAGE.scaleStep >= DETAIL_PAGE.minScale) {
-    scale = Math.round((scale - DETAIL_PAGE.scaleStep) * 100) / 100
-    bottom = layoutDetailPage(ctx, entry, scale, false)
+  let extent = layoutDetailPage(ctx, entry, scale, false)
+  while (!extentFits(extent) && scale > DETAIL_PAGE.minScale) {
+    // Fixed steps, with the last one landing exactly on the minimum.
+    scale = Math.max(
+      DETAIL_PAGE.minScale,
+      Math.round((scale - DETAIL_PAGE.scaleStep) * 100) / 100,
+    )
+    extent = layoutDetailPage(ctx, entry, scale, false)
   }
-  return { scale, fits: bottom <= limit, bottom }
+  return { scale, fits: extentFits(extent), ...extent }
+}
+
+function warnOverflow(message: string) {
+  if (import.meta.env.DEV) console.warn(`[projects-book] ${message}`)
+}
+
+/** Paint the case study; oversized copy is clipped to the content box, never past it. */
+function paintDetailPage(ctx: CanvasRenderingContext2D, entry: ProjectBookEntry) {
+  paintPaper(ctx)
+  const fit = detailPageScale(ctx, entry)
+  if (fit.fits) {
+    layoutDetailPage(ctx, entry, fit.scale, true)
+    return fit
+  }
+  warnOverflow(
+    `"${entry.id}" case study does not fit its page at the minimum type scale; ` +
+      'shorten the copy. The page is clipped; the full text stays in the accessible summary.',
+  )
+  const box = DETAIL_CONTENT_BOX
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(box.left, box.top, box.right - box.left, box.bottom - box.top)
+  ctx.clip()
+  layoutDetailPage(ctx, entry, fit.scale, true)
+  ctx.restore()
+  return fit
 }
 
 /** Right spread — structured case study. Repaints once page fonts load. */
 export function createProjectDetailPageCanvas(
   entry: ProjectBookEntry,
   onPaint?: PaintNotify,
+  signal?: AbortSignal,
 ): HTMLCanvasElement {
   const { canvas, ctx } = createPageCanvas()
   if (!ctx) return canvas
 
-  const paint = () => {
-    paintPaper(ctx)
-    layoutDetailPage(ctx, entry, detailPageScale(ctx, entry).scale, true)
-  }
-
-  paint()
+  paintDetailPage(ctx, entry)
   void ensureCanvasFonts().then(() => {
-    paint()
+    if (signal?.aborted) return
+    paintDetailPage(ctx, entry)
     onPaint?.()
   })
 
@@ -577,6 +712,7 @@ function roundRect(
 export function createCoverCanvas(
   args: { title: string; years: string },
   onPaint?: PaintNotify,
+  signal?: AbortSignal,
 ): HTMLCanvasElement {
   const { canvas, ctx } = createPageCanvas()
   if (!ctx) return canvas
@@ -597,7 +733,14 @@ export function createCoverCanvas(
 
   const logo = new Image()
   logo.decoding = 'async'
+  let logoDone = false
   const drawLogo = () => {
+    // A cached logo is drawn synchronously; its load event must not draw it
+    // a second time (the translucent logo would darken).
+    if (logoDone || signal?.aborted) return
+    logoDone = true
+    logo.onload = null
+    logo.onerror = null
     try {
       const lw = 200
       const lh = (logo.naturalHeight / Math.max(1, logo.naturalWidth)) * lw
@@ -611,7 +754,11 @@ export function createCoverCanvas(
     onPaint?.()
   }
   logo.onload = drawLogo
-  logo.onerror = () => onPaint?.()
+  logo.onerror = () => {
+    if (logoDone || signal?.aborted) return
+    logoDone = true
+    onPaint?.()
+  }
   logo.src = logoSrc
   if (logo.complete && logo.naturalWidth > 0) drawLogo()
 
