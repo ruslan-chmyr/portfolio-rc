@@ -1,17 +1,11 @@
 {
   "title": "ALTY",
-  "subtitle": "Web3 Interfaces & Complex Integrations",
   "category": "Web3 community management",
-  "overview": "A Web3 community management platform for crypto projects, combining chatbot configuration, Telegram and WhatsApp community integrations, analytics, market data and NFT showcases.",
-  "role": "Frontend engineer on the platform's configuration, integration and analytics interfaces.",
-  "challenge": "One interface had to configure bot behaviour across messaging platforms, chat modes and interaction scenarios, while presenting community activity and crypto market data.",
-  "contributions": [
-    "Built chatbot configuration interfaces: messaging integrations, group and individual chat modes, interaction scenarios and response flows.",
-    "Developed community management views for connected Telegram and WhatsApp communities, onboarding and moderation.",
-    "Implemented community analytics and cryptocurrency market data views with charts and watchlists.",
-    "Built NFT collection interfaces for community digital assets."
+  "technologies": [
+    "React",
+    "JavaScript",
+    "Web3"
   ],
-  "technologies": ["React", "JavaScript", "Web3"],
   "images": {
     "cover": {
       "src": "/images/alty/01-cover.webp",

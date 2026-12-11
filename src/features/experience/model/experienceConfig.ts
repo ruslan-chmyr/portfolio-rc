@@ -1,9 +1,11 @@
 import { experienceContent } from '../../../content'
+import { activeProfile } from '../../../content/profile/activeProfile'
 
 /**
  * Experience timeline copy and CV call-to-action configuration.
  *
- * Career entries (copy in src/content/en/experience.json) are reverse-chronological. The current employer is published
+ * Career entries (facts in src/content/en/experience.json, summaries in the
+ * active profile's experience.json) are reverse-chronological. The current employer is published
  * only as a confidential public-facing label — never expose the private
  * company name in this feature.
  */
@@ -24,11 +26,11 @@ export const EXPERIENCE_ENTRIES: readonly ExperienceEntry[] =
   experienceContent.entries
 
 /**
- * Public PDF for the chrome Resume link.
- * Leave empty until a hosted PDF path is available.
- * Do not point this at an editable Google Docs URL.
+ * Public PDF for the chrome Resume link, from the active profile's `resume`
+ * (published at a stable path by the profile plugin). Empty while the
+ * profile has no resume, which shows "Resume coming soon".
  */
-export const EXPERIENCE_CV_PDF_URL = '' as const
+export const EXPERIENCE_CV_PDF_URL: string = activeProfile.resumeUrl
 
 export function getExperienceYears(
   entries: readonly ExperienceEntry[] = EXPERIENCE_ENTRIES,

@@ -12,6 +12,7 @@
       crossorigin
     />
     <title>%CONTENT_TITLE%</title>
+    <!-- %CONTENT_META% -->
     <script>
       (function () {
         try {
@@ -24,7 +25,9 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- %CONTENT_PRERENDER% -->
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

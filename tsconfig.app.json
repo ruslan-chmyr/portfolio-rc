@@ -17,6 +17,11 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
+    /* Active profile content; type-checked against the default profile. */
+    "paths": {
+      "@profile/*": ["./src/content/profiles/frontend/*"]
+    },
+
     /* Linting */
     "noUnusedLocals": true,
     "noUnusedParameters": true,

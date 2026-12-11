@@ -42,7 +42,7 @@
       "subtitle": "Flexible products without duplicated frontends.",
       "challenge": "Customer-facing applications needed to support different branding, content, and interface requirements without maintaining separate implementations for every client.",
       "approach": "I separated product-specific configuration from reusable React and Next.js components, allowing interfaces to adapt without scattering client-specific conditions throughout the codebase.",
-      "outcome": "I worked on customer-facing applications and administrative interfaces using shared UI patterns and explicit data contracts. This created a more flexible foundation for customization while keeping frontend development maintainable."
+      "outcome": "I implemented configuration-driven frontend architecture that separates tenant-specific requirements from reusable application logic. This enabled multiple branded experiences from a shared codebase, reducing duplication and simplifying future customization."
     },
     "reliable-ai-automation": {
       "title": "Reliable AI Automation",

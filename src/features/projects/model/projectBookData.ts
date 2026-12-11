@@ -1,8 +1,14 @@
-import { projectCaseStudies, type ProjectCaseStudyContent } from '../../../content'
+import {
+  projectCaseStudies,
+  projectSelection,
+  type ProjectCaseStudyContent,
+} from '../../../content'
 
 /**
- * Book order of the commercial case studies. Ids are stable: they key the
- * content files (src/content/en/projects/<id>.json), texture cache and tests.
+ * Every known commercial case study. Ids are stable: they key the shared
+ * facts (src/content/en/projects/<id>.json), profile copy, accents, texture
+ * cache and tests. Which ones the book shows, and in what order, is chosen
+ * by the active profile (`PROJECT_BOOK_ORDER`).
  */
 export const PROJECT_IDS = [
   'angelbe',
@@ -13,6 +19,15 @@ export const PROJECT_IDS = [
 ] as const
 
 export type ProjectId = (typeof PROJECT_IDS)[number]
+
+/** Book order from the active profile's `projects.json`. */
+export const PROJECT_BOOK_ORDER: readonly ProjectId[] = projectSelection
+
+function caseStudyFor(id: ProjectId): ProjectCaseStudyContent {
+  const study = projectCaseStudies[id]
+  if (!study) throw new Error(`[portfolio content] Project "${id}" is not selected by the active profile.`)
+  return study
+}
 
 /** Display order of images on the visual page; `cover` is dominant. */
 export const PROJECT_IMAGE_ROLES = ['cover', 'product', 'engineering'] as const
@@ -77,7 +92,7 @@ export function toProjectBookEntry(
   id: ProjectId,
   index: number,
   count: number,
-  study: ProjectCaseStudyContent = projectCaseStudies[id],
+  study: ProjectCaseStudyContent = caseStudyFor(id),
 ): ProjectBookEntry {
   return {
     id,
@@ -99,7 +114,7 @@ export function toProjectBookEntry(
 }
 
 export function getProjectBookEntries(
-  ids: readonly ProjectId[] = PROJECT_IDS,
+  ids: readonly ProjectId[] = PROJECT_BOOK_ORDER,
 ): readonly ProjectBookEntry[] {
   return ids.map((id, index) => toProjectBookEntry(id, index, ids.length))
 }

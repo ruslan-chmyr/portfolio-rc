@@ -1,17 +1,12 @@
 {
   "title": "Gamification Widgets",
-  "subtitle": "Cross-Platform Architecture & Shared JavaScript Core",
   "category": "iGaming gamification",
-  "overview": "A suite of gamification widgets for an iGaming product, including achievements, level progress, challenges, missions, countdowns, leaderboards and rewards, delivered on web and mobile.",
-  "role": "Architected the shared JavaScript foundation behind the widgets.",
-  "challenge": "Multiple interactive widgets needed different web and mobile interfaces while sharing much of the same business logic. Duplicating that logic would make the system harder to maintain.",
-  "contributions": [
-    "Built a framework-independent JavaScript core with reusable state models and consistent data contracts.",
-    "Separated business logic from platform-specific presentation, so web and mobile share one implementation.",
-    "Organized shared modules in an Nx monorepo as a common foundation for 10+ interactive widgets.",
-    "Kept widget behaviour consistent across platforms while reducing duplication."
+  "technologies": [
+    "JavaScript",
+    "TypeScript",
+    "React",
+    "Nx"
   ],
-  "technologies": ["JavaScript", "TypeScript", "React", "Nx"],
   "images": {
     "cover": {
       "src": "/images/igaming/gamification-widgets.webp",

@@ -1,17 +1,11 @@
 {
   "title": "Revealio",
-  "subtitle": "Complex Interfaces & Performance Engineering",
   "category": "Survey builder & analytics",
-  "overview": "An AI-powered market research platform for building multi-step surveys and analysing responses, with configurable question types, survey logic and branding.",
-  "role": "Frontend engineer on the survey builder and response analytics interfaces.",
-  "challenge": "Large editable response tables were expensive to render: complex input components and unnecessary React updates reduced responsiveness.",
-  "contributions": [
-    "Built configurable survey-builder interfaces: multi-step forms, question types, field properties and live preview.",
-    "Combined row virtualization with lightweight read-only cells, so only visible rows render.",
-    "Mounted expensive inputs on demand, only when a user starts editing a cell.",
-    "Refined component boundaries and state updates to cut unnecessary rendering and DOM complexity while keeping full editing."
+  "technologies": [
+    "React",
+    "TypeScript",
+    "Virtualization"
   ],
-  "technologies": ["React", "TypeScript", "Virtualization"],
   "images": {
     "cover": {
       "src": "/images/revealio/01-cover.webp",

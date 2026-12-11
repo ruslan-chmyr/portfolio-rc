@@ -1,5 +1,6 @@
 /**
- * Contracts for the static JSON content in `src/content/<locale>/`.
+ * Contracts for the static JSON content: shared facts in `src/content/<locale>/`
+ * and profile copy in `src/content/profiles/<id>/` (see `./index.ts`).
  *
  * Every JSON module is assigned to one of these types in `./index.ts`, so a
  * missing or mistyped field fails type checking. Records keyed by domain ids
@@ -29,9 +30,13 @@ export type CommonContent = {
   theme: { switchToLight: string; switchToDark: string }
 }
 
-export type MetadataContent = {
-  title: string
-}
+export type {
+  PortfolioProfileId,
+  ProfileManifest,
+  ProfileSeo,
+  RuntimeProfile,
+  SiteConfig as SiteContent,
+} from './profile/profileConfig'
 
 export type NavigationSectionCopy = {
   number: string
@@ -110,6 +115,11 @@ export type StoriesContent = {
   items: Record<EngineeringStoryId, StoryCopy>
 }
 
+/** Shared book labels (`<locale>/projects/index.json`); cover years come from the profile. */
+export type SharedProjectsContent = Omit<ProjectsContent, 'book'> & {
+  book: Omit<ProjectsContent['book'], 'years'>
+}
+
 export type ProjectsContent = {
   section: { ariaLabel: string }
   book: {
@@ -177,15 +187,10 @@ export type ProjectImageCopy = {
   alt: string
 }
 
-/** One commercial case study (`src/content/<locale>/projects/<id>.json`). */
-export type ProjectCaseStudyContent = {
+/** Confirmed, profile-independent project facts (`<locale>/projects/<id>.json`). */
+export type ProjectFactsContent = {
   title: string
-  subtitle: string
   category: string
-  overview: string
-  role: string
-  challenge?: string
-  contributions: readonly string[]
   technologies: readonly string[]
   /** `cover` is the dominant visual; others are supporting images. */
   images: { cover: ProjectImageCopy } & Partial<
@@ -197,12 +202,44 @@ export type ProjectCaseStudyContent = {
   links?: readonly { label: string; href: string }[]
 }
 
-export type ProjectCaseStudies = Record<ProjectId, ProjectCaseStudyContent>
+/** How a profile presents one project (`profiles/<id>/projects.json` → `studies`). */
+export type ProjectCopyContent = {
+  subtitle: string
+  overview: string
+  role: string
+  challenge?: string
+  contributions: readonly string[]
+}
+
+/** One commercial case study as the book renders it: facts + profile copy. */
+export type ProjectCaseStudyContent = ProjectFactsContent & ProjectCopyContent
+
+/** Profile project selection (`profiles/<id>/projects.json`). */
+export type ProfileProjectsContent = {
+  /** Book cover period for the selected projects. */
+  coverYears: string
+  /** Selected project ids in book order (must exist in `<locale>/projects/`). */
+  order: readonly string[]
+  studies: Partial<Record<ProjectId, ProjectCopyContent>>
+}
+
+/** Case studies of the active profile's selected projects. */
+export type ProjectCaseStudies = Partial<Record<ProjectId, ProjectCaseStudyContent>>
 
 export type ExperienceContent = {
   heading: { title: string; lede: string }
   card: { tagsLabel: string }
   entries: readonly ExperienceEntry[]
+}
+
+/** Employer identities, roles and dates (`<locale>/experience.json`). */
+export type SharedExperienceContent = Omit<ExperienceContent, 'entries'> & {
+  entries: readonly Omit<ExperienceEntry, 'summary' | 'tags'>[]
+}
+
+/** Profile framing per employment entry id (`profiles/<id>/experience.json`). */
+export type ProfileExperienceContent = {
+  entries: Record<string, { summary: string; tags: readonly string[] }>
 }
 
 type ContactFieldCopy = { label: string; placeholder?: string }
