@@ -18,19 +18,12 @@
   --experience-gutter: var(--portfolio-gutter-wide, clamp(1.15rem, 3.5vw, 2.75rem));
   --experience-max: 84rem;
   --experience-node: 0.85rem;
-  /*
-   * Sit under the Projects exit flight so Experience is already in the
-   * viewport while the blue scene leaves — no empty scroll gap.
-   */
-  --experience-underlap: 100dvh;
-
   position: relative;
-  /* Below Contact so the fabric bleed can sit over the Experience footer band. */
-  z-index: 1;
+  /* Above inactive Projects overlap (1); below the active Projects pin (4). */
+  z-index: 3;
   width: 100%;
   max-width: 100vw;
   box-sizing: border-box;
-  margin-top: calc(-1 * var(--experience-underlap));
   padding:
     clamp(4.75rem, 12vh, 7.75rem)
     var(--experience-gutter)
@@ -380,10 +373,6 @@
 }
 
 @media (max-width: 960px) {
-  .experience-section {
-    --experience-underlap: 0px;
-  }
-
   .experience-timeline {
     grid-template-columns: 1fr;
     gap: 1.25rem;

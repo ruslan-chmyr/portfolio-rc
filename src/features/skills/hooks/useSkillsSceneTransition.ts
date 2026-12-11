@@ -1,13 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
-import { isProjectsSceneActive } from '../../../shared/scene/portfolioScene'
-import { isStoryFocusBusy, type StoryFocusPhase } from '../lib/storyFocusTransition'
+import { useLayoutEffect, type RefObject } from 'react'
 import { createSkillsEntranceController } from '../lib/createSkillsEntranceController'
 import { createSkillsSceneHandoff } from '../lib/createSkillsSceneHandoff'
-import { SKILLS_HANDOFF } from '../lib/skillsSceneHandoffPolicy'
+import {
+  SKILLS_HANDOFF,
+  skillsSettledHoldLength,
+} from '../lib/skillsSceneHandoffPolicy'
 import { prefersReducedMotion } from '../lib/webglSupport'
+import {
+  cancelScheduledScrollTriggerRefresh,
+  scheduleScrollTriggerRefresh,
+  type ScrollTriggerRefreshState,
+} from '../../../shared/scene/portfolioScene'
 
 export type SkillsSceneTransitionTargets = {
   sectionRef: RefObject<HTMLElement | null>
+  /** Sticky container that gives Skills its short settled hold (desktop). */
+  holdRef?: RefObject<HTMLElement | null>
   inspectionRef: RefObject<HTMLElement | null>
   footerRef: RefObject<HTMLElement | null>
   stageRef: RefObject<HTMLElement | null>
@@ -15,19 +23,28 @@ export type SkillsSceneTransitionTargets = {
 }
 
 /**
- * Desktop About → Skills fullscreen align + one-shot entrance.
- * Mobile / reduced-motion skip align and show content immediately.
+ * Enable / disable the desktop settled hold. Returns true when layout changed
+ * (later ScrollTriggers must re-measure).
  */
-export function useSkillsSceneTransition(
-  targets: SkillsSceneTransitionTargets,
-  storyPhase: StoryFocusPhase,
-) {
-  const storyPhaseRef = useRef(storyPhase)
+function applySettledHold(hold: HTMLElement | null | undefined, enabled: boolean): boolean {
+  if (!hold) return false
+  const was = hold.dataset.skillsHold === 'on'
+  if (enabled) {
+    hold.dataset.skillsHold = 'on'
+    hold.style.setProperty('--skills-settled-hold', skillsSettledHoldLength())
+  } else {
+    delete hold.dataset.skillsHold
+    hold.style.removeProperty('--skills-settled-hold')
+  }
+  return was !== enabled
+}
 
-  useEffect(() => {
-    storyPhaseRef.current = storyPhase
-  }, [storyPhase])
-
+/**
+ * Desktop About → Skills layered reveal (scroll-observed) + one-shot entrance,
+ * then a short sticky settled hold before Skills releases into normal flow.
+ * Mobile / reduced-motion skip the reveal and the hold and show content immediately.
+ */
+export function useSkillsSceneTransition(targets: SkillsSceneTransitionTargets) {
   useLayoutEffect(() => {
     const section = targets.sectionRef.current
     if (!section) return
@@ -37,6 +54,9 @@ export function useSkillsSceneTransition(
     )
     const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)')
 
+    const hold = targets.holdRef?.current
+    const refreshState: ScrollTriggerRefreshState = { raf: 0, pending: false }
+    let mounted = true
     let handoff: ReturnType<typeof createSkillsSceneHandoff> | undefined
     let entrance: ReturnType<typeof createSkillsEntranceController> | undefined
     const entranceRef: {
@@ -68,6 +88,10 @@ export function useSkillsSceneTransition(
       entranceRef.current = entrance
 
       const enabled = !isMobile && !reduced
+      // Hold padding moves Experience / Projects: re-measure their triggers.
+      if (applySettledHold(hold, enabled)) {
+        scheduleScrollTriggerRefresh(refreshState, () => mounted)
+      }
       if (!enabled) {
         entrance.showInstant()
         return
@@ -75,13 +99,8 @@ export function useSkillsSceneTransition(
 
       handoff = createSkillsSceneHandoff({
         section,
-        enabled: true,
-        isBlocked: () =>
-          isStoryFocusBusy(storyPhaseRef.current) ||
-          section.getAttribute('data-skills-mode') === 'story-focus' ||
-          isProjectsSceneActive(),
-        onAligned: () => {
-          entranceRef.current?.playFromAlignment()
+        onReveal: () => {
+          entranceRef.current?.playFromReveal()
         },
       })
     }
@@ -91,10 +110,13 @@ export function useSkillsSceneTransition(
     motionMq.addEventListener('change', setup)
 
     return () => {
+      mounted = false
       mobileMq.removeEventListener('change', setup)
       motionMq.removeEventListener('change', setup)
+      cancelScheduledScrollTriggerRefresh(refreshState)
       handoff?.dispose()
       entrance?.dispose()
+      applySettledHold(hold, false)
     }
   }, [targets])
 }

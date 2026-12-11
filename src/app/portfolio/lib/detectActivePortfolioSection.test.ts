@@ -28,7 +28,8 @@ describe('detectActivePortfolioSection', () => {
     ).toBe('projects')
   })
 
-  it('keeps Skills while the Projects wipe has not reached nav ownership', () => {
+  it('keeps Experience while the Projects wipe has not reached nav ownership', () => {
+    // Experience is held under the wipe; Projects/Experience tops are both ≈ 0.
     expect(
       detectActivePortfolioSection({
         nativeScroll: true,
@@ -36,32 +37,35 @@ describe('detectActivePortfolioSection', () => {
         projectsSceneActive: true,
         skillsHandoffPhase: 'passed',
         sectionTops: {
-          about: -800,
-          expertise: 0,
+          about: -4000,
+          expertise: -3000,
+          experience: -1800,
           projects: 0,
-          experience: 900,
-          contact: 1600,
+          contact: 2400,
         },
       }),
-    ).toBe('expertise')
+    ).toBe('experience')
   })
 
-  it('does not let mid-wipe geometry override Skills chrome', () => {
-    expect(
+  it('ignores the overlapping Projects top in scroll mode until it owns the scene', () => {
+    const detect = (projectsScrollMode: boolean) =>
       detectActivePortfolioSection({
         nativeScroll: true,
         projectsNavOwned: false,
-        projectsSceneActive: true,
-        skillsHandoffPhase: null,
+        projectsSceneActive: false,
+        projectsScrollMode,
+        skillsHandoffPhase: 'passed',
+        viewportHeight: 1000,
         sectionTops: {
-          about: -800,
-          expertise: 0,
-          projects: 0,
-          experience: 900,
-          contact: 1600,
+          about: -4000,
+          expertise: -3000,
+          experience: -1500,
+          projects: 100,
+          contact: 2400,
         },
-      }),
-    ).toBe('expertise')
+      })
+    expect(detect(true)).toBe('experience')
+    expect(detect(false)).toBe('projects')
   })
 
   it('uses skills handoff settled phase before geometry', () => {
@@ -81,21 +85,24 @@ describe('detectActivePortfolioSection', () => {
     ).toBe('expertise')
   })
 
-  it('treats aligning-skills as expertise for immersive chrome timing', () => {
-    expect(
+  it('lets geometry decide while Skills is still rising over About', () => {
+    const detect = (expertiseTop: number) =>
       detectActivePortfolioSection({
         nativeScroll: true,
         projectsNavOwned: false,
-        skillsHandoffPhase: 'aligning-skills',
+        projectsSceneActive: false,
+        skillsHandoffPhase: 'revealing',
+        viewportHeight: 1000,
         sectionTops: {
-          about: -200,
-          expertise: 120,
-          projects: 900,
-          experience: 1600,
-          contact: 2400,
+          about: -2000,
+          expertise: expertiseTop,
+          projects: 2000,
+          experience: 3000,
+          contact: 4000,
         },
-      }),
-    ).toBe('expertise')
+      })
+    expect(detect(600)).toBe('about')
+    expect(detect(200)).toBe('expertise')
   })
 
   it('picks the deepest section whose top crossed the probe', () => {
@@ -105,14 +112,15 @@ describe('detectActivePortfolioSection', () => {
         projectsNavOwned: false,
         skillsHandoffPhase: 'passed',
         viewportHeight: 1000,
+        projectsScrollMode: false,
         sectionTops: {
           about: -2000,
           expertise: -1200,
-          projects: -800,
-          experience: 100,
+          experience: -800,
+          projects: 100,
           contact: 900,
         },
       }),
-    ).toBe('experience')
+    ).toBe('projects')
   })
 })

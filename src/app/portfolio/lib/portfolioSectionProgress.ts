@@ -7,7 +7,7 @@ export type PortfolioMarkerSectionId = Exclude<PortfolioSectionId, 'intro'>
 
 /**
  * Progress-track fill (0–1) for the compact active-section marker.
- * Derived from registry order so Skills/Projects rail and Experience/Contact stay aligned.
+ * Derived from registry order (01 About → 05 Contact) so every marker stays aligned.
  */
 export function portfolioSectionProgressRatio(
   sectionId: PortfolioMarkerSectionId,

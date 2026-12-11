@@ -13,7 +13,7 @@ export const PROJECTS_SCENE_DATASET_KEY = 'projectsScene'
 
 /**
  * Chrome/nav ownership — set only once the blue panel wipe is nearly complete,
- * so Skills rail labels stay until Projects has almost finished covering.
+ * so Experience chrome stays until Projects has almost finished covering.
  */
 export const PROJECTS_NAV_DATASET_KEY = 'projectsNav'
 
@@ -50,11 +50,6 @@ export function setProjectsNavOwned(owned: boolean): void {
   } else {
     delete document.documentElement.dataset[PROJECTS_NAV_DATASET_KEY]
   }
-}
-
-export function isSkillsEntranceDone(skills: HTMLElement | null): boolean {
-  if (!skills) return true
-  return skills.dataset.skillsEntrance === 'done'
 }
 
 export type ScrollTriggerRefreshState = {

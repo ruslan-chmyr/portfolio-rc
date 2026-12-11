@@ -5,9 +5,7 @@ import {
   PORTFOLIO_SCROLL_REENGAGE_EVENT,
 } from '../../intro/lib/createIntroScrollHandoff'
 import {
-  SKILLS_ENTRANCE_DONE_EVENT,
   cancelScheduledScrollTriggerRefresh,
-  isSkillsEntranceDone,
   scheduleScrollTriggerRefresh,
   setProjectsNavOwned,
   setProjectsSceneActive,
@@ -17,7 +15,6 @@ import {
   projectsExitStartsAt,
   projectsNavReadyProgress,
   projectsTotalPinDistancePx,
-  resolveProjectsTriggerStart,
 } from './projectsScrollConfig'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -39,18 +36,18 @@ export type ProjectsScrollController = {
 }
 
 /**
- * Pins Projects and scrubs the blue panel over Skills, then exits left/up
- * into Experience. Skills is pinned without spacer so the wipe shares one scene.
+ * Pins Projects and scrubs the blue panel over Experience, then exits left/up
+ * into Contact. Experience is pinned (no spacer) on its last viewport so the
+ * wipe shares one scene; it starts only once the Experience timeline is done
+ * (CSS tail on Experience — see portfolio.css).
  *
  * Ownership:
- * - Skills entrance owns initial opacity/visibility of Skills chrome.
- * - This controller only fades Skills after entrance is done (scrubbed fromTo,
- *   never forced visible on init).
- * - Experience stays in stable document flow. The section CSS underlap
- *   (`--experience-underlap`) already places it under Projects; we do not
- *   animate Experience layout (margin/transform) during the scrub — that would
- *   shift ScrollTrigger geometry and break the Experience sidebar pin
- *   (transform creates a containing block for `position: fixed` pins).
+ * - Experience is held in place; only its content opacity is scrubbed out
+ *   under the panel (never its layout or timeline).
+ * - Contact stays in stable document flow; its CSS underlap places it under
+ *   the Projects pin spacer so the exit flight uncovers it. We never animate
+ *   neighbour layout (margin/transform) during the scrub — that would shift
+ *   ScrollTrigger geometry (transforms capture `position: fixed` pins).
  */
 export function createProjectsScrollController(
   elements: ProjectsScrollControllerElements,
@@ -58,8 +55,6 @@ export function createProjectsScrollController(
   const { section, pin, panel } = elements
 
   let disposed = false
-  /** True once we have applied scrubbed fades to Skills (entrance already done). */
-  let ownedSkillsFade = false
 
   section.classList.remove('projects-section--static')
   section.dataset.projectsMotion = 'scroll'
@@ -69,41 +64,23 @@ export function createProjectsScrollController(
 
   const syncProjectsOwnership = (self: ScrollTrigger) => {
     setProjectsSceneActive(section, self.isActive)
-    // Keep Skills rail until the wipe is almost finished; drop nav on reverse.
+    // Keep Experience chrome until the wipe is almost finished; drop nav on reverse.
     setProjectsNavOwned(self.isActive && self.progress >= navReadyProgress)
   }
 
-  const skills = document.getElementById('expertise')
-  const skillsKeyboard = skills?.querySelector<HTMLElement>(
-    '.skills-section__keyboard-panel',
-  )
-  const skillsHighlights = skills?.querySelector<HTMLElement>(
-    '.skills-section__stories-panel',
-  )
-  const skillsFadeTargets = [skillsKeyboard, skillsHighlights].filter(
-    (node): node is HTMLElement => Boolean(node),
+  const experience = document.getElementById('experience')
+  const experienceContent = experience?.querySelector<HTMLElement>(
+    '.experience-section__inner',
   )
 
   const refreshState = { raf: 0, pending: false }
 
   const syncPinViewportHeight = () => {
     // Match the live layout viewport — CSS dvh can undershoot and leave a
-    // dark strip of Skills painted under the pinned Projects scene.
+    // strip of the previous scene painted under the pinned Projects scene.
     const height = Math.round(window.innerHeight)
     pin.style.height = `${height}px`
     pin.style.minHeight = `${height}px`
-  }
-
-  const syncSkillsViewportClip = (active: boolean) => {
-    if (!skills) return
-    if (active) {
-      // Tall Skills content must not paint past the pinned Projects viewport.
-      skills.style.maxHeight = `${Math.round(window.innerHeight)}px`
-      skills.style.overflow = 'hidden'
-    } else {
-      skills.style.maxHeight = ''
-      skills.style.overflow = ''
-    }
   }
 
   const ctx = gsap.context(() => {
@@ -122,12 +99,14 @@ export function createProjectsScrollController(
       autoAlpha: 1,
     })
 
-    // Skills pin: hold the scene under Projects without adding document spacing.
-    // End covers Projects trigger offset (top+=12vh) + full entrance/exit scrub.
-    if (skills) {
+    // Experience pin: hold its last viewport under Projects without adding
+    // document spacing. Starts as Projects' section top reaches the viewport
+    // top (Projects overlaps Experience by one viewport). End covers the
+    // Projects trigger offset (top+=12vh) + full entrance/exit scrub.
+    if (experience) {
       ScrollTrigger.create({
-        trigger: skills,
-        start: 'top top',
+        trigger: experience,
+        start: 'bottom bottom',
         end: () => {
           const total = projectsTotalPinDistancePx(window.innerHeight)
           const triggerPad = window.innerHeight * 0.12
@@ -144,7 +123,7 @@ export function createProjectsScrollController(
       defaults: { ease: 'none' },
       scrollTrigger: {
         trigger: section,
-        start: () => resolveProjectsTriggerStart(skills),
+        start: PROJECTS_SCROLL.triggerStart,
         end: () => `+=${projectsTotalPinDistancePx(window.innerHeight)}`,
         pin,
         scrub: PROJECTS_SCROLL.scrub,
@@ -153,22 +132,19 @@ export function createProjectsScrollController(
         onRefresh: (self) => {
           syncPinViewportHeight()
           syncProjectsOwnership(self)
-          syncSkillsViewportClip(self.isActive)
           syncWillChange(panel, self.progress)
         },
         onToggle: (self) => {
           syncProjectsOwnership(self)
-          syncSkillsViewportClip(self.isActive)
         },
         onUpdate: (self) => {
           syncProjectsOwnership(self)
-          syncSkillsViewportClip(self.isActive)
           syncWillChange(panel, self.progress)
         },
       },
     })
 
-    // 1) Blue panel wipes in over the pinned Skills scene.
+    // 1) Blue panel wipes in over the pinned Experience scene.
     timeline.fromTo(
       panel,
       { x: 0, y: 0, xPercent: 100, yPercent: 0 },
@@ -184,37 +160,21 @@ export function createProjectsScrollController(
       0,
     )
 
-    // 2–3) Skills fades — only after entrance owns reveal (gated by trigger start).
-    // Never gsap.set(... autoAlpha: 1) here; that races the entrance controller.
-    if (skillsHighlights) {
-      ownedSkillsFade = true
+    // 2) Experience content fades under the wipe (opacity only — no layout).
+    if (experienceContent) {
       timeline.fromTo(
-        skillsHighlights,
+        experienceContent,
         { autoAlpha: 1 },
         {
           autoAlpha: 0,
-          duration: PROJECTS_SCROLL.highlightsFadeDuration,
+          duration: PROJECTS_SCROLL.experienceFadeDuration,
           immediateRender: false,
         },
-        PROJECTS_SCROLL.highlightsFadeAt,
+        PROJECTS_SCROLL.experienceFadeAt,
       )
     }
 
-    if (skillsKeyboard) {
-      ownedSkillsFade = true
-      timeline.fromTo(
-        skillsKeyboard,
-        { autoAlpha: 1 },
-        {
-          autoAlpha: 0,
-          duration: PROJECTS_SCROLL.skillsFadeDuration,
-          immediateRender: false,
-        },
-        PROJECTS_SCROLL.skillsFadeAt,
-      )
-    }
-
-    // 4) Navy pin backdrop arrives later so early gutters still show Skills.
+    // 3) Navy pin backdrop arrives later so early gutters still show Experience.
     timeline.fromTo(
       pin,
       { backgroundColor: 'transparent', autoAlpha: 1 },
@@ -235,7 +195,7 @@ export function createProjectsScrollController(
       exitAt - PROJECTS_SCROLL.settleHoldDuration,
     )
 
-    // 5) Projects leaves left + up; pin fades to uncover underlapped Experience.
+    // 4) Projects leaves left + up; pin fades to uncover underlapped Contact.
     timeline.to(
       panel,
       {
@@ -275,7 +235,6 @@ export function createProjectsScrollController(
   window.addEventListener('resize', requestRefresh)
   window.addEventListener(PORTFOLIO_SCROLL_HANDOFF_EVENT, requestRefresh)
   window.addEventListener(PORTFOLIO_SCROLL_REENGAGE_EVENT, requestRefresh)
-  window.addEventListener(SKILLS_ENTRANCE_DONE_EVENT, requestRefresh)
 
   requestRefresh()
 
@@ -287,22 +246,9 @@ export function createProjectsScrollController(
       window.removeEventListener('resize', requestRefresh)
       window.removeEventListener(PORTFOLIO_SCROLL_HANDOFF_EVENT, requestRefresh)
       window.removeEventListener(PORTFOLIO_SCROLL_REENGAGE_EVENT, requestRefresh)
-      window.removeEventListener(SKILLS_ENTRANCE_DONE_EVENT, requestRefresh)
       panel.style.willChange = ''
       pin.style.height = ''
       pin.style.minHeight = ''
-      syncSkillsViewportClip(false)
-
-      // Only clear Skills fade props when we owned them and entrance is settled —
-      // never wipe a pending Skills entrance.
-      if (
-        ownedSkillsFade &&
-        isSkillsEntranceDone(skills) &&
-        skillsFadeTargets.length > 0
-      ) {
-        gsap.set(skillsFadeTargets, { clearProps: 'opacity,visibility' })
-      }
-
       setProjectsSceneActive(section, false)
       setProjectsNavOwned(false)
       ctx.revert()

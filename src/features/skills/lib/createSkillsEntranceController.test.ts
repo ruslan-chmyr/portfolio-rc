@@ -42,7 +42,7 @@ describe('createSkillsEntranceController', () => {
     document.body.innerHTML = ''
   })
 
-  it('seeds pending shells for desktop motion and plays once from alignment', () => {
+  it('seeds pending shells for desktop motion and plays once from the reveal', () => {
     const targets = mountTargets()
     const controller = createSkillsEntranceController(targets, {
       reducedMotion: false,
@@ -52,12 +52,12 @@ describe('createSkillsEntranceController', () => {
     expect(targets.section.dataset.skillsEntrance).toBe('pending')
     expect(gsap.set).toHaveBeenCalled()
 
-    controller.playFromAlignment()
+    controller.playFromReveal()
     expect(controller.hasPlayed()).toBe(true)
     expect(targets.section.dataset.skillsEntrance).toBe('playing')
     expect(gsap.timeline).toHaveBeenCalledTimes(1)
 
-    controller.playFromAlignment()
+    controller.playFromReveal()
     expect(gsap.timeline).toHaveBeenCalledTimes(1)
 
     controller.dispose()

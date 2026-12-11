@@ -10,14 +10,15 @@ describe('portfolioSectionProgressRatio', () => {
     const contact = portfolioSectionProgressRatio('contact')
 
     expect(about).toBeLessThan(expertise)
-    expect(expertise).toBeLessThan(projects)
-    expect(projects).toBeLessThan(experience)
-    expect(experience).toBeLessThan(contact)
+    expect(expertise).toBeLessThan(experience)
+    expect(experience).toBeLessThan(projects)
+    expect(projects).toBeLessThan(contact)
     expect(contact).toBeLessThanOrEqual(0.95)
   })
 
-  it('keeps Skills/Projects near the prior rail fill band', () => {
+  it('spaces the fill evenly along 01 About → 05 Contact', () => {
     expect(portfolioSectionProgressRatio('expertise')).toBeCloseTo(0.38, 2)
-    expect(portfolioSectionProgressRatio('projects')).toBeCloseTo(0.56, 2)
+    expect(portfolioSectionProgressRatio('experience')).toBeCloseTo(0.56, 2)
+    expect(portfolioSectionProgressRatio('projects')).toBeCloseTo(0.74, 2)
   })
 })

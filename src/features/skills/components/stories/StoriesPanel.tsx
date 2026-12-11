@@ -11,6 +11,7 @@ import {
 import { flushSync } from 'react-dom'
 import gsap from 'gsap'
 import { formatContent, storiesContent } from '../../../../content'
+import type { PortfolioSurfaceTone } from '../../../../shared/theme'
 import {
   canCloseStory,
   canOpenStory,
@@ -39,10 +40,18 @@ type StoriesPanelProps = {
   panelRef?: Ref<HTMLElement | null>
   focusedStoryId: EngineeringStoryId | null
   reducedMotion: boolean
+  /** Portfolio surface — rear cards recede toward it (card designs unchanged). */
+  surfaceTone: PortfolioSurfaceTone
   onOpenStory: (storyId: EngineeringStoryId) => void
   onCloseStoryStart?: () => void
   onCloseStory: () => void
   onFocusPhaseChange?: (phase: StoryFocusPhase) => void
+}
+
+/** Depth tint for rear cylinder cards — matches each studio's background. */
+const STORY_DEPTH_FADE: Record<PortfolioSurfaceTone, string> = {
+  dark: '#081226',
+  light: '#e4e9f1',
 }
 
 function gridTracksForMode(mode: 'explore' | 'story-focus') {
@@ -85,6 +94,7 @@ export function StoriesPanel({
   panelRef,
   focusedStoryId,
   reducedMotion,
+  surfaceTone,
   onOpenStory,
   onCloseStoryStart,
   onCloseStory,
@@ -567,7 +577,7 @@ export function StoriesPanel({
             paused={busy || focusActive}
             interactionLocked={busy || focusActive}
             ghostIndex={ghostIndex}
-            fadeColor="#07101c"
+            fadeColor={STORY_DEPTH_FADE[surfaceTone]}
             innerShade={0.55}
             cornerRadius={24}
             depthFade={0.22}

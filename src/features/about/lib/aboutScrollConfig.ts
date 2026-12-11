@@ -1,7 +1,14 @@
 export const ABOUT_SCROLL = {
-  /** Slightly longer than the storytelling span so the exit phase has scrub room. */
+  /** Storytelling scrub travel (viewport heights) before Skills starts to rise. */
   pinViewportFactor: 3.35,
   minPinPx: 1760,
+  /**
+   * Extra pinned travel (same scale as pinViewportFactor) while Skills rises
+   * over the settled About frame. Skills overlaps About by one full viewport
+   * in CSS and is scrub-translated so it still travels bottom → top within
+   * this shorter distance (see createAboutScrollController).
+   */
+  revealViewportFactor: 0.6,
   scrub: 0.9,
   triggerStart: 'top top',
 } as const
@@ -38,35 +45,53 @@ export const ABOUT_TIMELINE = {
   splitEnd: 0.78,
   contentRevealStart: 0.52,
   contentRevealDuration: 0.24,
-  /** Brief hold after content is fully presented. */
+  /** Content is fully presented from here on. */
   settledStart: 0.86,
-  /** Restrained exit toward Skills — after storytelling, before pin release. */
-  exitStart: 0.9,
+  /** Last storytelling tween ends here (final shrink + settle hold). */
+  settledEnd: 0.9,
+  /**
+   * Timeline time where Skills begins rising. Keeps the original scroll
+   * mapping of the story; settledEnd → storyEnd is a short settled hold.
+   */
+  storyEnd: 0.975,
 } as const
 
-/** Exit motion (scrubbed). Values are starting points for tuning. */
-export const ABOUT_EXIT = {
-  secondaryY: -28,
-  typeY: -36,
-  secondaryDuration: 0.045,
-  ambientDuration: 0.05,
-  typeDuration: 0.055,
-  /** Pin → Skills navy; slightly longer than a flash on fast scrub. */
-  pinFadeDuration: 0.07,
-  /** Skills deep navy — bridges the theme About pin into the dark scene. */
-  pinExitColor: '#05070f',
-} as const
+/** Share of the About pin spent on storytelling; the rest is the Skills reveal. */
+export const ABOUT_STORY_SHARE =
+  ABOUT_SCROLL.pinViewportFactor /
+  (ABOUT_SCROLL.pinViewportFactor + ABOUT_SCROLL.revealViewportFactor)
+
+/** Total scrubbed timeline duration, story + reveal hold, on the 0–1 story scale. */
+export const ABOUT_TIMELINE_DURATION = ABOUT_TIMELINE.storyEnd / ABOUT_STORY_SHARE
+
+/** Story and reveal pin distances (px) for a viewport height. */
+export function aboutPinDistances(viewportHeight: number) {
+  const story = Math.max(
+    ABOUT_SCROLL.minPinPx,
+    viewportHeight * ABOUT_SCROLL.pinViewportFactor,
+  )
+  const reveal =
+    (story / ABOUT_SCROLL.pinViewportFactor) * ABOUT_SCROLL.revealViewportFactor
+  return { story, reveal, total: story + reveal }
+}
 
 /**
- * About scrub progress to land on when returning from Skills in one gesture.
- * Settled content is visible; exit darkening has not taken over yet.
+ * Skills translateY at the start of the reveal. Skills overlaps About by one
+ * viewport in flow, so without a transform it would rise 1:1 with scroll over
+ * a full viewport. Offsetting it by (viewport − reveal) and scrubbing to 0
+ * keeps the full bottom → top travel inside the reveal distance and lands
+ * Skills at the top exactly as the About pin releases.
  */
-export const ABOUT_RETURN_PROGRESS = ABOUT_TIMELINE.settledStart
+export function aboutRevealSkillsOffset(viewportHeight: number, revealPx: number): number {
+  return Math.max(0, viewportHeight - revealPx)
+}
+
+/**
+ * About pin progress (0–1 of the whole pin) for navigation to About: the
+ * settled frame, before Skills starts rising over it.
+ */
+export const ABOUT_RETURN_PROGRESS = ABOUT_TIMELINE.settledStart / ABOUT_TIMELINE_DURATION
 
 export function aboutContentRevealStart(): number {
   return ABOUT_TIMELINE.contentRevealStart
-}
-
-export function aboutExitStart(): number {
-  return ABOUT_TIMELINE.exitStart
 }

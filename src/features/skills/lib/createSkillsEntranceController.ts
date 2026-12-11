@@ -11,7 +11,7 @@ export type SkillsEntranceTargets = {
 }
 
 export type SkillsEntranceController = {
-  playFromAlignment: () => void
+  playFromReveal: () => void
   showInstant: () => void
   dispose: () => void
   hasPlayed: () => boolean
@@ -61,7 +61,7 @@ export function createSkillsEntranceController(
       hasPlayed: false,
       reducedMotion: options.reducedMotion,
       isMobile: options.isMobile,
-      sceneAligned: false,
+      sceneRevealed: false,
     })
     if (decision.kind === 'instant') {
       showInstant()
@@ -81,13 +81,13 @@ export function createSkillsEntranceController(
 
   seedPending()
 
-  const playFromAlignment = () => {
+  const playFromReveal = () => {
     if (disposed) return
     const decision = decideSkillsEntrance({
       hasPlayed: played,
       reducedMotion: options.reducedMotion,
       isMobile: options.isMobile,
-      sceneAligned: true,
+      sceneRevealed: true,
     })
     if (decision.kind === 'skip') return
     if (decision.kind === 'instant') {
@@ -154,7 +154,7 @@ export function createSkillsEntranceController(
   }
 
   return {
-    playFromAlignment,
+    playFromReveal,
     showInstant,
     hasPlayed: () => played,
     dispose: () => {

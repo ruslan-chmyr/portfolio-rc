@@ -17,8 +17,8 @@ describe('portfolio section numbering', () => {
     expect(PORTFOLIO_NAV_SECTIONS.map((section) => section.id)).toEqual([
       'about',
       'expertise',
-      'projects',
       'experience',
+      'projects',
       'contact',
     ])
   })
@@ -32,7 +32,7 @@ describe('portfolio section numbering', () => {
         PORTFOLIO_FOLLOWING_SECTIONS[2]!.number,
         PORTFOLIO_FOLLOWING_SECTIONS[2]!.title,
       ),
-    ).toBe('04 / Experience')
+    ).toBe('04 / Projects')
     expect(
       formatPortfolioSectionLabel(
         PORTFOLIO_FOLLOWING_SECTIONS[3]!.number,

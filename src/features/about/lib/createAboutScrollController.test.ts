@@ -30,6 +30,8 @@ vi.mock('gsap', () => {
 vi.mock('gsap/ScrollTrigger', () => ({
   ScrollTrigger: {
     refresh: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
   },
 }))
 

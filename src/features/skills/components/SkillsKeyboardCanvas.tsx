@@ -18,6 +18,7 @@ import type { SkillBoardCategory, SkillId } from '../model/skillsConfig'
 import { SkillsKeyboardA11y } from './SkillsKeyboardA11y'
 import { SkillsKeyboardScene } from './keyboard/SkillsKeyboardScene'
 import { SkillsKeyboardFallback } from './SkillsKeyboardFallback'
+import type { PortfolioSurfaceTone } from '../../../shared/theme'
 
 type EngageSkillHandler = (skillId: SkillId, options?: SkillEngageOptions) => void
 
@@ -28,6 +29,8 @@ export type SkillsKeyboardCanvasProps = {
   relatedSkillIds: ReadonlySet<string> | null
   isFlipping: boolean
   flipNonce: number
+  /** Portfolio surface tone — drives the 3D studio lighting only. */
+  surfaceTone: PortfolioSurfaceTone
   onEngageSkill: EngageSkillHandler
   onClearInspection: () => void
   onFlipSwap: () => void
@@ -58,6 +61,7 @@ function SkillsKeyboardCanvasInner({
   relatedSkillIds,
   isFlipping,
   flipNonce,
+  surfaceTone,
   onEngageSkill,
   onClearInspection,
   onFlipSwap,
@@ -168,6 +172,7 @@ function SkillsKeyboardCanvasInner({
             flipNonce={flipNonce}
             interactionsLocked={isFlipping}
             sectionVisible={inView}
+            surfaceTone={surfaceTone}
             onCursorChange={setCursor}
             onEngageSkill={onEngageSkill}
             onFlipSwap={onFlipSwap}
@@ -193,6 +198,7 @@ export function SkillsKeyboardCanvas({
   relatedSkillIds,
   isFlipping,
   flipNonce,
+  surfaceTone,
   onEngageSkill,
   onClearInspection,
   onFlipSwap,
@@ -226,6 +232,7 @@ export function SkillsKeyboardCanvas({
         relatedSkillIds={relatedSkillIds}
         isFlipping={isFlipping}
         flipNonce={flipNonce}
+        surfaceTone={surfaceTone}
         onEngageSkill={onEngageSkill}
         onClearInspection={onClearInspection}
         onFlipSwap={onFlipSwap}

@@ -1,16 +1,15 @@
 import gsap from 'gsap'
 import {
-  ABOUT_EXIT,
   ABOUT_FINAL_SHRINK_START,
   ABOUT_FRONTEND_JOIN_DELAY,
   ABOUT_TIMELINE,
+  ABOUT_TIMELINE_DURATION,
   ABOUT_TYPE_ENTRANCE,
   aboutContentRevealStart,
   aboutFinalWordScale,
 } from './aboutScrollConfig'
 
 export type AboutScrollTimelineTargets = {
-  pin: HTMLElement
   stage: HTMLElement
   senior: HTMLElement
   frontend: HTMLElement
@@ -27,7 +26,6 @@ export function buildAboutScrollTimeline(
   targets: AboutScrollTimelineTargets,
 ) {
   const {
-    pin,
     stage,
     senior,
     frontend,
@@ -46,15 +44,15 @@ export function buildAboutScrollTimeline(
     splitEnd,
     contentRevealDuration,
     settledStart,
-    exitStart,
+    settledEnd,
   } = ABOUT_TIMELINE
   const splitSpan = splitEnd - splitStart
   const holdSpan = introEnd - scaleRevealEnd
   const contentStart = aboutContentRevealStart()
   const frontendJoinAt = splitStart + splitSpan * ABOUT_FRONTEND_JOIN_DELAY
   const frontendMoveSpan = splitSpan * (1 - ABOUT_FRONTEND_JOIN_DELAY)
-  const finalShrinkSpan = Math.max(0.18, exitStart - ABOUT_FINAL_SHRINK_START)
-  const settleHold = Math.max(0.01, exitStart - settledStart)
+  const finalShrinkSpan = Math.max(0.18, settledEnd - ABOUT_FINAL_SHRINK_START)
+  const settleHold = Math.max(0.01, settledEnd - settledStart)
 
   timeline.to(
     stage,
@@ -128,81 +126,11 @@ export function buildAboutScrollTimeline(
     )
   }
 
-  // Hold the presented About frame briefly, then exit into Skills.
+  // Hold the presented About frame; Skills rises over it (no exit fade).
   timeline.to(revealEls, { autoAlpha: 1, y: 0, duration: settleHold }, settledStart)
 
-  // Exit — secondary copy first, ambient next, hero type last; pin crossfades to Skills navy.
-  timeline.to(
-    revealEls,
-    {
-      autoAlpha: 0,
-      y: ABOUT_EXIT.secondaryY,
-      duration: ABOUT_EXIT.secondaryDuration,
-      ease: 'power2.inOut',
-    },
-    exitStart,
-  )
-  timeline.to(
-    content,
-    {
-      autoAlpha: 0,
-      duration: ABOUT_EXIT.secondaryDuration,
-      ease: 'power2.inOut',
-    },
-    exitStart,
-  )
-  if (indexEl) {
-    timeline.to(
-      indexEl,
-      {
-        autoAlpha: 0,
-        duration: ABOUT_EXIT.secondaryDuration,
-        ease: 'power2.inOut',
-      },
-      exitStart,
-    )
-  }
-  if (ambientReveal) {
-    timeline.to(
-      ambientReveal,
-      {
-        autoAlpha: 0,
-        y: ABOUT_EXIT.secondaryY * 0.6,
-        duration: ABOUT_EXIT.ambientDuration,
-        ease: 'power2.inOut',
-      },
-      exitStart + 0.01,
-    )
-  }
-  timeline.to(
-    typeWords,
-    {
-      autoAlpha: 0,
-      y: ABOUT_EXIT.typeY,
-      duration: ABOUT_EXIT.typeDuration,
-      ease: 'power2.inOut',
-    },
-    exitStart + 0.02,
-  )
-  timeline.to(
-    stage,
-    {
-      autoAlpha: 0,
-      y: ABOUT_EXIT.typeY * 0.5,
-      duration: ABOUT_EXIT.typeDuration,
-      ease: 'power2.inOut',
-    },
-    exitStart + 0.02,
-  )
-  timeline.to(
-    pin,
-    {
-      backgroundColor: ABOUT_EXIT.pinExitColor,
-      duration: ABOUT_EXIT.pinFadeDuration,
-      ease: 'power2.inOut',
-    },
-    exitStart,
-  )
+  // Empty span = settled hold + Skills reveal distance at the end of the pin.
+  timeline.to({}, { duration: ABOUT_TIMELINE_DURATION }, 0)
 }
 
 export function setAboutScrollInitialStates(
