@@ -10,6 +10,7 @@ import {
   aboutContent,
   experienceContent,
   projectCaseStudies,
+  projectsContent,
   siteContent,
   skillsContent,
   storiesContent,
@@ -51,6 +52,10 @@ describe('active profile (real content)', () => {
     for (const id of PROJECT_BOOK_ORDER) expect(html).toContain(`<h3>${text(projectCaseStudies[id]!.title)}</h3>`)
     for (const story of Object.values(storiesContent.items)) expect(html).toContain(text(story.title))
     expect(html.includes('>Resume<')).toBe(activeProfile.resumeUrl !== '')
+  })
+
+  it('keeps the book cover profile-neutral (no title or year range)', () => {
+    expect(JSON.stringify(projectsContent.book)).not.toMatch(/frontend|full ?stack|20\d\d/i)
   })
 
   it('covers every skill and story the keyboard and carousel define in code', () => {

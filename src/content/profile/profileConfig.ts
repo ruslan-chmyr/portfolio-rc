@@ -240,7 +240,7 @@ const REQUIRED_FIELDS: Record<string, Record<string, FieldRule>> = {
     'detail.sections.outcome': 'text',
   },
   'experience.json': { entries: 'record' },
-  'projects.json': { coverYears: 'text', order: 'list', studies: 'record' },
+  'projects.json': { order: 'list', studies: 'record' },
 }
 
 function fieldProblems(id: PortfolioProfileId, source: ProfileContentSource): string[] {

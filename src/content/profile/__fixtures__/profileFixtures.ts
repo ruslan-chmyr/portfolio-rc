@@ -121,7 +121,6 @@ export function fixtureProfile(
       entries: { 'fixture-co': { summary: `${label} fixture summary.`, tags: [`${label} Tag`] } },
     },
     [`${dir}/projects.json`]: {
-      coverYears: '2024 — 2026',
       order,
       studies: Object.fromEntries(
         order.map((projectId) => [

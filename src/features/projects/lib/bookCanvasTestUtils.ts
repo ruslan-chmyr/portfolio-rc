@@ -80,12 +80,17 @@ export class FakeContext2D {
   setTransform() {}
   createLinearGradient() {
     return { addColorStop() {} }
+  }  createRadialGradient() {
+    return { addColorStop() {} }
   }
   fill() {}
   stroke() {}
   strokeRect() {}
   moveTo() {}
   arcTo() {}
+  arc() {}
+  lineTo() {}
+  setLineDash() {}
   closePath() {}
 
   /** Ops recorded since the most recent full-page paper fill. */

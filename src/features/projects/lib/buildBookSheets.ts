@@ -80,5 +80,5 @@ export function maxPageIndex(sheetCount: number): number {
 }
 
 export function coverLabel(): string {
-  return `${PROJECT_BOOK_META.coverTitle} · ${PROJECT_BOOK_META.years}`
+  return `${PROJECT_BOOK_META.coverTitle} · ${PROJECT_BOOK_META.coverLabel}`
 }

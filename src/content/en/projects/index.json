@@ -4,6 +4,8 @@
   },
   "book": {
     "coverTitle": "SELECTED WORK",
+    "coverLabel": "ENGINEERING CASE STUDIES",
+    "coverNote": "COMMERCIAL PROJECTS",
     "sceneLabel": "Interactive project book",
     "loadingLabel": "Loading project book",
     "toolbarLabel": "Book view controls",
