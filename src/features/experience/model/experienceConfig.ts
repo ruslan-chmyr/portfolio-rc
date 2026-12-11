@@ -26,9 +26,9 @@ export const EXPERIENCE_ENTRIES: readonly ExperienceEntry[] =
   experienceContent.entries
 
 /**
- * Public PDF for the chrome Resume link, from the active profile's `resume`
- * (published at a stable path by the profile plugin). Empty while the
- * profile has no resume, which shows "Resume coming soon".
+ * External resume URL for the chrome Resume link: the active profile's
+ * `VITE_<PROFILE>_RESUME_URL` (HTTPS, validated at build time). Empty when
+ * unset, in which case the Resume link is not rendered.
  */
 export const EXPERIENCE_CV_PDF_URL: string = activeProfile.resumeUrl
 

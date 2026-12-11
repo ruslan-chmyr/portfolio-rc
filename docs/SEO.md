@@ -1,11 +1,37 @@
 # SEO
 
 All SEO output is static HTML, generated at build time by
-`config/portfolioProfilePlugin.ts` from `src/content/profile/seo.ts`.
-Crawlers and link-preview scrapers never need to run JavaScript.
+`config/portfolioProfilePlugin.ts`:
+
+- head tags and JSON-LD from `src/content/profile/seo.ts`;
+- the semantic fallback from `src/content/profile/semanticFallback.ts`.
+
+Crawlers, link-preview scrapers and visitors without JavaScript never depend
+on the client bundle.
 
 The site is a single page. The homepage is the only canonical URL, and there
 are no separate URLs per profile.
+
+## Indexing
+
+A page is indexable only when **all** of these hold:
+
+1. The active profile is `published`.
+2. The Vite mode is `production`.
+3. The deployment is `production`: `PORTFOLIO_DEPLOYMENT=production`, or,
+   when that is unset, `VERCEL_ENV=production`.
+4. `src/content/en/site.json` has a verified `siteUrl`.
+
+Anything else (dev server, `npm run build:preview`, Vercel preview or
+development deployments, a local `npm run build` with no deployment set, a
+draft profile, a missing domain) gets
+`<meta name="robots" content="noindex, nofollow">` in the HTML itself. The
+build logs why. A production deployment that ends up noindex, for example
+without `siteUrl`, logs a warning.
+
+`robots.txt` always allows crawling, so crawlers can read the noindex tag;
+blocking them would hide it. `sitemap.xml`, and the `Sitemap:` line in
+`robots.txt`, are published only for indexable builds.
 
 ## What is generated
 
@@ -13,66 +39,92 @@ are no separate URLs per profile.
 | --- | --- | --- |
 | `<title>` | `profile.json` `seo.title` | yes |
 | `meta description` | `seo.description` | yes |
-| `og:title`, `og:description`, `og:type`, `og:site_name` | `seo.openGraph`, `en/site.json` `name` | title and description |
-| `og:image` (+ alt, width, height) | `seo.openGraph.image`, published at `/og-image.<ext>` | yes |
-| `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image` | `seo.twitter`, `seo.openGraph` | yes |
-| `link rel=canonical`, `og:url` | `en/site.json` `siteUrl` | **no** |
-| JSON-LD `Person` | Shared: `@id`, `name`, `url`, `sameAs` (contact socials). Profile: `jobTitle`, `description`, `knowsAbout` | professional attributes only |
-| Prerendered `<main data-prerender>` in `#root` | Name, `jobTitle`, About intro, resume link | yes |
-| `meta robots noindex` | Non-production modes and draft profiles | — |
-| `robots.txt` | `en/site.json` only | **no** |
-| `sitemap.xml` | `en/site.json` `siteUrl` (homepage only) | **no** |
+| `meta robots` | Indexing rules above | — |
+| `link rel=canonical`, `og:url` | `site.json` `siteUrl` | **no** |
+| `og:type`, `og:title`, `og:description` | `seo.openGraph` | title and description |
+| `og:locale`, `og:site_name` | `site.json` `locale`, `name` | no |
+| `og:image` (+ alt, width, height), `twitter:image` | `seo.openGraph.image`, published at `/og/<profile>-<contenthash>.<ext>` | yes |
+| `twitter:card`, `twitter:title`, `twitter:description` | `seo.twitter`, `seo.openGraph` | yes |
+| JSON-LD `@graph` | See below | professional attributes only |
+| Semantic fallback in `#root` | Shared + active-profile content | yes |
+| `robots.txt` | Indexing rules | no |
+| `sitemap.xml` | `siteUrl`, indexable builds only | no |
 
-The prerendered block is visually hidden. React replaces it on its first
-render, so the visible page doesn't change. It contains the same text as the
-About section, and a test checks that it stays consistent.
+### Structured data
 
-The visible `<h1>` is the About greeting ("Hi, I'm Ruslan"). It is profile
-copy (`about.json`). The professional title appears in the About hero words,
-the prerendered `<h1>`, `<title>` and JSON-LD `jobTitle`, which are all
-checked against `profile.json` `jobTitle`.
+With a verified domain, the page carries one schema.org graph with stable
+identifiers derived from the canonical URL. They never change with the
+profile:
 
-The Person `@id` is `<siteUrl>/#person`. It depends only on the canonical URL,
-so search engines see the same person whichever profile is published.
+- **`Person`** — `<siteUrl>/#person`.
+  - Shared: `name`, `url`, `sameAs` (the contact social links), and `image`
+    from `site.json` `portrait` when set.
+  - Profile: `jobTitle`, `description`, `knowsAbout`.
+- **`WebSite`** — `<siteUrl>/#website`: `url`, `name`, `inLanguage`;
+  `publisher` points to the Person.
+- **`ProfilePage`** — `<siteUrl>/#profilepage`: `url`, `name`,
+  `description`, `inLanguage`; `isPartOf` points to the WebSite;
+  `mainEntity` and `about` point to the Person.
+
+Without a domain, only a plain `Person` is emitted, without `@id`, `url` or
+`image`, because those need absolute URLs.
+
+### Semantic fallback
+
+`#root` contains a real, readable document built from the same content and
+the same composition functions (`composeContent.ts`) as the app:
+
+- the name and job title (`<h1>`), and the resume link if configured;
+- About and expertise;
+- Skills;
+- Engineering Stories;
+- Experience, with `<time>` periods;
+- the selected project case studies in book order;
+- Contact: email and social links.
+
+All labels come from content.
+
+- **Without JavaScript:** the fallback is visible and scrollable, with
+  minimal inline styles. It is the page.
+- **With JavaScript:** an inline `<head>` script adds `html.has-js` before
+  first paint, so the fallback never flashes. React replaces it on mount, and
+  the interactive page is unchanged.
+
+There is no hidden keyword block. The fallback shows the same content the
+interactive page shows.
 
 ## Current state
 
-- `en/site.json` has `"siteUrl": null` because the production domain hasn't
-  been confirmed yet. Until it is set:
-  - No canonical link, `og:url` or Person `@id`/`url`.
-  - No `og:image`, because it must be an absolute URL.
-  - No `sitemap.xml`; `robots.txt` has no `Sitemap:` line.
+- `site.json` `siteUrl` is `null`: the production domain hasn't been
+  confirmed. **Production deployments are noindex until it is set.** There is
+  also no canonical URL, `og:url`, `og:image`, JSON-LD `@id`s or sitemap.
+  Set it to the verified https origin, for example `"https://example.com"`.
+- `site.json` `portrait` is `null`. The portrait is bundled with a hashed
+  file name, so there's no stable public URL for it. Publish one, for example
+  under `public/`, and set its path to add `Person.image`.
 - No Open Graph image exists yet (`seo.openGraph.image: null`), so the card is
   `twitter:card=summary`.
-
-To enable all of these, set `siteUrl` to the verified https origin, for
-example `"https://example.com"`.
-
-## Indexing rules
-
-- `npm run build` (production mode) with a `published` profile: indexable.
-- Anything else (`npm run dev`, `npm run build:preview`, draft profiles):
-  every page has `<meta name="robots" content="noindex, nofollow">`.
-  `robots.txt` stays `Allow: /` on purpose, so crawlers can read the noindex
-  tag; blocking them would hide it.
-- Draft profiles can't be built in production mode at all.
+- No resume URL is configured, so the Resume link is hidden.
 
 ## SEO migration checklist (switching the published profile)
 
-1. The new profile resolves with `npm run build` and passes `npm test`.
-2. `profile.json` `jobTitle` matches the About hero words. `seo.title` and
-   `seo.openGraph.title` read `<name> — <jobTitle>`.
-3. A new Open Graph image is in `assets/`, about 1200×630, with alt text,
-   width and height. Consider a new file name so social caches refresh.
-4. The resume PDF is in `assets/`. It is still published at `/resume.pdf`, so
-   existing links keep working.
-5. `siteUrl` is unchanged. The canonical URL and Person `@id` must not change.
-6. Deploy. Then check the live page source for the new `<title>`,
-   description, `og:*`, `twitter:*`, the JSON-LD `jobTitle` and the absence of
-   `noindex`.
-7. Validate with the Rich Results Test (JSON-LD) and a social preview debugger
-   (for example LinkedIn Post Inspector or the Facebook Sharing Debugger).
-   These also refresh the cached previews.
+1. The new profile resolves with `npm run build` and passes
+   `VITE_PORTFOLIO_PROFILE=<id> npm test`.
+2. `jobTitle` matches the hero words (the build enforces this). `seo.title`
+   and `seo.openGraph.title` read `<name> — <jobTitle>`.
+3. An Open Graph image is in `assets/`, about 1200×630, with alt text, width
+   and height. Its URL is content-hashed per profile, so caches refresh
+   automatically.
+4. Set `VITE_<PROFILE>_RESUME_URL` in the production environment.
+5. `siteUrl` is unchanged. The canonical URL and `@id`s must not change.
+6. Deploy. Then check the live page source for:
+   - the new `<title>`, description, `og:*` and `twitter:*`;
+   - the JSON-LD `jobTitle`;
+   - the fallback content;
+   - **no** `noindex`.
+7. Validate with the Rich Results Test or the Schema Markup Validator
+   (JSON-LD), and a social preview debugger (for example LinkedIn Post
+   Inspector or the Facebook Sharing Debugger).
 8. Ask Google to recrawl (below).
 
 ## Google Search Console recrawl
@@ -83,7 +135,7 @@ example `"https://example.com"`.
    the rendered HTML shows the new title and description, and that indexing
    is allowed.
 3. Click **Request indexing**.
-4. **Sitemaps** → submit or resubmit `https://<domain>/sitemap.xml`. This is
-   only available once `siteUrl` is set.
+4. **Sitemaps** → submit or resubmit `https://<domain>/sitemap.xml`. It is
+   published only by indexable builds.
 5. A few days later, check **URL Inspection** again to confirm the new title
    and description are indexed. Search snippets can lag behind indexing.

@@ -1,96 +1,138 @@
 import { describe, expect, it } from 'vitest'
-import { fixtureContentTree, memorySource } from './__fixtures__/profileFixtures'
+import { FIXTURE_ALT_MARKER, FIXTURE_ORIGIN, fixtureContentTree, memorySource } from './__fixtures__/profileFixtures'
 import { resolvePortfolioProfile, type ResolvedPortfolioProfile } from './profileConfig'
 import {
-  buildPersonJsonLd,
+  buildStructuredData,
   canonicalUrl,
   personId,
   renderHeadTags,
-  renderPrerender,
   renderRobotsTxt,
   renderSitemapXml,
   renderTitle,
 } from './seo'
 
-const tree = fixtureContentTree()
-const resolve = (requested: string, mode: string) =>
-  resolvePortfolioProfile({ requested, mode, source: memorySource(tree) })
-const input = (profile: ResolvedPortfolioProfile) => ({
-  profile,
-  sameAs: ['https://github.com/fixture'],
-  about: { lead: 'Lead <copy>.', detail: 'Detail copy.' },
+const tree = fixtureContentTree({ fullstackStatus: 'published' })
+const resolve = (env: Record<string, string>, mode = 'production') =>
+  resolvePortfolioProfile({ env, mode, source: memorySource(tree) })
+const input = (profile: ResolvedPortfolioProfile) => ({ profile, sameAs: ['https://github.com/fixture'] })
+
+const frontend = resolve({ PORTFOLIO_DEPLOYMENT: 'production' })
+const fullstack = resolve({ PORTFOLIO_DEPLOYMENT: 'production', VITE_PORTFOLIO_PROFILE: 'fullstack' })
+const preview = resolve({ VERCEL_ENV: 'preview' })
+const withoutDomain = (p: ResolvedPortfolioProfile): ResolvedPortfolioProfile => ({
+  ...p,
+  site: { ...p.site, siteUrl: null, portrait: null },
+  indexable: false,
 })
 
-const frontend = resolve('frontend', 'production')
-const fullstack = resolve('fullstack', 'preview')
+/** Parse the emitted JSON-LD back, as a validator would. */
+const jsonLd = (head: string) =>
+  JSON.parse(head.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]!)
 
-describe('profile-aware SEO', () => {
-  it('renders title, description, Open Graph and Twitter from the profile', () => {
+describe('profile-aware head metadata', () => {
+  it('renders title, description, locale, Open Graph and Twitter from the profile', () => {
     const head = renderHeadTags(input(frontend))
-    expect(renderTitle(input(frontend))).toBe('Fixture Person — Frontend Engineer')
+    expect(renderTitle(input(frontend))).toBe('Fixture Person — Senior Frontend Engineer')
     expect(head).toContain('<meta name="description" content="Frontend fixture description." />')
-    expect(head).toContain('<meta property="og:title" content="Fixture Person — Frontend Engineer" />')
-    expect(head).toContain('<meta property="og:image" content="https://fixture.example/og-image.png" />')
+    expect(head).toContain('<meta property="og:locale" content="en_US" />')
+    expect(head).toContain('<meta property="og:title" content="Fixture Person — Senior Frontend Engineer" />')
+    expect(head).toContain(`<meta property="og:image" content="${FIXTURE_ORIGIN}${frontend.ogImage!.publicPath}" />`)
+    expect(head).toContain(`<meta name="twitter:image" content="${FIXTURE_ORIGIN}${frontend.ogImage!.publicPath}" />`)
     expect(head).toContain('<meta property="og:image:alt" content="Frontend fixture preview" />')
     expect(head).toContain('<meta name="twitter:card" content="summary_large_image" />')
     expect(head).not.toContain('noindex')
   })
 
-  it('keeps the canonical URL and Person identifier stable across profiles', () => {
-    expect(canonicalUrl(frontend.site)).toBe('https://fixture.example/')
-    expect(personId(frontend.site)).toBe('https://fixture.example/#person')
-    expect(canonicalUrl(fullstack.site)).toBe(canonicalUrl(frontend.site))
-    for (const profile of [frontend, fullstack]) {
-      const head = renderHeadTags(input(profile))
-      expect(head).toContain('<link rel="canonical" href="https://fixture.example/" />')
-      expect(buildPersonJsonLd(input(profile))).toMatchObject({
-        '@id': 'https://fixture.example/#person',
-        url: 'https://fixture.example/',
-        name: 'Fixture Person',
-      })
+  it('switches every profile-specific tag with the profile', () => {
+    const head = renderHeadTags(input(fullstack))
+    expect(head).toContain(`Senior ${FIXTURE_ALT_MARKER} Engineer`)
+    expect(head).toContain(fullstack.ogImage!.publicPath)
+    expect(head).not.toContain('Frontend fixture')
+  })
+
+  it('keeps canonical URL and entity ids identical across profiles', () => {
+    for (const profile of [frontend, fullstack, preview]) {
+      expect(renderHeadTags(input(profile))).toContain(`<link rel="canonical" href="${FIXTURE_ORIGIN}/" />`)
     }
+    expect(canonicalUrl(fullstack.site)).toBe(canonicalUrl(frontend.site))
+    expect(personId(frontend.site)).toBe(`${FIXTURE_ORIGIN}/#person`)
   })
 
-  it('switches JSON-LD professional attributes with the profile', () => {
-    expect(buildPersonJsonLd(input(frontend))).toMatchObject({
-      jobTitle: 'Frontend Engineer',
-      description: 'Frontend fixture description.',
-      knowsAbout: ['Frontend Fixtures'],
-      sameAs: ['https://github.com/fixture'],
-    })
-    expect(buildPersonJsonLd(input(fullstack)).jobTitle).toBe(fullstack.manifest.jobTitle)
+  it('marks preview deployments noindex in the HTML', () => {
+    expect(renderHeadTags(input(preview))).toContain('<meta name="robots" content="noindex, nofollow" />')
   })
 
-  it('marks non-production and draft builds noindex in the HTML itself', () => {
-    expect(renderHeadTags(input(fullstack))).toContain('<meta name="robots" content="noindex, nofollow" />')
-    expect(renderHeadTags(input(resolve('frontend', 'preview')))).toContain('noindex')
-  })
-
-  it('omits URL-dependent tags until a verified domain exists', () => {
-    const noDomain = { ...frontend, site: { ...frontend.site, siteUrl: null } }
-    const head = renderHeadTags(input(noDomain))
+  it('omits URL-dependent tags and stays noindex without a verified domain', () => {
+    const head = renderHeadTags(input(withoutDomain(frontend)))
     expect(head).not.toMatch(/canonical|og:url|og:image"|twitter:image/)
     expect(head).toContain('<meta name="twitter:card" content="summary" />')
-    expect(buildPersonJsonLd(input(noDomain))).not.toHaveProperty('@id')
-    expect(renderSitemapXml(noDomain.site)).toBeNull()
-    expect(renderRobotsTxt(noDomain.site)).toBe('User-agent: *\nAllow: /\n')
-  })
-
-  it('generates robots.txt and sitemap.xml independently of the profile', () => {
-    expect(renderRobotsTxt(frontend.site)).toBe(renderRobotsTxt(fullstack.site))
-    expect(renderRobotsTxt(frontend.site)).toContain('Sitemap: https://fixture.example/sitemap.xml')
-    expect(renderSitemapXml(frontend.site)).toContain('<loc>https://fixture.example/</loc>')
-  })
-
-  it('prerenders escaped semantic content with the resume link', () => {
-    const html = renderPrerender(input(frontend))
-    expect(html).toContain('<h1>Fixture Person — Frontend Engineer</h1>')
-    expect(html).toContain('<p>Lead &lt;copy&gt;.</p>')
-    expect(html).toContain('<a href="/resume.pdf">')
+    expect(head).toContain('noindex')
   })
 
   it('escapes JSON-LD so content cannot close the script element', () => {
     const hostile = { ...frontend, manifest: { ...frontend.manifest, jobTitle: '</script><b>' } }
     expect(renderHeadTags(input(hostile))).not.toContain('</script><b>')
+  })
+})
+
+describe('structured data', () => {
+  it('links ProfilePage, WebSite and Person with stable ids', () => {
+    const data = jsonLd(renderHeadTags(input(frontend)))
+    const byType = Object.fromEntries(data['@graph'].map((n: { '@type': string }) => [n['@type'], n]))
+    expect(data['@context']).toBe('https://schema.org')
+    expect(byType.Person).toMatchObject({
+      '@id': `${FIXTURE_ORIGIN}/#person`,
+      url: `${FIXTURE_ORIGIN}/`,
+      name: 'Fixture Person',
+      jobTitle: 'Senior Frontend Engineer',
+      knowsAbout: ['Frontend Fixtures'],
+      image: `${FIXTURE_ORIGIN}/fixture-portrait.webp`,
+      sameAs: ['https://github.com/fixture'],
+    })
+    expect(byType.WebSite).toMatchObject({
+      '@id': `${FIXTURE_ORIGIN}/#website`,
+      inLanguage: 'en-US',
+      publisher: { '@id': `${FIXTURE_ORIGIN}/#person` },
+    })
+    expect(byType.ProfilePage).toMatchObject({
+      '@id': `${FIXTURE_ORIGIN}/#profilepage`,
+      mainEntity: { '@id': `${FIXTURE_ORIGIN}/#person` },
+      isPartOf: { '@id': `${FIXTURE_ORIGIN}/#website` },
+    })
+  })
+
+  it('changes only professional attributes between profiles', () => {
+    const ids = (p: ResolvedPortfolioProfile) =>
+      buildStructuredData(input(p))['@graph']!.map((n) => ('@id' in n ? n['@id'] : null))
+    expect(ids(fullstack)).toEqual(ids(frontend))
+    const person = buildStructuredData(input(fullstack))['@graph']![0]
+    expect(person).toMatchObject({ jobTitle: `Senior ${FIXTURE_ALT_MARKER} Engineer` })
+  })
+
+  it('falls back to a single Person without a verified domain', () => {
+    const data = buildStructuredData(input(withoutDomain(frontend)))
+    expect(data).toMatchObject({ '@type': 'Person', name: 'Fixture Person' })
+    expect(data).not.toHaveProperty('@id')
+    expect(data).not.toHaveProperty('image')
+  })
+})
+
+describe('robots.txt and sitemap.xml', () => {
+  it('always allows crawling so noindex stays readable', () => {
+    for (const profile of [frontend, preview, withoutDomain(frontend)]) {
+      expect(renderRobotsTxt(profile)).toMatch(/^User-agent: \*\nAllow: \/\n/)
+    }
+  })
+
+  it('publishes the sitemap only for indexable builds', () => {
+    expect(renderSitemapXml(frontend)).toContain(`<loc>${FIXTURE_ORIGIN}/</loc>`)
+    expect(renderRobotsTxt(frontend)).toContain(`Sitemap: ${FIXTURE_ORIGIN}/sitemap.xml`)
+    expect(renderSitemapXml(preview)).toBeNull()
+    expect(renderRobotsTxt(preview)).not.toContain('Sitemap')
+  })
+
+  it('is the same for every published profile', () => {
+    expect(renderRobotsTxt(fullstack)).toBe(renderRobotsTxt(frontend))
+    expect(renderSitemapXml(fullstack)).toBe(renderSitemapXml(frontend))
   })
 })

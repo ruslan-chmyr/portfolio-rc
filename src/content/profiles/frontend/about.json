@@ -1,8 +1,8 @@
 {
   "heroWords": {
-    "senior": "Senior",
-    "frontend": "Frontend",
-    "engineer": "Engineer"
+    "seniority": "Senior",
+    "discipline": "Frontend",
+    "role": "Engineer"
   },
   "greeting": {
     "text": "Hi, I'm Ruslan",

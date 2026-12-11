@@ -46,7 +46,7 @@ export type NavigationSectionCopy = {
 export type NavigationContent = {
   sections: Record<Exclude<PortfolioSectionId, 'intro'>, NavigationSectionCopy>
   landmarks: { primary: string; rail: string; sectionIndex: string }
-  links: { contact: string; resume: string; resumeComingSoon: string }
+  links: { contact: string; resume: string }
   menu: { toggle: string; openLabel: string; closeLabel: string }
   /** `goTo` accepts `{title}`. */
   sectionIndex: { goTo: string }
@@ -58,7 +58,12 @@ export type IntroContent = {
 }
 
 export type AboutContent = {
-  heroWords: { senior: string; frontend: string; engineer: string }
+  /**
+   * The three animated hero words, read together as the job title
+   * (validated against `profile.json` `jobTitle`). Profile-neutral keys:
+   * e.g. Senior / Frontend / Engineer or Senior / Full Stack / Engineer.
+   */
+  heroWords: { seniority: string; discipline: string; role: string }
   greeting: { text: string; emoji: string }
   intro: { lead: string; detail: string }
   expertise: { primary: string; secondary: string }

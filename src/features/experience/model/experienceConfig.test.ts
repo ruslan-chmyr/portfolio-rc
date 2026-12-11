@@ -1,3 +1,4 @@
+import { activeProfile } from '../../../content/profile/activeProfile'
 import { describe, expect, it } from 'vitest'
 import {
   EXPERIENCE_CV_PDF_URL,
@@ -54,9 +55,9 @@ describe('experienceConfig', () => {
     expect(getExperienceYears()).toEqual(['2026', '2023', '2020', '2019'])
   })
 
-  it('keeps an unset Resume PDF URL by default', () => {
-    expect(EXPERIENCE_CV_PDF_URL).toBe('')
-    expect(isExperienceCvPdfConfigured()).toBe(false)
+  it('takes the Resume URL from the active profile', () => {
+    expect(EXPERIENCE_CV_PDF_URL).toBe(activeProfile.resumeUrl)
+    expect(isExperienceCvPdfConfigured()).toBe(activeProfile.resumeUrl !== '')
     expect(isExperienceCvPdfConfigured('https://example.com/cv.pdf')).toBe(true)
     expect(isExperienceCvPdfConfigured('   ')).toBe(false)
   })

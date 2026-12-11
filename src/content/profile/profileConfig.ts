@@ -13,12 +13,21 @@ export type PortfolioProfileId = (typeof PORTFOLIO_PROFILE_IDS)[number]
 export const DEFAULT_PORTFOLIO_PROFILE: PortfolioProfileId = 'frontend'
 export const PORTFOLIO_PROFILE_ENV = 'VITE_PORTFOLIO_PROFILE'
 
-/** `draft` profiles never reach a production build. */
+/** External resume URL per profile (e.g. a Google Drive share link). */
+export const RESUME_URL_ENV: Record<PortfolioProfileId, string> = {
+  frontend: 'VITE_FRONTEND_RESUME_URL',
+  fullstack: 'VITE_FULLSTACK_RESUME_URL',
+}
+
+/** Explicit deployment environment; falls back to `VERCEL_ENV`. */
+export const DEPLOYMENT_ENV = 'PORTFOLIO_DEPLOYMENT'
+export const DEPLOYMENTS = ['production', 'preview', 'development'] as const
+/** `unknown`: nothing says this build is a production deployment (e.g. a local build). */
+export type Deployment = (typeof DEPLOYMENTS)[number] | 'unknown'
+
+/** `draft` profiles never reach a production deployment. */
 export type PortfolioProfileStatus = 'published' | 'draft'
 
-/** Stable public paths for profile assets (same URL whichever profile is active). */
-export const RESUME_PUBLIC_PATH = '/resume.pdf'
-export const OG_IMAGE_PUBLIC_BASENAME = '/og-image'
 const OG_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'] as const
 
 /** Content files every profile must provide, relative to its directory. */
@@ -36,6 +45,10 @@ export type SiteConfig = {
   name: string
   /** Verified production origin, e.g. `https://example.com`. `null` until confirmed. */
   siteUrl: string | null
+  /** Open Graph locale, e.g. `en_US`. */
+  locale: string
+  /** Public portrait path (under `public/`) or absolute URL, for JSON-LD. `null` if none is published. */
+  portrait: string | null
 }
 
 export type ProfileOgImage = {
@@ -67,10 +80,8 @@ export type ProfileSeo = {
 export type ProfileManifest = {
   id: PortfolioProfileId
   status: PortfolioProfileStatus
-  /** Professional title; must match the About hero words. */
+  /** Professional title; must equal the About hero words read together. */
   jobTitle: string
-  /** PDF inside the profile's `assets/` directory, or `null` for "coming soon". */
-  resume: string | null
   seo: ProfileSeo
   structuredData: { knowsAbout: readonly string[] }
 }
@@ -78,19 +89,20 @@ export type ProfileManifest = {
 /** What the app receives at build time (`__PORTFOLIO_PROFILE__`). */
 export type RuntimeProfile = {
   id: PortfolioProfileId
-  /** False for dev, preview-mode and draft builds: pages carry `noindex`. */
+  /** True only for a published profile in a production deployment with a verified domain. */
   indexable: boolean
-  /** Public resume URL, or `''` when the profile has no resume yet. */
+  /** External resume URL, or `''` when the profile has none configured. */
   resumeUrl: string
 }
 
 export type ResolvedPortfolioProfile = RuntimeProfile & {
   manifest: ProfileManifest
   site: SiteConfig
-  /** Source paths (relative to `src/content/`) of assets to publish. */
-  assets: { resume: string | null; ogImage: string | null }
-  /** Public URL path of the Open Graph image, or `null`. */
-  ogImagePath: string | null
+  deployment: Deployment
+  /** Why the build is not indexable (empty when it is). */
+  noindexReasons: readonly string[]
+  /** Open Graph image source (relative to `src/content/`) and its public path. */
+  ogImage: { source: string; publicPath: string } | null
 }
 
 /** Read-only view of `src/content/`, injected so tests can use fixtures. */
@@ -98,6 +110,8 @@ export type ProfileContentSource = {
   /** Parsed JSON at a path relative to `src/content/`, or `undefined` if absent. */
   readJson(path: string): unknown
   exists(path: string): boolean
+  /** Short content hash of a file, for cache-busting public asset names. */
+  hash(path: string): string
 }
 
 export class ProfileConfigError extends Error {
@@ -121,9 +135,182 @@ export function parseProfileId(raw: string | undefined): PortfolioProfileId {
   )
 }
 
+/**
+ * Deployment environment: `PORTFOLIO_DEPLOYMENT` when set, else Vercel's
+ * `VERCEL_ENV`, else `unknown`. Only `production` may be indexed.
+ */
+export function resolveDeployment(env: Readonly<Record<string, string | undefined>>): Deployment {
+  const explicit = env[DEPLOYMENT_ENV]?.trim()
+  if (explicit) {
+    if ((DEPLOYMENTS as readonly string[]).includes(explicit)) return explicit as Deployment
+    throw new ProfileConfigError(
+      `${DEPLOYMENT_ENV}="${explicit}" is invalid. Use one of: ${DEPLOYMENTS.join(', ')}.`,
+    )
+  }
+  const vercel = env.VERCEL_ENV?.trim()
+  if (vercel && (DEPLOYMENTS as readonly string[]).includes(vercel)) return vercel as Deployment
+  return 'unknown'
+}
+
+/**
+ * Parse an absolute HTTPS URL with the URL API. Rejects other schemes and
+ * embedded credentials. Returns the normalized href.
+ */
+export function parseHttpsUrl(raw: string, what: string): URL {
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    throw new ProfileConfigError(`${what} "${raw}" is not a valid absolute URL.`)
+  }
+  if (url.protocol !== 'https:') throw new ProfileConfigError(`${what} "${raw}" must use https.`)
+  if (url.username || url.password) throw new ProfileConfigError(`${what} "${raw}" must not contain credentials.`)
+  return url
+}
+
+/** Bare https origin: no path, query or fragment. Returns it without a trailing slash. */
+export function parseSiteOrigin(raw: string): string {
+  const url = parseHttpsUrl(raw, 'en/site.json "siteUrl"')
+  if (url.pathname !== '/' || url.search || url.hash) {
+    throw new ProfileConfigError(`en/site.json "siteUrl" must be an origin such as "https://example.com", got "${raw}".`)
+  }
+  return url.origin
+}
+
+/** The profile's resume URL from its env variable, or `''` when unset. */
+export function resolveResumeUrl(
+  id: PortfolioProfileId,
+  env: Readonly<Record<string, string | undefined>>,
+): string {
+  const raw = env[RESUME_URL_ENV[id]]?.trim()
+  return raw ? parseHttpsUrl(raw, RESUME_URL_ENV[id]).href : ''
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+
+/** Value at a dotted path, e.g. `seo.openGraph.title`. */
+function at(root: unknown, path: string): unknown {
+  return path.split('.').reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), root)
+}
+
+type FieldRule = 'text' | 'list' | 'record' | 'optionalImage'
+
+const ok: Record<FieldRule, (v: unknown) => boolean> = {
+  text: isText,
+  list: (v) => Array.isArray(v) && v.length > 0 && v.every(isText),
+  record: (v) => isRecord(v) && Object.keys(v).length > 0,
+  optionalImage: (v) => v === null || (isRecord(v) && isText(v.file) && isText(v.alt)),
+}
+
+/** Required nested fields per profile file. Ids inside records are checked by the app tests. */
+const REQUIRED_FIELDS: Record<string, Record<string, FieldRule>> = {
+  'profile.json': {
+    jobTitle: 'text',
+    'seo.title': 'text',
+    'seo.description': 'text',
+    'seo.openGraph.title': 'text',
+    'seo.openGraph.description': 'text',
+    'seo.openGraph.type': 'text',
+    'seo.openGraph.image': 'optionalImage',
+    'seo.twitter.card': 'text',
+    'structuredData.knowsAbout': 'list',
+  },
+  'about.json': {
+    'heroWords.seniority': 'text',
+    'heroWords.discipline': 'text',
+    'heroWords.role': 'text',
+    'greeting.text': 'text',
+    'intro.lead': 'text',
+    'intro.detail': 'text',
+    'expertise.primary': 'text',
+    'expertise.secondary': 'text',
+    'portrait.alt': 'text',
+    scrollLabel: 'text',
+  },
+  'intro.json': { 'caption.segments': 'list', 'scrollHint.words': 'list' },
+  'skills.json': { items: 'record', groups: 'record', 'categories.boards': 'record' },
+  'stories.json': {
+    items: 'record',
+    categoryLabels: 'record',
+    'panel.ariaLabel': 'text',
+    'detail.sections.challenge': 'text',
+    'detail.sections.approach': 'text',
+    'detail.sections.outcome': 'text',
+  },
+  'experience.json': { entries: 'record' },
+  'projects.json': { coverYears: 'text', order: 'list', studies: 'record' },
+}
+
+function fieldProblems(id: PortfolioProfileId, source: ProfileContentSource): string[] {
+  const problems: string[] = []
+  for (const [file, rules] of Object.entries(REQUIRED_FIELDS)) {
+    const json = source.readJson(`${profileDir(id)}/${file}`)
+    for (const [path, rule] of Object.entries(rules)) {
+      if (!ok[rule](at(json, path))) problems.push(`${file} ${path}`)
+    }
+  }
+  return problems
+}
+
+/** Cross-references between profile overrides, shared facts and the manifest. */
+function crossReferenceProblems(id: PortfolioProfileId, source: ProfileContentSource): string[] {
+  const dir = profileDir(id)
+  const problems: string[] = []
+  const read = (file: string) => source.readJson(`${dir}/${file}`)
+
+  const sharedEntries = at(source.readJson('en/experience.json'), 'entries')
+  const sharedIds = Array.isArray(sharedEntries) ? sharedEntries.map((e) => String(at(e, 'id'))) : []
+  const overrides = at(read('experience.json'), 'entries')
+  const overrideRecord = isRecord(overrides) ? overrides : {}
+  for (const entryId of sharedIds) {
+    const o = overrideRecord[entryId]
+    if (!isText(at(o, 'summary')) || !Array.isArray(at(o, 'tags'))) {
+      problems.push(`experience.json has no summary/tags for entry "${entryId}"`)
+    }
+  }
+  for (const extra of Object.keys(overrideRecord)) {
+    if (!sharedIds.includes(extra)) problems.push(`experience.json overrides unknown entry "${extra}"`)
+  }
+
+  const projects = read('projects.json')
+  const order = at(projects, 'order')
+  const orderList: unknown[] = Array.isArray(order) ? order : []
+  if (new Set(orderList).size !== orderList.length) problems.push('projects.json "order" repeats a project')
+  for (const projectId of orderList.map(String)) {
+    if (!source.exists(`en/projects/${projectId}.json`)) {
+      problems.push(`projects.json selects "${projectId}", which has no shared facts in en/projects/`)
+    }
+    const study = at(projects, `studies.${projectId}`)
+    if (!isText(at(study, 'subtitle')) || !isText(at(study, 'overview')) || !isText(at(study, 'role'))
+      || !ok.list(at(study, 'contributions'))) {
+      problems.push(`projects.json has incomplete copy for "${projectId}"`)
+    }
+  }
+
+  const stories = at(read('stories.json'), 'items')
+  for (const [storyId, story] of Object.entries(isRecord(stories) ? stories : {})) {
+    for (const field of ['title', 'subtitle', 'challenge', 'approach', 'outcome']) {
+      if (!isText(at(story, field))) problems.push(`stories.json "${storyId}" is missing ${field}`)
+    }
+  }
+
+  const skills = at(read('skills.json'), 'items')
+  for (const [skillId, skill] of Object.entries(isRecord(skills) ? skills : {})) {
+    if (!isText(at(skill, 'name')) || !isText(at(skill, 'shortLabel'))) {
+      problems.push(`skills.json "${skillId}" is missing name/shortLabel`)
+    }
+  }
+
+  const about = read('about.json')
+  const hero = ['seniority', 'discipline', 'role'].map((k) => at(about, `heroWords.${k}`)).join(' ')
+  const jobTitle = at(read('profile.json'), 'jobTitle')
+  if (isText(jobTitle) && hero !== jobTitle) {
+    problems.push(`about.json hero words "${hero}" do not match profile.json jobTitle "${jobTitle}"`)
+  }
+  return problems
+}
 
 function assertManifest(id: PortfolioProfileId, raw: unknown): ProfileManifest {
   const where = `${profileDir(id)}/profile.json`
@@ -137,146 +324,100 @@ function assertManifest(id: PortfolioProfileId, raw: unknown): ProfileManifest {
   return raw as ProfileManifest
 }
 
-function missingManifestFields(m: ProfileManifest): string[] {
-  const record = (v: unknown): Record<string, unknown> => (isRecord(v) ? v : {})
-  const seo = record(m.seo)
-  const og = record(seo.openGraph)
-  const tw = record(seo.twitter)
-  const sd = record(m.structuredData)
-  const checks: [string, boolean][] = [
-    ['jobTitle', isText(m.jobTitle)],
-    ['resume', m.resume === null || isText(m.resume)],
-    ['seo.title', isText(seo.title)],
-    ['seo.description', isText(seo.description)],
-    ['seo.openGraph.title', isText(og.title)],
-    ['seo.openGraph.description', isText(og.description)],
-    ['seo.openGraph.type', isText(og.type)],
-    ['seo.openGraph.image', og.image === null || (isRecord(og.image) && isText(og.image.file) && isText(og.image.alt))],
-    ['seo.twitter.card', isText(tw.card)],
-    ['structuredData.knowsAbout', Array.isArray(sd.knowsAbout) && sd.knowsAbout.length > 0],
-  ]
-  return checks.filter(([, ok]) => !ok).map(([field]) => field)
-}
-
 function assertSite(raw: unknown): SiteConfig {
-  if (!isRecord(raw) || !isText(raw.name)) {
-    throw new ProfileConfigError('en/site.json needs a "name".')
+  if (!isRecord(raw) || !isText(raw.name) || !isText(raw.locale)) {
+    throw new ProfileConfigError('en/site.json needs "name" and "locale".')
   }
-  const { siteUrl } = raw
-  if (siteUrl === null || siteUrl === undefined) return { name: raw.name, siteUrl: null }
-  if (typeof siteUrl !== 'string' || !/^https:\/\/[^/\s]+\/?$/.test(siteUrl)) {
-    throw new ProfileConfigError(
-      `en/site.json "siteUrl" must be an https origin such as "https://example.com", got "${String(siteUrl)}".`,
-    )
-  }
-  return { name: raw.name, siteUrl: siteUrl.replace(/\/$/, '') }
+  const siteUrl = raw.siteUrl == null ? null : parseSiteOrigin(String(raw.siteUrl))
+  const portrait = raw.portrait == null ? null : String(raw.portrait)
+  if (portrait && !portrait.startsWith('/')) parseHttpsUrl(portrait, 'en/site.json "portrait"')
+  return { name: raw.name, siteUrl, locale: raw.locale, portrait }
 }
 
-/** Cross-references between profile overrides and shared facts. */
-function contentProblems(id: PortfolioProfileId, source: ProfileContentSource): string[] {
-  const dir = profileDir(id)
-  const problems: string[] = []
-
-  const sharedExperience = source.readJson('en/experience.json')
-  const sharedIds = isRecord(sharedExperience) && Array.isArray(sharedExperience.entries)
-    ? sharedExperience.entries.map((e) => (isRecord(e) ? String(e.id) : ''))
-    : []
-  const experience = source.readJson(`${dir}/experience.json`)
-  const overrides = isRecord(experience) && isRecord(experience.entries) ? experience.entries : {}
-  for (const entryId of sharedIds) {
-    const o = overrides[entryId]
-    if (!isRecord(o) || !isText(o.summary)) {
-      problems.push(`experience.json has no summary for entry "${entryId}"`)
-    }
-  }
-  for (const extra of Object.keys(overrides)) {
-    if (!sharedIds.includes(extra)) problems.push(`experience.json overrides unknown entry "${extra}"`)
-  }
-
-  const projects = source.readJson(`${dir}/projects.json`)
-  const order: unknown[] = isRecord(projects) && Array.isArray(projects.order) ? projects.order : []
-  const studies = isRecord(projects) && isRecord(projects.studies) ? projects.studies : {}
-  if (!isRecord(projects) || !isText(projects.coverYears)) problems.push('projects.json needs "coverYears"')
-  if (order.length === 0) problems.push('projects.json "order" selects no projects')
-  if (new Set(order).size !== order.length) problems.push('projects.json "order" repeats a project')
-  for (const projectId of order) {
-    if (!source.exists(`en/projects/${String(projectId)}.json`)) {
-      problems.push(`projects.json selects "${String(projectId)}", which has no shared facts in en/projects/`)
-    }
-    const study = studies[String(projectId)]
-    if (!isRecord(study) || !isText(study.subtitle) || !isText(study.overview) || !isText(study.role)
-      || !Array.isArray(study.contributions)) {
-      problems.push(`projects.json has incomplete copy for "${String(projectId)}"`)
-    }
-  }
-  return problems
-}
-
-function ogImagePublicPath(file: string): string {
+function ogImagePublicPath(id: PortfolioProfileId, file: string, hash: string): string {
   const ext = OG_IMAGE_EXTENSIONS.find((e) => file.toLowerCase().endsWith(e))
   if (!ext) {
     throw new ProfileConfigError(`Open Graph image "${file}" must be one of ${OG_IMAGE_EXTENSIONS.join(', ')}.`)
   }
-  return `${OG_IMAGE_PUBLIC_BASENAME}${ext}`
+  // Profile-specific and content-hashed: a new image gets a new URL, so
+  // social caches never keep showing another profile's preview.
+  return `/og/${id}-${hash}${ext}`
 }
 
 /**
  * Resolve and validate the active profile. Throws `ProfileConfigError` for an
- * unknown id, a draft profile in a production build, or incomplete content.
+ * unknown id, a draft profile in a production build, incomplete content or
+ * invalid URLs.
  *
- * @param mode Vite mode. Only `production` builds may be indexed, and only
- *   `published` profiles may be built in `production` mode.
+ * Indexing needs all of: a `published` profile, Vite `production` mode, a
+ * `production` deployment (`PORTFOLIO_DEPLOYMENT` or `VERCEL_ENV`) and a
+ * verified `siteUrl`. Everything else is `noindex`.
+ *
+ * @param mode Vite mode.
+ * @param env Build environment (Vite `loadEnv` with all prefixes).
  */
 export function resolvePortfolioProfile(options: {
-  requested: string | undefined
+  env: Readonly<Record<string, string | undefined>>
   mode: string
   source: ProfileContentSource
 }): ResolvedPortfolioProfile {
-  const { mode, source } = options
-  const id = parseProfileId(options.requested)
+  const { env, mode, source } = options
+  const id = parseProfileId(env[PORTFOLIO_PROFILE_ENV])
   const dir = profileDir(id)
+  const deployment = resolveDeployment(env)
   const manifest = assertManifest(id, source.readJson(`${dir}/profile.json`))
 
-  if (manifest.status !== 'published' && mode === 'production') {
+  // Drafts may be previewed (dev server, `--mode preview`, preview/development
+  // deployments) but never built for an unknown or production deployment.
+  const draftAllowed =
+    deployment === 'preview' || deployment === 'development' ||
+    (mode !== 'production' && deployment !== 'production')
+  if (manifest.status !== 'published' && !draftAllowed) {
     throw new ProfileConfigError(
       `Profile "${id}" is ${manifest.status} and cannot be built for production. ` +
-        'Preview it with `vite` or `vite build --mode preview` (pages are noindex), or publish it first.',
+        'Preview it with `vite`, `vite build --mode preview` or a preview deployment (pages are noindex), or publish it first.',
     )
   }
 
   const missingFiles = REQUIRED_PROFILE_FILES.filter((f) => !source.exists(`${dir}/${f}`))
-  const missingFields = missingManifestFields(manifest)
-  if (missingFiles.length > 0 || missingFields.length > 0) {
-    const parts = [
-      missingFiles.length > 0 && `missing files: ${missingFiles.join(', ')}`,
-      missingFields.length > 0 && `profile.json missing: ${missingFields.join(', ')}`,
-    ].filter(Boolean)
-    throw new ProfileConfigError(`Profile "${id}" is incomplete (${dir}/) — ${parts.join('; ')}.`)
+  if (missingFiles.length > 0) {
+    throw new ProfileConfigError(`Profile "${id}" is incomplete (${dir}/) — missing files: ${missingFiles.join(', ')}.`)
   }
-
-  const problems = contentProblems(id, source)
+  const missingFields = fieldProblems(id, source)
+  if (missingFields.length > 0) {
+    throw new ProfileConfigError(`Profile "${id}" is incomplete — missing or empty: ${missingFields.join(', ')}.`)
+  }
+  const problems = crossReferenceProblems(id, source)
   if (problems.length > 0) {
     throw new ProfileConfigError(`Profile "${id}" content is inconsistent: ${problems.join('; ')}.`)
   }
 
-  const resume = manifest.resume ? `${dir}/assets/${manifest.resume}` : null
-  if (manifest.resume && !manifest.resume.toLowerCase().endsWith('.pdf')) {
-    throw new ProfileConfigError(`Resume "${manifest.resume}" must be a PDF.`)
-  }
+  const site = assertSite(source.readJson('en/site.json'))
+  const resumeUrl = resolveResumeUrl(id, env)
+
   const ogFile = manifest.seo.openGraph.image?.file ?? null
-  const ogImage = ogFile ? `${dir}/assets/${ogFile}` : null
-  for (const asset of [resume, ogImage]) {
-    if (asset && !source.exists(asset)) throw new ProfileConfigError(`Asset ${asset} does not exist.`)
-  }
+  const ogSource = ogFile ? `${dir}/assets/${ogFile}` : null
+  if (ogSource && !source.exists(ogSource)) throw new ProfileConfigError(`Asset ${ogSource} does not exist.`)
+  const ogImage = ogSource && ogFile
+    ? { source: ogSource, publicPath: ogImagePublicPath(id, ogFile, source.hash(ogSource)) }
+    : null
+
+  const noindexReasons = [
+    manifest.status !== 'published' && `profile "${id}" is ${manifest.status}`,
+    mode !== 'production' && `Vite mode is "${mode}"`,
+    deployment !== 'production' && `deployment is "${deployment}" (set ${DEPLOYMENT_ENV}=production or deploy via VERCEL_ENV=production)`,
+    !site.siteUrl && 'en/site.json has no verified "siteUrl"',
+  ].filter((r): r is string => typeof r === 'string')
 
   return {
     id,
-    indexable: manifest.status === 'published' && mode === 'production',
-    resumeUrl: resume ? RESUME_PUBLIC_PATH : '',
+    indexable: noindexReasons.length === 0,
+    resumeUrl,
     manifest,
-    site: assertSite(source.readJson('en/site.json')),
-    assets: { resume, ogImage },
-    ogImagePath: ogFile ? ogImagePublicPath(ogFile) : null,
+    site,
+    deployment,
+    noindexReasons,
+    ogImage,
   }
 }
 

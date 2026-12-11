@@ -7,13 +7,11 @@
  */
 import type { ResolvedPortfolioProfile, SiteConfig } from './profileConfig.ts'
 
-/** Everything the renderers read; built from the resolved profile and its content. */
+/** Everything the head renderers read. */
 export type SeoInput = {
   profile: ResolvedPortfolioProfile
   /** Public social profile URLs (shared contact content). */
   sameAs: readonly string[]
-  /** Visible About copy, mirrored in the prerendered fallback. */
-  about: { lead: string; detail: string }
 }
 
 function escapeHtml(value: string): string {
@@ -29,13 +27,21 @@ export function canonicalUrl(site: SiteConfig): string | null {
   return site.siteUrl ? `${site.siteUrl}/` : null
 }
 
-/** Person identifier — derived from the canonical URL only, so it never changes with the profile. */
-export function personId(site: SiteConfig): string | null {
+/** Stable entity ids, derived from the canonical URL only (never from the profile). */
+export function entityIds(site: SiteConfig) {
   const url = canonicalUrl(site)
-  return url ? `${url}#person` : null
+  return url
+    ? { person: `${url}#person`, website: `${url}#website`, page: `${url}#profilepage` }
+    : null
+}
+
+/** Person identifier — never changes with the profile. */
+export function personId(site: SiteConfig): string | null {
+  return entityIds(site)?.person ?? null
 }
 
 function absolute(path: string, site: SiteConfig): string | null {
+  if (/^https:\/\//.test(path)) return path
   return site.siteUrl ? `${site.siteUrl}${path}` : null
 }
 
@@ -43,20 +49,53 @@ export function renderTitle({ profile }: Pick<SeoInput, 'profile'>): string {
   return escapeHtml(profile.manifest.seo.title)
 }
 
-export function buildPersonJsonLd({ profile, sameAs }: Pick<SeoInput, 'profile' | 'sameAs'>) {
+/**
+ * Schema.org graph. With a verified domain: ProfilePage → mainEntity Person,
+ * inside WebSite, all linked by stable `@id`s. Without one, only the Person
+ * (ids must be absolute URLs, so they wait for the domain).
+ */
+export function buildStructuredData({ profile, sameAs }: SeoInput) {
   const { site, manifest } = profile
-  const id = personId(site)
+  const ids = entityIds(site)
   const url = canonicalUrl(site)
-  return {
-    '@context': 'https://schema.org',
+  const portrait = site.portrait ? absolute(site.portrait, site) : null
+  const person = {
     '@type': 'Person',
-    ...(id ? { '@id': id } : {}),
+    ...(ids ? { '@id': ids.person, url } : {}),
     name: site.name,
-    ...(url ? { url } : {}),
     jobTitle: manifest.jobTitle,
     description: manifest.seo.description,
     knowsAbout: manifest.structuredData.knowsAbout,
+    ...(portrait ? { image: portrait } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
+  }
+  if (!ids || !url) return { '@context': 'https://schema.org', ...person }
+
+  const language = site.locale.replace('_', '-')
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      person,
+      {
+        '@type': 'WebSite',
+        '@id': ids.website,
+        url,
+        name: site.name,
+        inLanguage: language,
+        publisher: { '@id': ids.person },
+      },
+      {
+        '@type': 'ProfilePage',
+        '@id': ids.page,
+        url,
+        name: manifest.seo.title,
+        description: manifest.seo.description,
+        inLanguage: language,
+        isPartOf: { '@id': ids.website },
+        mainEntity: { '@id': ids.person },
+        about: { '@id': ids.person },
+      },
+    ],
   }
 }
 
@@ -71,16 +110,16 @@ export function renderHeadTags(input: SeoInput): string {
   const og = seo.openGraph
   const canonical = canonicalUrl(site)
   // og:image must be absolute, so it waits for a verified domain.
-  const image = profile.ogImagePath ? absolute(profile.ogImagePath, site) : null
+  const image = profile.ogImage ? absolute(profile.ogImage.publicPath, site) : null
   const imageMeta = og.image
-
-  const jsonLd = JSON.stringify(buildPersonJsonLd(input)).replace(/</g, '\\u003c')
+  const jsonLd = JSON.stringify(buildStructuredData(input)).replace(/</g, '\\u003c')
 
   const tags = [
     meta('name', 'description', seo.description),
     !profile.indexable && meta('name', 'robots', 'noindex, nofollow'),
     canonical && `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
     meta('property', 'og:type', og.type),
+    meta('property', 'og:locale', site.locale),
     meta('property', 'og:site_name', site.name),
     meta('property', 'og:title', og.title),
     meta('property', 'og:description', og.description),
@@ -101,31 +140,19 @@ export function renderHeadTags(input: SeoInput): string {
 }
 
 /**
- * Semantic fallback rendered inside `#root`. Visually hidden, and replaced
- * by React on its first render, so the visual experience is unchanged.
+ * Crawl access is always allowed, so crawlers can read each page's `noindex`
+ * (blocking crawling would hide it). The `Sitemap:` line appears only when
+ * the sitemap itself is published.
  */
-export function renderPrerender({ profile, about }: SeoInput): string {
-  const { site, manifest } = profile
-  const resume = profile.resumeUrl
-    ? `\n        <p><a href="${escapeHtml(profile.resumeUrl)}">Resume (PDF)</a></p>`
-    : ''
-  return `<main data-prerender style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">
-        <h1>${escapeHtml(site.name)} — ${escapeHtml(manifest.jobTitle)}</h1>
-        <p>${escapeHtml(about.lead)}</p>
-        <p>${escapeHtml(about.detail)}</p>${resume}
-      </main>`
-}
-
-/** Independent of the active profile: depends only on the shared site config. */
-export function renderRobotsTxt(site: SiteConfig): string {
-  const sitemap = site.siteUrl ? `\nSitemap: ${site.siteUrl}/sitemap.xml\n` : ''
+export function renderRobotsTxt(profile: Pick<ResolvedPortfolioProfile, 'site' | 'indexable'>): string {
+  const sitemap = renderSitemapXml(profile) ? `\nSitemap: ${profile.site.siteUrl}/sitemap.xml\n` : ''
   return `User-agent: *\nAllow: /\n${sitemap}`
 }
 
-/** Single canonical homepage; `null` until a verified domain is configured. */
-export function renderSitemapXml(site: SiteConfig): string | null {
-  const url = canonicalUrl(site)
-  if (!url) return null
+/** Single canonical homepage; only for indexable builds with a verified domain. */
+export function renderSitemapXml(profile: Pick<ResolvedPortfolioProfile, 'site' | 'indexable'>): string | null {
+  const url = canonicalUrl(profile.site)
+  if (!url || !profile.indexable) return null
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${escapeHtml(url)}</loc></url>

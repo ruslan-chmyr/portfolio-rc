@@ -1,9 +1,13 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, resolve } from 'node:path'
 import { loadEnv, type Plugin } from 'vite'
 import {
-  PORTFOLIO_PROFILE_ENV,
-  RESUME_PUBLIC_PATH,
+  composeCaseStudy,
+  composeExperienceEntries,
+  selectProjects,
+} from '../src/content/profile/composeContent.ts'
+import {
   profileDir,
   resolvePortfolioProfile,
   toRuntimeProfile,
@@ -12,39 +16,83 @@ import {
 } from '../src/content/profile/profileConfig.ts'
 import {
   renderHeadTags,
-  renderPrerender,
   renderRobotsTxt,
   renderSitemapXml,
   renderTitle,
-  type SeoInput,
 } from '../src/content/profile/seo.ts'
+import {
+  HAS_JS_SCRIPT,
+  renderSemanticFallback,
+  SEMANTIC_FALLBACK_STYLE,
+  type FallbackContent,
+} from '../src/content/profile/semanticFallback.ts'
 
 /** Read-only file access rooted at `src/content/`. */
 export function createFileContentSource(contentRoot: string): ProfileContentSource {
+  const file = (path: string) => resolve(contentRoot, path)
   return {
-    exists: (path) => existsSync(resolve(contentRoot, path)),
-    readJson: (path) => {
-      const file = resolve(contentRoot, path)
-      return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined
-    },
+    exists: (path) => existsSync(file(path)),
+    readJson: (path) =>
+      existsSync(file(path)) ? JSON.parse(readFileSync(file(path), 'utf8')) : undefined,
+    hash: (path) => createHash('sha256').update(readFileSync(file(path))).digest('hex').slice(0, 10),
   }
 }
 
-type AboutCopy = { intro: { lead: string; detail: string } }
-type ContactCopy = { socials: Record<string, { href: string }> }
+type ProjectFacts = Parameters<typeof composeCaseStudy>[1] & {}
+type ProjectCopy = Parameters<typeof composeCaseStudy>[2] & {}
+type ProfileProjects = { order: string[]; studies: Record<string, ProjectCopy> }
+type SharedExperience = {
+  heading: FallbackContent['experience']['heading']
+  entries: Omit<FallbackContent['experience']['entries'][number], 'summary' | 'tags'>[]
+}
+type ExperienceOverrides = { entries: Record<string, { summary: string; tags: string[] }> }
+type ContactJson = Omit<FallbackContent['contact'], 'externalLabel'> & { links: { externalLabel: string } }
 
-function seoInput(profile: ResolvedPortfolioProfile, source: ProfileContentSource): SeoInput {
-  const about = source.readJson(`${profileDir(profile.id)}/about.json`) as AboutCopy
-  const contact = source.readJson('en/contact.json') as ContactCopy
+/**
+ * The fallback's content, composed from the same JSON files and with the same
+ * composition functions as `src/content/index.ts`. Shapes were validated by
+ * the resolver.
+ */
+export function readFallbackContent(
+  profile: ResolvedPortfolioProfile,
+  source: ProfileContentSource,
+): FallbackContent {
+  const dir = profileDir(profile.id)
+  const read = <T>(path: string) => source.readJson(path) as T
+  const projects = read<ProfileProjects>(`${dir}/projects.json`)
+  const facts = Object.fromEntries(
+    projects.order.map((id) => [id, read<ProjectFacts | undefined>(`en/projects/${id}.json`)]),
+  )
+  const sharedExperience = read<SharedExperience>('en/experience.json')
+  const contact = read<ContactJson>('en/contact.json')
   return {
-    profile,
-    sameAs: Object.values(contact.socials).map((s) => s.href),
-    about: about.intro,
+    name: profile.site.name,
+    jobTitle: profile.manifest.jobTitle,
+    resumeUrl: profile.resumeUrl,
+    about: read(`${dir}/about.json`),
+    navigation: read('en/navigation.json'),
+    experience: {
+      heading: sharedExperience.heading,
+      entries: composeExperienceEntries(
+        sharedExperience.entries,
+        read<ExperienceOverrides>(`${dir}/experience.json`).entries,
+      ),
+    },
+    skills: read(`${dir}/skills.json`),
+    stories: read(`${dir}/stories.json`),
+    projects: {
+      fields: read<{ fields: FallbackContent['projects']['fields'] }>('en/projects/index.json').fields,
+      studies: selectProjects(projects.order, facts).map((id) => ({
+        id,
+        ...composeCaseStudy(id, facts[id], projects.studies[id]),
+      })),
+    },
+    contact: { ...contact, externalLabel: contact.links.externalLabel },
+    footer: read('en/footer.json'),
   }
 }
 
 const MIME: Record<string, string> = {
-  '.pdf': 'application/pdf',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -54,10 +102,10 @@ const MIME: Record<string, string> = {
 /**
  * Resolves the active professional profile once and shares it with:
  * - the app: `@profile` alias (only the active profile is bundled) and the
- *   `__PORTFOLIO_PROFILE__` constant;
- * - `index.html`: title, head metadata, JSON-LD and prerendered content;
- * - the build output: the active profile's resume / Open Graph image at
- *   stable public paths, plus profile-independent robots.txt and sitemap.xml.
+ *   `__PORTFOLIO_PROFILE__` constant (id, indexability, resume URL);
+ * - `index.html`: title, head metadata, JSON-LD and the semantic fallback;
+ * - the build output: the active profile's Open Graph image (content-hashed),
+ *   robots.txt and, for indexable builds, sitemap.xml.
  *
  * Profile assets live outside `public/`, so inactive profiles' files are
  * never copied into `dist/`.
@@ -67,24 +115,16 @@ export function portfolioProfile(options: { root?: string } = {}): Plugin {
   const contentRoot = resolve(root, 'src/content')
   const source = createFileContentSource(contentRoot)
   let profile: ResolvedPortfolioProfile
-
-  /** Public path → source file, for the active profile only. */
-  const publicAssets = () => {
-    const map = new Map<string, string>()
-    if (profile.assets.resume) map.set(RESUME_PUBLIC_PATH, resolve(contentRoot, profile.assets.resume))
-    if (profile.assets.ogImage && profile.ogImagePath) {
-      map.set(profile.ogImagePath, resolve(contentRoot, profile.assets.ogImage))
-    }
-    return map
-  }
+  let command: 'build' | 'serve' = 'serve'
 
   return {
     name: 'portfolio-profile',
-    config(_config, { mode }) {
-      const env = loadEnv(mode, root, 'VITE_')
+    config(_config, env) {
+      command = env.command
       profile = resolvePortfolioProfile({
-        requested: env[PORTFOLIO_PROFILE_ENV],
-        mode,
+        // All prefixes: VITE_* plus PORTFOLIO_DEPLOYMENT / VERCEL_ENV.
+        env: loadEnv(env.mode, root, ''),
+        mode: env.mode,
         source,
       })
       return {
@@ -96,27 +136,48 @@ export function portfolioProfile(options: { root?: string } = {}): Plugin {
         },
       }
     },
+    configResolved(config) {
+      if (command !== 'build') return
+      const state = profile.indexable ? 'indexable' : `noindex (${profile.noindexReasons.join('; ')})`
+      config.logger.info(`[portfolio profile] ${profile.id} · ${profile.deployment} deployment · ${state}`)
+      if (profile.deployment === 'production' && !profile.indexable) {
+        config.logger.warn(
+          `[portfolio profile] Production deployment is NOT indexable: ${profile.noindexReasons.join('; ')}.`,
+        )
+      }
+    },
     transformIndexHtml(html) {
-      const input = seoInput(profile, source)
+      const sameAs = Object.values(
+        (source.readJson('en/contact.json') as { socials: Record<string, { href: string }> }).socials,
+      ).map((s) => s.href)
+      const input = { profile, sameAs }
       return html
         .replace('%CONTENT_TITLE%', renderTitle(input))
-        .replace('<!-- %CONTENT_META% -->', renderHeadTags(input))
-        .replace('<!-- %CONTENT_PRERENDER% -->', renderPrerender(input))
+        .replace(
+          '<!-- %CONTENT_META% -->',
+          `${HAS_JS_SCRIPT}\n    ${renderHeadTags(input)}\n    ${SEMANTIC_FALLBACK_STYLE}`,
+        )
+        .replace('<!-- %CONTENT_PRERENDER% -->', renderSemanticFallback(readFallbackContent(profile, source)))
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const file = req.url ? publicAssets().get(req.url.split('?')[0]) : undefined
-        if (!file) return next()
+        const og = profile.ogImage
+        if (!og || req.url?.split('?')[0] !== og.publicPath) return next()
+        const file = resolve(contentRoot, og.source)
         res.setHeader('Content-Type', MIME[extname(file).toLowerCase()] ?? 'application/octet-stream')
         res.end(readFileSync(file))
       })
     },
     generateBundle() {
-      for (const [publicPath, file] of publicAssets()) {
-        this.emitFile({ type: 'asset', fileName: publicPath.slice(1), source: readFileSync(file) })
+      if (profile.ogImage) {
+        this.emitFile({
+          type: 'asset',
+          fileName: profile.ogImage.publicPath.slice(1),
+          source: readFileSync(resolve(contentRoot, profile.ogImage.source)),
+        })
       }
-      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: renderRobotsTxt(profile.site) })
-      const sitemap = renderSitemapXml(profile.site)
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: renderRobotsTxt(profile) })
+      const sitemap = renderSitemapXml(profile)
       if (sitemap) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap })
     },
   }

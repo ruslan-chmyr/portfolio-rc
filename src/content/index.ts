@@ -50,10 +50,11 @@ import type {
   StoriesContent,
 } from './types'
 import type { ProjectId } from '../features/projects/model/projectBookData'
-
-function contentError(message: string): Error {
-  return new Error(`[portfolio content] ${message}`)
-}
+import {
+  composeCaseStudy,
+  composeExperienceEntries,
+  selectProjects,
+} from './profile/composeContent'
 
 // --- Shared facts -----------------------------------------------------------
 
@@ -88,11 +89,7 @@ const profileProjectSelection: ProfileProjectsContent = profileProjects
 /** Shared employment facts + the profile's summary and tags per entry. */
 export const experienceContent: ExperienceContent = {
   ...sharedExperience,
-  entries: sharedExperience.entries.map((fact) => {
-    const override = experienceOverrides.entries[fact.id]
-    if (!override) throw contentError(`No experience summary for "${fact.id}".`)
-    return { ...fact, summary: override.summary, tags: override.tags }
-  }),
+  entries: composeExperienceEntries(sharedExperience.entries, experienceOverrides.entries),
 }
 
 export const projectsContent: ProjectsContent = {
@@ -101,35 +98,17 @@ export const projectsContent: ProjectsContent = {
 }
 
 /** Book order chosen by the active profile. */
-export const projectSelection: readonly ProjectId[] =
-  profileProjectSelection.order.map((id) => {
-    if (!Object.hasOwn(projectFacts, id)) throw contentError(`Unknown project "${id}".`)
-    return id as ProjectId
-  })
+export const projectSelection = selectProjects(
+  profileProjectSelection.order,
+  projectFacts,
+) as readonly ProjectId[]
 
 /** Case studies for the selected projects: shared facts + profile copy. */
 export const projectCaseStudies: ProjectCaseStudies = Object.fromEntries(
-  projectSelection.map((id) => {
-    const copy = profileProjectSelection.studies[id]
-    if (!copy) throw contentError(`No project copy for "${id}".`)
-    const facts = projectFacts[id]
-    return [
-      id,
-      {
-        title: facts.title,
-        category: facts.category,
-        technologies: facts.technologies,
-        images: facts.images,
-        confidentiality: facts.confidentiality,
-        links: facts.links,
-        subtitle: copy.subtitle,
-        overview: copy.overview,
-        role: copy.role,
-        challenge: copy.challenge,
-        contributions: copy.contributions,
-      },
-    ]
-  }),
+  projectSelection.map((id) => [
+    id,
+    composeCaseStudy(id, projectFacts[id], profileProjectSelection.studies[id]),
+  ]),
 )
 
 /**

@@ -4,16 +4,24 @@ import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { build } from 'vite'
 import { portfolioProfile } from '../../../config/portfolioProfilePlugin'
-import { FIXTURE_DRAFT_MARKER, fixtureContentTree } from './__fixtures__/profileFixtures'
+import { FIXTURE_ALT_MARKER, FIXTURE_ORIGIN, fixtureContentTree } from './__fixtures__/profileFixtures'
 
 /** Real Vite builds of a throwaway fixture project (never the repo's dist/). */
 const roots: string[] = []
 afterAll(() => roots.forEach((root) => rmSync(root, { recursive: true, force: true })))
 
-function fixtureProject(): string {
+const ENV_KEYS = [
+  'VITE_PORTFOLIO_PROFILE',
+  'PORTFOLIO_DEPLOYMENT',
+  'VERCEL_ENV',
+  'VITE_FRONTEND_RESUME_URL',
+  'VITE_FULLSTACK_RESUME_URL',
+]
+
+function fixtureProject(fullstackStatus: 'draft' | 'published'): string {
   const root = mkdtempSync(join(tmpdir(), 'portfolio-profile-fixture-'))
   roots.push(root)
-  for (const [path, value] of Object.entries(fixtureContentTree())) {
+  for (const [path, value] of Object.entries(fixtureContentTree({ fullstackStatus }))) {
     const file = join(root, 'src/content', path)
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value))
@@ -30,22 +38,28 @@ function fixtureProject(): string {
   return root
 }
 
-async function buildFixture(profile: string, mode = 'production') {
-  const root = fixtureProject()
-  const previous = process.env.VITE_PORTFOLIO_PROFILE
-  process.env.VITE_PORTFOLIO_PROFILE = profile
+async function buildFixture(
+  env: Record<string, string>,
+  options: { mode?: string; fullstackStatus?: 'draft' | 'published' } = {},
+) {
+  const root = fixtureProject(options.fullstackStatus ?? 'draft')
+  const previous = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]))
+  for (const key of ENV_KEYS) delete process.env[key]
+  Object.assign(process.env, env)
   try {
     await build({
       root,
-      mode,
+      mode: options.mode ?? 'production',
       configFile: false,
       logLevel: 'silent',
       plugins: [portfolioProfile({ root })],
       build: { outDir: join(root, 'dist') },
     })
   } finally {
-    if (previous === undefined) delete process.env.VITE_PORTFOLIO_PROFILE
-    else process.env.VITE_PORTFOLIO_PROFILE = previous
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
   }
   const dist = join(root, 'dist')
   const list = (dir: string): string[] =>
@@ -55,31 +69,79 @@ async function buildFixture(profile: string, mode = 'production') {
   return { files, read, all: files.map(read).join('\n') }
 }
 
-describe('profile production build (fixture project)', () => {
-  it('publishes only the active profile and its assets', async () => {
-    const out = await buildFixture('frontend')
-    expect(out.files).toEqual(expect.arrayContaining(['index.html', 'resume.pdf', 'og-image.png', 'robots.txt', 'sitemap.xml']))
-    expect(out.read('resume.pdf')).toBe('frontend-resume')
-    expect(out.all).toContain('Frontend fixture lead.')
-    expect(out.all).not.toContain(FIXTURE_DRAFT_MARKER)
+const PRODUCTION = { PORTFOLIO_DEPLOYMENT: 'production' }
 
+describe('profile builds (fixture project)', () => {
+  it('production deployment: indexable, active profile only, hashed OG image, sitemap', async () => {
+    const out = await buildFixture({ ...PRODUCTION, VITE_FRONTEND_RESUME_URL: 'https://example.com/frontend-resume' })
     const html = out.read('index.html')
-    expect(html).toContain('<title>Fixture Person — Frontend Engineer</title>')
-    expect(html).toContain('<meta property="og:image" content="https://fixture.example/og-image.png" />')
-    expect(html).toContain('"jobTitle":"Frontend Engineer"')
-    expect(html).toContain('<h1>Fixture Person — Frontend Engineer</h1>')
+    const og = out.files.find((f) => /^og\/frontend-\w+\.png$/.test(f))
+    expect(og).toBeDefined()
+    expect(out.read(og!)).toBe('Frontend-og-bytes')
+    expect(out.files).toEqual(expect.arrayContaining(['index.html', 'robots.txt', 'sitemap.xml']))
+    expect(out.files.some((f) => f.endsWith('.pdf'))).toBe(false)
+
+    expect(html).toContain('<title>Fixture Person — Senior Frontend Engineer</title>')
+    expect(html).toContain(`<meta property="og:image" content="${FIXTURE_ORIGIN}/${og}" />`)
+    expect(html).toContain(`<link rel="canonical" href="${FIXTURE_ORIGIN}/" />`)
     expect(html).not.toContain('noindex')
+    // Semantic fallback in the HTML itself, with the same resume URL as the runtime constant.
+    expect(html).toContain('<main class="portfolio-fallback" data-portfolio-fallback>')
+    expect(html).toContain('href="https://example.com/frontend-resume" target="_blank"')
+    const bundle = out.files.filter((f) => f.endsWith('.js')).map(out.read).join('\n')
+    expect(bundle).toContain('https://example.com/frontend-resume')
+    // Nothing from the inactive (draft) profile.
+    expect(out.all).not.toContain(FIXTURE_ALT_MARKER)
   }, 30_000)
 
-  it('fails a production build of a draft profile', async () => {
-    await expect(buildFixture('fullstack')).rejects.toThrow(/draft and cannot be built for production/)
+  it('Vercel preview deployment: noindex, no sitemap, crawl still allowed', async () => {
+    const out = await buildFixture({ VERCEL_ENV: 'preview' })
+    expect(out.read('index.html')).toContain('<meta name="robots" content="noindex, nofollow" />')
+    expect(out.files).not.toContain('sitemap.xml')
+    expect(out.read('robots.txt')).toBe('User-agent: *\nAllow: /\n')
   }, 30_000)
 
-  it('builds a draft profile preview as noindex with identical robots.txt', async () => {
-    const preview = await buildFixture('fullstack', 'preview')
-    const published = await buildFixture('frontend')
-    expect(preview.read('index.html')).toContain('<meta name="robots" content="noindex, nofollow" />')
-    expect(preview.read('robots.txt')).toBe(published.read('robots.txt'))
-    expect(preview.all).not.toContain('Frontend fixture lead.')
+  it('local build without a deployment signal: noindex', async () => {
+    const out = await buildFixture({})
+    expect(out.read('index.html')).toContain('noindex')
+  }, 30_000)
+
+  it('fails a production deployment of a draft profile', async () => {
+    await expect(buildFixture({ ...PRODUCTION, VITE_PORTFOLIO_PROFILE: 'fullstack' })).rejects.toThrow(
+      /draft and cannot be built for production/,
+    )
+  }, 30_000)
+
+  it('previews a draft profile noindex in a preview deployment', async () => {
+    const out = await buildFixture({ VITE_PORTFOLIO_PROFILE: 'fullstack', VERCEL_ENV: 'preview' })
+    expect(out.read('index.html')).toContain('noindex')
+    expect(out.read('index.html')).toContain(FIXTURE_ALT_MARKER)
+  }, 30_000)
+
+  it('switches selection, content, metadata and resume consistently for an alternate profile', async () => {
+    const out = await buildFixture(
+      {
+        ...PRODUCTION,
+        VITE_PORTFOLIO_PROFILE: 'fullstack',
+        VITE_FRONTEND_RESUME_URL: 'https://example.com/frontend-resume',
+        VITE_FULLSTACK_RESUME_URL: 'https://example.com/fullstack-resume',
+      },
+      { fullstackStatus: 'published' },
+    )
+    const html = out.read('index.html')
+    const jobTitle = `Senior ${FIXTURE_ALT_MARKER} Engineer`
+    expect(html).toContain(`<title>Fixture Person — ${jobTitle}</title>`)
+    expect(html).toContain(`"jobTitle":"${jobTitle}"`)
+    expect(html).toContain(`<h1>Fixture Person — ${jobTitle}</h1>`)
+    expect(html).toContain('<h3>Second Fixture Project</h3>')
+    expect(html).not.toContain('<h3>Fixture Project</h3>')
+    expect(out.files.some((f) => /^og\/fullstack-\w+\.png$/.test(f))).toBe(true)
+    expect(out.files.some((f) => f.startsWith('og/frontend-'))).toBe(false)
+    expect(out.all).toContain('https://example.com/fullstack-resume')
+    expect(out.all).not.toContain('https://example.com/frontend-resume')
+    expect(out.all).not.toContain('Frontend fixture')
+    // Identity is stable across profiles.
+    expect(html).toContain(`<link rel="canonical" href="${FIXTURE_ORIGIN}/" />`)
+    expect(html).toContain(`"@id":"${FIXTURE_ORIGIN}/#person"`)
   }, 30_000)
 })
