@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FIXTURE_ALT_MARKER, FIXTURE_ORIGIN, fixtureContentTree, memorySource } from './__fixtures__/profileFixtures'
+import { FIXTURE_ALT_MARKER, FIXTURE_ORIGIN, FIXTURE_SITE_ENV, fixtureContentTree, memorySource } from './__fixtures__/profileFixtures'
 import { resolvePortfolioProfile, type ResolvedPortfolioProfile } from './profileConfig'
 import {
   buildStructuredData,
@@ -13,7 +13,7 @@ import {
 
 const tree = fixtureContentTree({ fullstackStatus: 'published' })
 const resolve = (env: Record<string, string>, mode = 'production') =>
-  resolvePortfolioProfile({ env, mode, source: memorySource(tree) })
+  resolvePortfolioProfile({ env: { ...FIXTURE_SITE_ENV, ...env }, mode, source: memorySource(tree) })
 const input = (profile: ResolvedPortfolioProfile) => ({ profile, sameAs: ['https://github.com/fixture'] })
 
 const frontend = resolve({ PORTFOLIO_DEPLOYMENT: 'production' })

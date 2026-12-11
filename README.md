@@ -174,11 +174,14 @@ npm run dev
 | `npm run build:preview` | Same, in preview mode (`noindex`; allows draft profiles) |
 | `npm run preview` | Serve the production build |
 | `npm run test` | Vitest |
+| `npm run typecheck:profiles` | Type-check the app against every content profile |
 | `npm run lint` | Oxlint |
 
 Optional LAN access: `npm run dev -- --host`
 
 The build serves one professional profile, chosen with `VITE_PORTFOLIO_PROFILE` (default `frontend`). See [docs/CONTENT_PROFILES.md](docs/CONTENT_PROFILES.md) and [docs/SEO.md](docs/SEO.md).
+
+Environment variables (profile, resume URLs, `PORTFOLIO_SITE_URL`, contact API) are listed in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md); copy [.env.example](.env.example) to `.env` for local overrides.
 
 ---
 
@@ -192,7 +195,7 @@ CONTACT_FROM_EMAIL=   # verified Resend sender
 CONTACT_TO_EMAIL=     # inbox for inquiries
 ```
 
-Optional: `CONTACT_RATE_LIMIT_MAX`, `CONTACT_RATE_LIMIT_WINDOW_MS`, `CONTACT_RESEND_TIMEOUT_MS`.
+Optional: `CONTACT_RATE_LIMIT_MAX` (default 5), `CONTACT_RATE_LIMIT_WINDOW_MS` (default 60000), `CONTACT_RESEND_TIMEOUT_MS` (default 10000). Missing required values make the API answer 503. Details: [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 
 Use a verified Resend domain/sender. Enable Vercel Firewall rate limiting on `POST /api/contact` for production. Without credentials the API reports unavailable rather than fake success.
 

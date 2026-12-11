@@ -35,7 +35,7 @@ export type {
   ProfileManifest,
   ProfileSeo,
   RuntimeProfile,
-  SiteConfig as SiteContent,
+  SiteContentJson as SiteContent,
 } from './profile/profileConfig'
 
 export type NavigationSectionCopy = {
