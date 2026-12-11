@@ -47,6 +47,25 @@ html.portfolio-native-scroll {
   background: var(--color-portfolio-background);
 }
 
+/*
+ * Hide the page scrollbar everywhere (scrolling itself is untouched: wheel,
+ * trackpad, keyboard, touch). Scoped to the document scrollers only — inner
+ * scroll areas such as the story card keep their own styled bars.
+ * Firefox / Chrome 121+: scrollbar-width. Safari / older Blink: pseudo-element.
+ */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 html.portfolio-native-scroll body {
   overflow-x: clip;
   overflow-y: visible;

@@ -100,7 +100,15 @@ export function PortfolioNav() {
   const [railSection, setRailSection] = useState<PortfolioMarkerSectionId>(() =>
     railMarkerSectionId(activeSection),
   )
-  if (railActive && railMarkerSectionId(activeSection) !== railSection) {
+  /**
+   * Desktop Contact keeps the horizontal top bar (logo, Resume, theme) but its
+   * section marker docks in the lower-left rail like every rail section: the
+   * rail stays mounted in a marker-only state, so 04 / Projects → 05 / Contact
+   * advances in place instead of swapping layouts.
+   */
+  const railMarkerOnly = mode === 'standard' && activeSection === 'contact'
+  const railMarkerVisible = railActive || railMarkerOnly
+  if (railMarkerVisible && railMarkerSectionId(activeSection) !== railSection) {
     setRailSection(railMarkerSectionId(activeSection))
   }
   /** Post-About sections on mobile — minimal header; section menu still available. */
@@ -109,8 +117,6 @@ export function PortfolioNav() {
   const showCompactMenu = mode === 'compact'
   const showInlineLinks = desktopChrome
   const showContactLink = activeSection !== 'contact'
-  /** Contact desktop: horizontal chrome with the compact section indicator. */
-  const showDesktopSectionMarker = mode === 'standard' && activeSection === 'contact'
   /** Easy Contact access on immersive mobile without crowding Resume inline. */
   const showMobileContactShortcut = railCompact && showContactLink
 
@@ -196,8 +202,17 @@ export function PortfolioNav() {
               <li>
                 <ResumeControl configured={resumeConfigured} />
               </li>
-              {/* Contact stays in the top-right on About and on Contact itself. */}
-              <li>
+              {/*
+                * Contact link collapses away while Contact is the active
+                * section (it would point at itself) and returns elsewhere —
+                * animated width, so Resume glides instead of jumping.
+                */}
+              <li
+                className="portfolio-nav__link-item portfolio-nav__link-item--collapsible"
+                data-collapsed={showContactLink ? undefined : 'true'}
+                aria-hidden={showContactLink ? undefined : true}
+                inert={!showContactLink}
+              >
                 <a
                   href="#contact"
                   onClick={(event) => {
@@ -278,20 +293,11 @@ export function PortfolioNav() {
         </div>
       </nav>
 
-      {showDesktopSectionMarker ? (
-        <div className="portfolio-chrome__section-marker" aria-hidden="true">
-          <PortfolioActiveSectionMarker
-            sectionId="contact"
-            orientation="horizontal"
-          />
-        </div>
-      ) : null}
-
       {desktopChrome ? (
         <nav
           className="portfolio-nav-rail"
           aria-label={navigationContent.landmarks.rail}
-          data-visible={railActive ? 'true' : 'false'}
+          data-visible={railActive ? 'true' : railMarkerOnly ? 'marker' : 'false'}
           inert={!railActive}
         >
           <a
