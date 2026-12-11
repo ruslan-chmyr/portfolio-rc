@@ -31,6 +31,19 @@ export function aboutFinalWordScale(): number {
   return compact ? ABOUT_FINAL_WORD_SCALE_COMPACT : ABOUT_FINAL_WORD_SCALE
 }
 
+/**
+ * Per-word emphasis on the settled headline, multiplied with the final scale
+ * (order: SENIOR, FRONTEND, ENGINEER). Only the settled frame changes — the
+ * centered intro cluster keeps its uniform size, and the words grow apart as
+ * they shrink into place.
+ */
+export const ABOUT_FINAL_WORD_EMPHASIS = [1.07, 1.04, 1.09] as const
+
+/** Settled scale for each headline word (index matches the words array). */
+export function aboutFinalWordScaleAt(index: number, base = aboutFinalWordScale()): number {
+  return base * (ABOUT_FINAL_WORD_EMPHASIS[index] ?? 1)
+}
+
 /** Timeline position (0–1) where the final shrink begins — during the split, not after. */
 export const ABOUT_FINAL_SHRINK_START = 0.46
 

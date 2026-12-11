@@ -40,21 +40,21 @@
 }
 
 .about-hero-type__word--senior {
-  top: var(--about-headline-top);
-  left: var(--about-gutter);
+  top: calc(var(--about-headline-top) - var(--about-senior-lift, 0px));
+  left: calc(var(--about-gutter) + var(--about-senior-shift, 0px));
   max-width: 52vw;
   text-align: left;
 }
 
 .about-hero-type__word--frontend {
-  top: calc(var(--about-headline-top) + var(--about-hero-size) * 0.78);
+  top: calc(var(--about-headline-top) + var(--about-hero-size) * var(--about-frontend-step, 0.78));
   left: var(--about-gutter);
   max-width: 52vw;
   text-align: left;
 }
 
 .about-hero-type__word--engineer {
-  right: var(--about-gutter);
+  right: max(0.5rem, calc(var(--about-gutter) - var(--about-engineer-shift, 0px)));
   bottom: var(--about-engineer-bottom);
   text-align: right;
 }

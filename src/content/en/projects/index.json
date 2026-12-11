@@ -49,5 +49,12 @@
   "a11y": {
     "field": "{label}: {value}",
     "images": "Project images"
+  },
+  "continue": {
+    "prefix": "Press",
+    "key": "Space",
+    "suffix": "to continue",
+    "ariaLabel": "Continue to Contact",
+    "keyHint": "Space"
   }
 }

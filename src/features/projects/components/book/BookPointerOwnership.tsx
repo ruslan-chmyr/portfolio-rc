@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { useThree } from '@react-three/fiber'
-import { Raycaster, Vector2, type Object3D } from 'three'
+import { Raycaster, Vector2, type Camera, type Object3D } from 'three'
 import {
   beginBookPointer,
   BOOK_PAGE_USERDATA_KEY,
@@ -24,6 +24,30 @@ function isBookPageObject(object: Object3D): boolean {
   return false
 }
 
+const sharedRaycaster = new Raycaster()
+const sharedPointer = new Vector2()
+
+/** True when a client point over the canvas hits a book page / cover mesh. */
+export function hitBookPage(
+  root: Object3D | null,
+  camera: Camera,
+  canvas: HTMLElement,
+  clientX: number,
+  clientY: number,
+  raycaster: Raycaster = sharedRaycaster,
+  pointer: Vector2 = sharedPointer,
+): boolean {
+  if (!root) return false
+  const rect = canvas.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return false
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1
+  raycaster.setFromCamera(pointer, camera)
+  return raycaster
+    .intersectObject(root, true)
+    .some((hit) => isBookPageObject(hit.object))
+}
+
 /**
  * Pointer ownership for click-vs-drag:
  * - Down on a page → tentatively book (click turns the page).
@@ -45,17 +69,16 @@ export function BookPointerOwnership({
   useEffect(() => {
     const el = gl.domElement
 
-    const hitBook = (clientX: number, clientY: number): boolean => {
-      const root = bookRootRef.current
-      if (!root) return false
-      const rect = el.getBoundingClientRect()
-      if (rect.width <= 0 || rect.height <= 0) return false
-      pointer.current.x = ((clientX - rect.left) / rect.width) * 2 - 1
-      pointer.current.y = -((clientY - rect.top) / rect.height) * 2 + 1
-      raycaster.current.setFromCamera(pointer.current, camera)
-      const hits = raycaster.current.intersectObject(root, true)
-      return hits.some((hit) => isBookPageObject(hit.object))
-    }
+    const hitBook = (clientX: number, clientY: number): boolean =>
+      hitBookPage(
+        bookRootRef.current,
+        camera,
+        el,
+        clientX,
+        clientY,
+        raycaster.current,
+        pointer.current,
+      )
 
     const onDown = (event: PointerEvent) => {
       if (event.isPrimary === false) return

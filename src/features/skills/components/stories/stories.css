@@ -12,9 +12,15 @@
  * equally above and below so both exhibits share one visual center.
  */
 .skills-stories__stage {
+  /*
+   * Optical centering: the column runs to the viewport edge (no right
+   * padding) while the keyboard column sits past the rail, so the carousel is
+   * shifted left by a share of that edge — same width, card size unchanged.
+   */
+  --skills-stories-shift: clamp(1rem, 2.6vw, 3.25rem);
   position: absolute;
-  left: 0;
-  right: 0;
+  left: calc(-1 * var(--skills-stories-shift));
+  right: var(--skills-stories-shift);
   top: calc(var(--skills-head-band) - var(--skills-stories-bleed));
   width: 100%;
   height: calc(var(--skills-stage-h) + 2 * var(--skills-stories-bleed));
@@ -31,8 +37,8 @@
   content: '';
   position: absolute;
   z-index: -1;
-  left: 2%;
-  right: 6%;
+  left: 4%;
+  right: 4%;
   top: 64%;
   height: 34%;
   border: 1px solid var(--skills-line, rgba(140, 170, 230, 0.16));
@@ -99,10 +105,20 @@
 
 /* Quiet affordance directly under the carousel band. */
 .skills-stories__hint {
+  --skills-stories-shift: clamp(1rem, 2.6vw, 3.25rem);
   position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(var(--skills-head-band) + var(--skills-stage-h) + var(--skills-stories-bleed) + 0.25rem);
+  /* Same horizontal band as the shifted carousel stage → centered under it. */
+  left: calc(-1 * var(--skills-stories-shift));
+  right: var(--skills-stories-shift);
+  /*
+   * Just under the visible cards (they end short of the bled band), but never
+   * closer than ~1rem to the "Engineering Stories" baseline label (short
+   * laptops) — % resolves against the workspace, whose bottom holds the label.
+   */
+  top: min(
+    calc(var(--skills-head-band) + var(--skills-stage-h) + var(--skills-stories-bleed) * 0.85),
+    calc(100% - 2rem)
+  );
   z-index: 2;
   margin: 0;
   padding-inline: 0.75rem;
@@ -258,6 +274,49 @@
   gap: 0.55rem;
   min-height: 0;
   overflow: auto;
+}
+
+/*
+ * Quiet scrollbar on the story card (its own dark cover in both themes):
+ * transparent track, ~5px rounded translucent thumb, a touch brighter on hover.
+ * WebKit / Blink use the pseudo-elements; Firefox (no ::-webkit-scrollbar)
+ * gets the standard properties — Chrome 121+ would let those override the
+ * 5px pseudo-element width, so they are scoped away from it.
+ */
+.skills-story-expanded__main {
+  --story-scroll-thumb: rgba(244, 247, 251, 0.2);
+  --story-scroll-thumb-hover: rgba(244, 247, 251, 0.36);
+}
+
+.skills-story-expanded__main::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+  background: transparent;
+}
+
+.skills-story-expanded__main::-webkit-scrollbar-track,
+.skills-story-expanded__main::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.skills-story-expanded__main::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: var(--story-scroll-thumb);
+}
+
+.skills-story-expanded__main:hover::-webkit-scrollbar-thumb {
+  background-color: var(--story-scroll-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .skills-story-expanded__main {
+    scrollbar-width: thin;
+    scrollbar-color: var(--story-scroll-thumb) transparent;
+  }
+
+  .skills-story-expanded__main:hover {
+    scrollbar-color: var(--story-scroll-thumb-hover) transparent;
+  }
 }
 
 .skills-story-expanded__title,
@@ -420,6 +479,8 @@
 
   /* Stacked: carousel fills its own workspace; label returns to a centered divider. */
   .skills-stories__stage {
+    left: 0;
+    right: 0;
     top: 0;
     bottom: 0;
     height: 100%;
@@ -452,6 +513,8 @@
   }
 
   .skills-stories__hint {
+    left: 0;
+    right: 0;
     top: auto;
     bottom: clamp(0.1rem, 1vh, 0.4rem);
   }

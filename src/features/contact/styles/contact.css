@@ -18,6 +18,13 @@
   --contact-chip: #101b30;
   --contact-border: rgba(50, 104, 229, 0.34);
   --contact-fabric-opacity: 1;
+  /* Flat controls (socials / copy / back to top) — mirrors the Skills controls. */
+  --contact-control-border: rgba(244, 247, 251, 0.14);
+  --contact-control-border-hover: rgba(244, 247, 251, 0.3);
+  --contact-control-bg: rgba(8, 10, 14, 0.62);
+  --contact-control-hover: rgba(255, 255, 255, 0.06);
+  --contact-control-press: rgba(255, 255, 255, 0.09);
+  --contact-control-focus: color-mix(in srgb, var(--contact-blue) 70%, transparent);
   /* Short bleed — fabric mass sits low in Contact, not up into Experience. */
   --contact-fabric-bleed: clamp(2rem, 7vh, 4.75rem);
   --contact-gutter: var(--portfolio-gutter-wide, clamp(1.15rem, 3.5vw, 2.75rem));
@@ -64,6 +71,11 @@
   --contact-chip: #101b30;
   --contact-border: rgba(50, 104, 229, 0.34);
   --contact-fabric-opacity: 1;
+  --contact-control-border: rgba(244, 247, 251, 0.14);
+  --contact-control-border-hover: rgba(244, 247, 251, 0.3);
+  --contact-control-bg: rgba(8, 10, 14, 0.62);
+  --contact-control-hover: rgba(255, 255, 255, 0.06);
+  --contact-control-press: rgba(255, 255, 255, 0.09);
   background: #000000;
   color: #f4f7fb;
 }
@@ -81,6 +93,11 @@
   --contact-chip: #e8ecf2;
   --contact-border: rgba(50, 104, 229, 0.28);
   --contact-fabric-opacity: 0.58;
+  --contact-control-border: rgba(10, 20, 40, 0.14);
+  --contact-control-border-hover: rgba(10, 20, 40, 0.3);
+  --contact-control-bg: rgba(255, 255, 255, 0.6);
+  --contact-control-hover: rgba(10, 20, 40, 0.04);
+  --contact-control-press: rgba(10, 20, 40, 0.08);
   background:
     radial-gradient(ellipse 50% 40% at 82% 12%, rgba(50, 104, 229, 0.08), transparent 55%),
     radial-gradient(ellipse 40% 35% at 12% 80%, rgba(50, 104, 229, 0.06), transparent 60%),
@@ -220,9 +237,13 @@
   content: '';
   position: absolute;
   z-index: 0;
-  inset: -1.1rem -1.4rem -0.85rem -1.6rem;
+  inset: -2.5rem -2.75rem -2.25rem -3rem;
   border-radius: 1.5rem;
   pointer-events: none;
+  /* Same scrub, feathered edges — the column sits further in now, so a hard
+     box edge would land on the drape. */
+  -webkit-mask-image: radial-gradient(ellipse 62% 64% at 46% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 62% 64% at 46% 50%, #000 58%, transparent 100%);
   background:
     radial-gradient(
       ellipse 85% 70% at 28% 42%,
@@ -257,7 +278,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  margin: 0 0 1.35rem;
+  margin: 0 0 clamp(1.25rem, 2.6vh, 1.75rem);
   font-family: var(--contact-font);
   font-size: 0.78rem;
   font-weight: 650;
@@ -309,7 +330,7 @@
 }
 
 .contact-section__lede {
-  margin: 1.35rem 0 0;
+  margin: clamp(1.25rem, 2.6vh, 1.6rem) 0 0;
   max-width: 34rem;
   font-family: var(--contact-font);
   font-size: clamp(1.02rem, 0.35vw + 0.92rem, 1.14rem);
@@ -320,7 +341,7 @@
 
 /* —— Links —— */
 .contact-links {
-  margin-top: 1.75rem;
+  margin-top: clamp(1.6rem, 3.4vh, 2.25rem);
 }
 
 .contact-links__email-row {
@@ -350,8 +371,8 @@
 
 .contact-links__copy {
   appearance: none;
-  border: 1px solid color-mix(in srgb, var(--contact-border) 80%, white);
-  background: color-mix(in srgb, var(--contact-chip) 80%, transparent);
+  border: 1px solid var(--contact-control-border);
+  background: var(--contact-control-bg);
   color: var(--contact-muted);
   border-radius: 999px;
   min-height: 2.25rem;
@@ -362,26 +383,35 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
+  transition:
+    color 200ms ease,
+    border-color 200ms ease,
+    background-color 200ms ease;
 }
 
-.contact-links__copy:hover,
+.contact-links__copy:hover {
+  color: var(--contact-text);
+  border-color: var(--contact-control-border-hover);
+  background: var(--contact-control-hover);
+}
+
+.contact-links__copy:active {
+  background: var(--contact-control-press);
+}
+
 .contact-links__copy:focus-visible {
   color: var(--contact-text);
-  border-color: var(--contact-cyan);
-}
-
-.contact-links__copy:focus-visible {
-  outline: 2px solid var(--contact-cyan);
+  outline: 2px solid var(--contact-control-focus);
   outline-offset: 2px;
 }
 
 .contact-links__socials {
   list-style: none;
-  margin: 1.15rem 0 0;
+  margin: 1.1rem 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.55rem;
+  gap: 0.6rem;
 }
 
 .contact-links__social {
@@ -390,27 +420,30 @@
   gap: 0.45rem;
   padding: 0.55rem 0.85rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--contact-border) 85%, transparent);
-  background: color-mix(in srgb, var(--contact-chip) 88%, transparent);
+  border: 1px solid var(--contact-control-border);
+  background: var(--contact-control-bg);
   color: var(--contact-text);
   text-decoration: none;
   font-family: var(--contact-font);
   font-size: 0.86rem;
   font-weight: 600;
   transition:
-    background-color 180ms ease,
-    border-color 180ms ease,
-    transform 180ms ease;
+    background-color 200ms ease,
+    border-color 200ms ease;
 }
 
-.contact-links__social:hover,
-.contact-links__social:focus-visible {
-  background: color-mix(in srgb, var(--contact-blue) 18%, var(--contact-chip));
-  border-color: color-mix(in srgb, var(--contact-cyan) 55%, transparent);
+.contact-links__social:hover {
+  background: var(--contact-control-hover);
+  border-color: var(--contact-control-border-hover);
+}
+
+.contact-links__social:active {
+  background: var(--contact-control-press);
 }
 
 .contact-links__social:focus-visible {
-  outline: 2px solid var(--contact-cyan);
+  border-color: var(--contact-control-border-hover);
+  outline: 2px solid var(--contact-control-focus);
   outline-offset: 2px;
 }
 
@@ -443,21 +476,15 @@
 .contact-form {
   box-sizing: border-box;
   padding: clamp(1.35rem, 2.8vw, 1.85rem);
-  border-radius: 22px;
-  background:
-    radial-gradient(
-      ellipse 80% 60% at 100% 0%,
-      color-mix(in srgb, var(--contact-cyan) 12%, transparent),
-      transparent 55%
-    ),
-    var(--contact-card);
-  border: 1px solid var(--contact-border);
-  box-shadow: 0 18px 50px color-mix(in srgb, var(--contact-text) 12%, transparent);
-  backdrop-filter: blur(8px);
+  border-radius: 20px;
+  background: var(--contact-card);
+  border: 1px solid var(--contact-control-border);
+  box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
 }
 
 [data-theme='dark'] .contact-form {
-  box-shadow: 0 18px 40px rgba(15, 30, 60, 0.08);
+  box-shadow: 0 20px 48px -30px rgba(15, 30, 60, 0.22);
 }
 
 .contact-form__header {
@@ -510,7 +537,7 @@
   width: 100%;
   box-sizing: border-box;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--contact-border) 90%, white);
+  border: 1px solid var(--contact-control-border);
   background: var(--contact-field);
   color: var(--contact-text);
   font-family: var(--contact-font);
@@ -530,7 +557,7 @@
 
 .contact-form__field input:hover:not(:disabled):not(:focus-visible),
 .contact-form__field textarea:hover:not(:disabled):not(:focus-visible) {
-  border-color: color-mix(in srgb, var(--contact-border) 55%, var(--contact-cyan));
+  border-color: var(--contact-control-border-hover);
 }
 
 .contact-form__field input:focus-visible,
@@ -630,10 +657,11 @@
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--contact-border) 80%, transparent),
+    var(--contact-control-border) 12%,
+    var(--contact-control-border) 88%,
     transparent
   );
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.1rem;
 }
 
 .contact-footer__row {
@@ -684,26 +712,24 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  min-height: 2.55rem;
+  min-height: 2.5rem;
   margin: 0;
-  padding: 0.55rem 0.95rem 0.55rem 1.05rem;
-  border: 1px solid color-mix(in srgb, var(--contact-cyan) 42%, transparent);
+  padding: 0.5rem 0.6rem 0.5rem 1rem;
+  border: 1px solid var(--contact-control-border);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--contact-cyan) 10%, transparent);
-  color: var(--contact-cyan);
+  background: var(--contact-control-bg);
+  color: var(--contact-muted);
   font-family: var(--contact-font);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 650;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
   transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 160ms ease;
+    color 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease;
 }
 
 .contact-footer__top-label {
@@ -714,45 +740,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.4rem;
+  height: 1.4rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--contact-cyan) 16%, transparent);
-  transition: transform 180ms ease, background-color 180ms ease;
+  border: 1px solid var(--contact-control-border);
+  transition: transform 200ms ease, border-color 200ms ease;
 }
 
 .contact-footer__top:hover {
-  color: #eafbff;
-  border-color: color-mix(in srgb, var(--contact-cyan) 70%, white);
-  background: color-mix(in srgb, var(--contact-cyan) 18%, transparent);
-  box-shadow: 0 0 22px color-mix(in srgb, var(--contact-cyan) 22%, transparent);
+  color: var(--contact-text);
+  border-color: var(--contact-control-border-hover);
+  background: var(--contact-control-hover);
 }
 
 .contact-footer__top:hover .contact-footer__top-icon {
-  background: color-mix(in srgb, var(--contact-cyan) 28%, transparent);
-  transform: translateY(-2px);
+  border-color: var(--contact-control-border-hover);
+  transform: translateY(-1px);
 }
 
 .contact-footer__top:active {
-  transform: translateY(1px);
+  background: var(--contact-control-press);
 }
 
 .contact-footer__top:focus-visible {
-  outline: 2px solid var(--contact-cyan);
+  color: var(--contact-text);
+  outline: 2px solid var(--contact-control-focus);
   outline-offset: 3px;
-}
-
-[data-theme='dark'] .contact-footer__top {
-  color: color-mix(in srgb, var(--contact-blue) 72%, #0a1a33);
-  border-color: color-mix(in srgb, var(--contact-blue) 35%, transparent);
-  background: color-mix(in srgb, var(--contact-blue) 8%, transparent);
-}
-
-[data-theme='dark'] .contact-footer__top:hover {
-  color: var(--contact-blue);
-  border-color: color-mix(in srgb, var(--contact-blue) 55%, transparent);
-  background: color-mix(in srgb, var(--contact-blue) 12%, transparent);
-  box-shadow: 0 8px 20px rgba(50, 104, 229, 0.12);
 }
 
 .visually-hidden {
@@ -765,6 +778,85 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/*
+ * Desktop composition: a centered container at ~87% of the padded width,
+ * content starting clear of the header + fixed "05 / Contact" marker, left
+ * copy nudged in and vertically centered on a slightly smaller form, footer
+ * sharing the container edges. The scene still fills exactly one viewport on
+ * 13" laptops (Projects → Contact lands on it with no leftover scroll).
+ */
+@media (min-width: 961px) {
+  .contact-section {
+    /* Marker sits at header-top + clamp(3.35rem, 6.5vh, 4.5rem); clear it. */
+    padding-top: calc(var(--header-controls-top, 20px) + clamp(3.35rem, 6.5vh, 4.5rem) + clamp(2.25rem, 5.5vh, 4.5rem));
+    padding-bottom: max(clamp(0.75rem, 2vh, 1.25rem), env(safe-area-inset-bottom, 0px));
+  }
+
+  .contact-section__inner {
+    width: min(78rem, 87%);
+  }
+
+  .contact-section__grid {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: clamp(2.5rem, 6vw, 6rem);
+    /* Left copy balances against the form's height. */
+    align-items: center;
+  }
+
+  .contact-section__left {
+    padding-left: clamp(0.25rem, 1.6vw, 1.75rem);
+  }
+
+  /* Two-line headline at every desktop width — scales with the column. */
+  .contact-heading__line {
+    font-size: clamp(2.6rem, 4.8vw, 4.6rem);
+    white-space: nowrap;
+  }
+
+  .contact-form {
+    padding: clamp(1.25rem, 2vw, 1.6rem);
+  }
+
+  .contact-form__header {
+    margin-bottom: 1rem;
+  }
+
+  .contact-form__form {
+    gap: 0.8rem;
+  }
+
+  .contact-form__row {
+    gap: 0.75rem;
+  }
+
+  .contact-form__field {
+    gap: 0.35rem;
+  }
+
+  .contact-form__field input,
+  .contact-form__field textarea {
+    padding: 0.66rem 0.85rem;
+    font-size: 0.95rem;
+  }
+
+  .contact-form__field textarea {
+    height: clamp(5.5rem, 13vh, 7.5rem);
+  }
+
+  .contact-form__submit {
+    min-height: 2.75rem;
+    padding: 0.72rem 1.1rem;
+  }
+
+  .contact-form__status {
+    min-height: 1rem;
+  }
+
+  .contact-footer {
+    margin-top: clamp(1.75rem, 4.5vh, 4rem);
+  }
 }
 
 @media (max-width: 960px) {

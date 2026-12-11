@@ -158,6 +158,17 @@ export type ProjectsContent = {
     previous: string
     next: string
   }
+  /**
+   * Settled-scene shortcut under the panel: "{prefix} [{key}] {suffix}".
+   * `ariaLabel` names the action; `keyHint` feeds aria-keyshortcuts.
+   */
+  continue: {
+    prefix: string
+    key: string
+    suffix: string
+    ariaLabel: string
+    keyHint: string
+  }
 }
 
 export type ProjectImageCopy = {

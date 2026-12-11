@@ -62,6 +62,31 @@ export function setProjectsBookStaged(staged: boolean): void {
   }
 }
 
+const PROJECTS_SETTLED_ATTRIBUTE = 'data-projects-settled'
+
+/**
+ * True only while the Projects panel is fully presented and at rest (scroll
+ * and rendered scrub both inside the settled window). Gates book wheel /
+ * pointer interaction and the continue shortcut.
+ */
+export function isProjectsSettled(
+  root: ParentNode = document.documentElement,
+): boolean {
+  if (!(root instanceof HTMLElement)) return false
+  return root.getAttribute(PROJECTS_SETTLED_ATTRIBUTE) === 'true'
+}
+
+export function setProjectsSettled(settled: boolean): void {
+  if (settled) {
+    document.documentElement.setAttribute(PROJECTS_SETTLED_ATTRIBUTE, 'true')
+  } else {
+    document.documentElement.removeAttribute(PROJECTS_SETTLED_ATTRIBUTE)
+  }
+}
+
+/** Ask the Projects scene to complete its exit into Contact (hint click). */
+export const PROJECTS_CONTINUE_EVENT = 'projects-continue'
+
 export function setProjectsNavOwned(owned: boolean): void {
   if (owned) {
     document.documentElement.dataset[PROJECTS_NAV_DATASET_KEY] = 'owned'

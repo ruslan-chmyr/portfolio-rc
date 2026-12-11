@@ -10,14 +10,14 @@ import { aboutContent } from '../../../content'
 /**
  * Display width tracks About CSS:
  * - mobile: clamp(190px, 58vw, 260px)
- * - desktop column: clamp(9.5rem, 22vw, 15.5rem) ≈ 152–248px
+ * - desktop column: clamp(10.5rem, 24.4vw, 17.25rem) ≈ 168–276px
  * Provide 240 / 480 / 720 sources for 1× / 2× / 3× DPR.
  *
  * Not the measured LCP element (hero type is); deferred until near viewport
  * so Intro does not compete with a multi‑MB portrait download.
  */
 const PORTRAIT_SIZES =
-  '(max-width: 700px) min(58vw, 260px), min(22vw, 15.5rem)'
+  '(max-width: 700px) min(58vw, 260px), min(24.4vw, 17.25rem)'
 
 const AVIF_SRCSET = `${portrait240Avif} 240w, ${portrait480Avif} 480w, ${portrait720Avif} 720w`
 const WEBP_SRCSET = `${portrait240Webp} 240w, ${portrait480Webp} 480w, ${portrait720Webp} 720w`

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   isProjectsBookStaged,
   isProjectsNavOwned,
+  isProjectsSettled,
 } from '../../../shared/scene/portfolioScene'
 
 function useRootSceneFlag(read: () => boolean, attribute: string): boolean {
@@ -34,4 +35,12 @@ export function useProjectsNavOwned(): boolean {
  */
 export function useProjectsBookStaged(): boolean {
   return useRootSceneFlag(isProjectsBookStaged, 'data-projects-stage')
+}
+
+/**
+ * True only while the panel is fully presented and at rest — book input and
+ * the continue shortcut are live only then.
+ */
+export function useProjectsSettled(): boolean {
+  return useRootSceneFlag(isProjectsSettled, 'data-projects-settled')
 }

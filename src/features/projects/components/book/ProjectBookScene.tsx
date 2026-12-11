@@ -42,6 +42,11 @@ export type ProjectBookSceneProps = {
   entries: readonly ProjectBookEntry[]
   reducedMotion: boolean
   sectionVisible?: boolean
+  /**
+   * Book input (wheel zoom, keyboard, pointer) — only once the section is
+   * fully presented. Defaults to `sectionVisible` (static layouts).
+   */
+  interactive?: boolean
   preferFallback?: boolean
 }
 
@@ -163,6 +168,7 @@ export function ProjectBookScene({
   entries,
   reducedMotion,
   sectionVisible = true,
+  interactive = sectionVisible,
   preferFallback = false,
 }: ProjectBookSceneProps) {
   const sheetCount = useMemo(() => bookSheetCount(entries.length), [entries])
@@ -261,8 +267,10 @@ export function ProjectBookScene({
   }, [bumpActivity])
 
   useEffect(() => {
-    if (!sectionVisible) return
+    if (!interactive) return
     const onKey = (event: KeyboardEvent) => {
+      // Already handled (e.g. Space → continue to Contact outside the book).
+      if (event.defaultPrevented) return
       const target = event.target as HTMLElement | null
       if (
         target &&
@@ -313,7 +321,7 @@ export function ProjectBookScene({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [closeBook, maxPage, page, requestReset, sectionVisible, visualPage])
+  }, [closeBook, interactive, maxPage, page, requestReset, visualPage])
 
   if (preferFallback) {
     return (
@@ -373,6 +381,8 @@ export function ProjectBookScene({
             <BookOrbitRig
               resetNonce={resetNonce}
               reducedMotion={reducedMotion}
+              wheelEnabled={interactive}
+              bookRootRef={bookRootRef}
             />
             <BookLights />
             <group

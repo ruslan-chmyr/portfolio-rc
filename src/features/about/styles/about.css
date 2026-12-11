@@ -28,6 +28,11 @@
   --about-ambient-bottom: calc(var(--about-engineer-bottom) + var(--about-engineer-hero-size) * 0.95);
   --about-ambient-left: 55%;
   --about-ambient-right: 100px;
+  /* Settled headline nudges — animated desktop only (see below). */
+  --about-senior-lift: 0px;
+  --about-senior-shift: 0px;
+  --about-frontend-step: 0.78;
+  --about-engineer-shift: 0px;
   position: relative;
   width: 100%;
   max-width: 100vw;
@@ -106,6 +111,18 @@
   opacity: 1;
   transform: none;
   visibility: visible;
+}
+
+/*
+ * Animated desktop: SENIOR sits a touch higher and further in, FRONTEND tucks
+ * under it, ENGINEER reaches closer to the right edge. Static / mobile keep
+ * the full-size geometry (words are not scaled there).
+ */
+.about-section:not(.about-section--static):not(.about-section--mobile) {
+  --about-senior-lift: clamp(0.25rem, 0.9vh, 0.6rem);
+  --about-senior-shift: clamp(0.6rem, 1.4vw, 1.5rem);
+  --about-frontend-step: 0.68;
+  --about-engineer-shift: clamp(0.75rem, 2.2vw, 2.25rem);
 }
 
 /* 13–14" laptops (e.g. MacBook 13" ~1440×900): tighten hero so type clears the content band. */

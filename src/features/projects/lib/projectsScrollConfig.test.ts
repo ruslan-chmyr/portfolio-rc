@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   PROJECTS_SCROLL,
   isProjectsContentReady,
+  isProjectsSceneSettled,
+  resolveProjectsAssistTarget,
   projectsBookStageProgress,
   projectsExitDistancePx,
   projectsExitStartsAt,
@@ -129,5 +131,48 @@ describe('isProjectsContentReady', () => {
     expect(
       isProjectsContentReady({ mode: 'scroll', staged: true, sectionNear: false }),
     ).toBe(true)
+  })
+})
+
+describe('resolveProjectsAssistTarget', () => {
+  const anchors = { ready: 0.45, exitStart: 0.55 }
+  const at = (progress: number, direction: number) =>
+    resolveProjectsAssistTarget({ progress, direction, anchors, thresholdShare: 0.1 })
+
+  it('completes the entrance forward past a small threshold, not before', () => {
+    expect(at(0.02, 1)).toBeNull()
+    expect(at(0.05, 1)).toBe('settled')
+    expect(at(0.4, 1)).toBe('settled')
+  })
+
+  it('reverses the entrance back to the Experience frame', () => {
+    expect(at(0.44, -1)).toBeNull()
+    expect(at(0.4, -1)).toBe('experience')
+  })
+
+  it('completes the exit into Contact and reverses it to settled Projects', () => {
+    expect(at(0.56, 1)).toBeNull()
+    expect(at(0.6, 1)).toBe('contact')
+    expect(at(0.99, -1)).toBeNull()
+    expect(at(0.9, -1)).toBe('settled')
+  })
+
+  it('never assists inside the settled window or outside the pin', () => {
+    expect(at(0.5, 1)).toBeNull()
+    expect(at(0.5, -1)).toBeNull()
+    expect(at(0, 1)).toBeNull()
+    expect(at(1, -1)).toBeNull()
+    expect(at(0.3, 0)).toBeNull()
+  })
+})
+
+describe('isProjectsSceneSettled', () => {
+  const anchors = { ready: 0.45, exitStart: 0.55 }
+  it('requires both scroll and the scrubbed panel inside the rest window', () => {
+    expect(isProjectsSceneSettled({ progress: 0.5, rendered: 0.5, anchors })).toBe(true)
+    // Scroll arrived, panel still flying in under scrub lag.
+    expect(isProjectsSceneSettled({ progress: 0.5, rendered: 0.4, anchors })).toBe(false)
+    // Scroll already leaving into the exit.
+    expect(isProjectsSceneSettled({ progress: 0.6, rendered: 0.54, anchors })).toBe(false)
   })
 })
