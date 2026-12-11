@@ -4,12 +4,16 @@ import { useNearViewport } from '../../skills/hooks/useNearViewport'
 import { canUseWebGL } from '../../skills/lib/webglSupport'
 import { useProjectBookPreloadTrigger } from '../hooks/useProjectBookPreloadTrigger'
 import { useProjectsBookModule } from '../hooks/useProjectsBookModule'
-import { useProjectsBookStaged } from '../hooks/useProjectsNavOwned'
+import {
+  useProjectsBookStaged,
+  useProjectsSettled,
+} from '../hooks/useProjectsNavOwned'
 import { useProjectsPresentation } from '../hooks/useProjectsPresentation'
 import { useProjectsScrollTransition } from '../hooks/useProjectsScrollTransition'
 import { isProjectsContentReady } from '../lib/projectsScrollConfig'
 import { PROJECT_BOOK_ENTRIES } from '../model/projectBookData'
 import { BookLoading } from './book/BookLoading'
+import { ProjectsContinueHint } from './ProjectsContinueHint'
 import { ProjectBookFallback } from './book/ProjectBookFallback'
 import '../styles/projects.css'
 import '../styles/project-book.css'
@@ -32,6 +36,7 @@ export function ProjectsSection() {
   useProjectsScrollTransition(scrollTargets, mode)
 
   const bookStaged = useProjectsBookStaged()
+  const settled = useProjectsSettled()
   const [webgl] = useState(() => canUseWebGL())
   const sectionNear = useNearViewport(sectionRef, {
     rootMargin: '40% 0px',
@@ -87,6 +92,8 @@ export function ProjectsSection() {
                   entries={PROJECT_BOOK_ENTRIES}
                   reducedMotion={reducedMotion}
                   sectionVisible={contentReady}
+                  // Scroll mode: book input only once the panel is at rest.
+                  interactive={mode === 'static' ? contentReady : settled}
                 />
               ) : showFallback ? (
                 <ProjectBookFallback
@@ -100,6 +107,7 @@ export function ProjectsSection() {
             </div>
           ) : null}
         </div>
+        {mode === 'scroll' ? <ProjectsContinueHint visible={settled} /> : null}
       </div>
     </section>
   )

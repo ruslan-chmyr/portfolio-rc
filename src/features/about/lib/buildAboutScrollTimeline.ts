@@ -7,6 +7,7 @@ import {
   ABOUT_TYPE_ENTRANCE,
   aboutContentRevealStart,
   aboutFinalWordScale,
+  aboutFinalWordScaleAt,
 } from './aboutScrollConfig'
 
 export type AboutScrollTimelineTargets = {
@@ -75,15 +76,18 @@ export function buildAboutScrollTimeline(
   )
   timeline.to(engineer, { x: 0, y: 0, duration: splitSpan, ease: 'power1.inOut' }, splitStart)
 
-  timeline.to(
-    typeWords,
-    {
-      scale: aboutFinalWordScale(),
-      duration: finalShrinkSpan,
-      ease: 'power1.inOut',
-    },
-    ABOUT_FINAL_SHRINK_START,
-  )
+  const finalScale = aboutFinalWordScale()
+  typeWords.forEach((word, index) => {
+    timeline.to(
+      word,
+      {
+        scale: aboutFinalWordScaleAt(index, finalScale),
+        duration: finalShrinkSpan,
+        ease: 'power1.inOut',
+      },
+      ABOUT_FINAL_SHRINK_START,
+    )
+  })
 
   timeline.to(content, { autoAlpha: 0, duration: contentStart }, 0)
   timeline.to(revealEls, { autoAlpha: 0, y: 32, duration: contentStart }, 0)

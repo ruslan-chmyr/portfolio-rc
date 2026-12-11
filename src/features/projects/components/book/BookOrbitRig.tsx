@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { Vector3, type Camera } from 'three'
+import { Vector3, type Camera, type Object3D } from 'three'
 import {
   defaultCameraPosition,
   defaultCameraTarget,
@@ -19,10 +19,18 @@ import {
 import { setBookOrbiting } from '../../lib/bookGesture'
 import { PROJECT_BOOK_CAMERA } from '../../model/projectBookConfig'
 import { useBookGesture } from './BookGestureContext'
+import { hitBookPage } from './BookPointerOwnership'
 
 type BookOrbitRigProps = {
   resetNonce: number
   reducedMotion: boolean
+  /**
+   * Wheel zoom is owned only while Projects is fully presented; during the
+   * entrance / exit flights the wheel always scrolls the page.
+   */
+  wheelEnabled?: boolean
+  /** Book meshes — the wheel zooms only over the book itself. */
+  bookRootRef?: RefObject<Object3D | null>
 }
 
 function currentDistance(camera: Camera, target: Vector3): number {
@@ -76,7 +84,12 @@ function animateCameraDistance(args: {
  * 360° orbit + constrained zoom.
  * Exposes reset / zoomIn / zoomOut to the HTML toolbar via cameraApiRef.
  */
-export function BookOrbitRig({ resetNonce, reducedMotion }: BookOrbitRigProps) {
+export function BookOrbitRig({
+  resetNonce,
+  reducedMotion,
+  wheelEnabled = true,
+  bookRootRef,
+}: BookOrbitRigProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null)
   const { camera, gl, size, invalidate } = useThree()
   const { gesture, bumpActivity, cameraApiRef } = useBookGesture()
@@ -90,6 +103,11 @@ export function BookOrbitRig({ resetNonce, reducedMotion }: BookOrbitRigProps) {
   const coarsePointer =
     typeof window !== 'undefined' &&
     window.matchMedia('(pointer: coarse)').matches
+  const wheelEnabledRef = useRef(wheelEnabled)
+
+  useEffect(() => {
+    wheelEnabledRef.current = wheelEnabled
+  }, [wheelEnabled])
 
   useEffect(() => {
     sizeRef.current = size
@@ -102,6 +120,7 @@ export function BookOrbitRig({ resetNonce, reducedMotion }: BookOrbitRigProps) {
 
   // Register imperative API for the toolbar (outside the Canvas tree).
   useEffect(() => {
+    const listeners = listenersRef.current
     const api: BookCameraApi = {
       resetView: () => {
         // Driven by resetNonce in the parent.
@@ -152,10 +171,10 @@ export function BookOrbitRig({ resetNonce, reducedMotion }: BookOrbitRigProps) {
         return boundsFromDistance(currentDistance(camera, controls.target))
       },
       subscribe: (listener) => {
-        listenersRef.current.add(listener)
+        listeners.add(listener)
         listener(api.getBounds())
         return () => {
-          listenersRef.current.delete(listener)
+          listeners.delete(listener)
         }
       },
     }
@@ -271,6 +290,16 @@ export function BookOrbitRig({ resetNonce, reducedMotion }: BookOrbitRigProps) {
     const onWheel = (event: WheelEvent) => {
       const controls = controlsRef.current
       if (!controls || !controls.enabled) return
+      // Flights / not settled: the page scrolls — the canvas never intercepts.
+      if (!wheelEnabledRef.current) return
+      // Settled: the book owns the wheel only under the pointer; empty canvas
+      // around it keeps scrolling the page.
+      if (
+        bookRootRef &&
+        !hitBookPage(bookRootRef.current, camera, el, event.clientX, event.clientY)
+      ) {
+        return
+      }
 
       const offset = wheelOffset.current
       offset.copy(camera.position).sub(controls.target)
@@ -282,7 +311,15 @@ export function BookOrbitRig({ resetNonce, reducedMotion }: BookOrbitRigProps) {
         ctrlOrMeta: event.ctrlKey || event.metaKey,
       })
 
-      if (decision.action === 'allow-scroll') return
+      if (decision.action === 'allow-scroll') {
+        // Over the book the wheel controls zoom only — fully zoomed out it
+        // stops there instead of scrolling the page from under the pointer.
+        if (bookRootRef) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+        return
+      }
       if (decision.action === 'ignore') {
         if (!coarsePointer && event.deltaY < 0) {
           event.preventDefault()
@@ -305,7 +342,7 @@ export function BookOrbitRig({ resetNonce, reducedMotion }: BookOrbitRigProps) {
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [bumpActivity, camera, coarsePointer, gl.domElement, invalidate])
+  }, [bookRootRef, bumpActivity, camera, coarsePointer, gl.domElement, invalidate])
 
   return (
     <OrbitControls

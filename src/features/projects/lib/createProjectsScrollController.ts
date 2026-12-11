@@ -12,6 +12,10 @@ import {
   setProjectsSceneActive,
 } from '../../../shared/scene/portfolioScene'
 import {
+  createProjectsScrollAssist,
+  type ProjectsScrollAssist,
+} from './createProjectsScrollAssist'
+import {
   PROJECTS_SCROLL,
   projectsBookStageProgress,
   projectsExitStartsAt,
@@ -70,6 +74,11 @@ export function createProjectsScrollController(
   const bookStageProgress = projectsBookStageProgress()
 
   let scrollTimeline: gsap.core.Timeline | undefined
+  // Scroll-assisted flight completion + settled state (desktop scroll mode).
+  const assist: ProjectsScrollAssist = createProjectsScrollAssist({
+    getTrigger: () => scrollTimeline?.scrollTrigger,
+    getRenderedProgress: () => scrollTimeline?.progress() ?? 0,
+  })
 
   const syncProjectsOwnership = (self: ScrollTrigger) => {
     // Contact reaches the top exactly as the pin ends (one-viewport underlap),
@@ -89,6 +98,7 @@ export function createProjectsScrollController(
     setProjectsNavOwned(
       (active && self.progress >= navReadyProgress) || exitStillRendering,
     )
+    assist.sync()
   }
 
   const experience = document.getElementById('experience')
@@ -275,6 +285,7 @@ export function createProjectsScrollController(
     dispose: () => {
       if (disposed) return
       disposed = true
+      assist.dispose()
       cancelScheduledScrollTriggerRefresh(refreshState)
       window.removeEventListener('resize', requestRefresh)
       window.removeEventListener(PORTFOLIO_SCROLL_HANDOFF_EVENT, requestRefresh)

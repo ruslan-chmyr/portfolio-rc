@@ -26,13 +26,19 @@
   --skills-surface-bottom: var(--skills-bg-deep);
   --skills-plinth-core: rgba(70, 130, 255, 0.16);
   --skills-plinth-edge: rgba(50, 100, 220, 0.06);
-  /* Controls (FE / AI segment + sound). */
-  --skills-control-bg: linear-gradient(180deg, rgba(16, 26, 48, 0.82) 0%, rgba(9, 15, 30, 0.82) 100%);
-  --skills-control-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 8px 20px rgba(2, 6, 18, 0.45);
-  --skills-control-muted: rgba(154, 166, 184, 0.72);
+  /* Controls (FE / AI segment + sound): flat, hairline, one restrained blue. */
+  --skills-control-size: 2.5rem;
+  --skills-control-bg: rgba(255, 255, 255, 0.03);
+  --skills-control-border: var(--skills-line);
+  --skills-control-border-hover: rgba(140, 170, 230, 0.3);
+  --skills-control-shadow: none;
+  --skills-control-muted: rgba(154, 166, 184, 0.78);
   --skills-control-hover: rgba(255, 255, 255, 0.05);
+  --skills-control-press: rgba(255, 255, 255, 0.08);
+  --skills-control-active-bg: color-mix(in srgb, var(--skills-blue) 82%, #0a1326);
+  --skills-control-active-ink: #ffffff;
+  --skills-control-on: color-mix(in srgb, var(--skills-blue) 55%, var(--skills-text));
+  --skills-control-focus: color-mix(in srgb, var(--skills-blue) 70%, transparent);
   --skills-icon-filter: brightness(0) invert(1);
   /* Fallback chips (no-WebGL board). */
   --skills-chip-border: rgba(255, 255, 255, 0.18);
@@ -196,12 +202,17 @@
   --skills-surface-bottom: var(--color-portfolio-background, #ffffff);
   --skills-plinth-core: rgba(90, 120, 190, 0.14);
   --skills-plinth-edge: rgba(90, 120, 190, 0.05);
-  --skills-control-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 247, 251, 0.92) 100%);
-  --skills-control-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 6px 18px rgba(30, 50, 90, 0.1);
+  --skills-control-bg: rgba(255, 255, 255, 0.72);
+  --skills-control-border: rgba(40, 70, 130, 0.16);
+  --skills-control-border-hover: rgba(40, 70, 130, 0.3);
+  --skills-control-shadow: none;
   --skills-control-muted: #5f6b80;
-  --skills-control-hover: rgba(20, 40, 80, 0.05);
+  --skills-control-hover: rgba(20, 40, 80, 0.045);
+  --skills-control-press: rgba(20, 40, 80, 0.08);
+  --skills-control-active-bg: var(--skills-blue);
+  --skills-control-active-ink: #ffffff;
+  --skills-control-on: var(--skills-blue);
+  --skills-control-focus: color-mix(in srgb, var(--skills-blue) 60%, transparent);
   --skills-icon-filter: brightness(0);
   --skills-chip-border: rgba(20, 40, 80, 0.16);
   --skills-chip-border-hover: rgba(20, 40, 80, 0.26);
@@ -367,24 +378,27 @@
 }
 
 /*
- * Segmented FE / AI control — equal flex-centered buttons in one pill.
- * No absolute knob; active state is the filled segment itself.
+ * Segmented FE / AI control — flat pill, hairline border, the active segment is
+ * a quiet blue fill (no gradients / glow). Sound button shares size + surface.
  */
 .skills-category-seg {
-  --cat-fe: #5ee7ff;
-  --cat-ai: #9eb6ff;
   --cat-muted: var(--skills-control-muted);
-  --cat-size: 2.55rem;
+  --cat-size: var(--skills-control-size);
   box-sizing: border-box;
   display: inline-flex;
   align-items: stretch;
-  gap: 0.2rem;
+  gap: 0.15rem;
   height: var(--cat-size);
-  padding: 0.18rem;
+  padding: 0.2rem;
   border-radius: 999px;
-  border: 1px solid var(--skills-line);
+  border: 1px solid var(--skills-control-border);
   background: var(--skills-control-bg);
   box-shadow: var(--skills-control-shadow);
+  transition: border-color 200ms ease, opacity 200ms ease;
+}
+
+.skills-category-seg:hover {
+  border-color: var(--skills-control-border-hover);
 }
 
 .skills-category-seg--locked {
@@ -397,34 +411,37 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: calc(var(--cat-size) - 0.36rem);
+  min-width: calc(var(--cat-size) + 0.35rem);
   height: 100%;
   margin: 0;
   padding: 0 0.85rem;
   border: 0;
   border-radius: 999px;
-  background: transparent;
+  background-color: transparent;
   color: var(--cat-muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
   line-height: 1;
   text-transform: uppercase;
   transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 180ms ease;
+    color 200ms ease,
+    background-color 220ms ease;
 }
 
 .skills-category-seg__btn:hover:not(:disabled):not(.skills-category-seg__btn--active) {
   color: var(--skills-text);
-  background: var(--skills-control-hover);
+  background-color: var(--skills-control-hover);
+}
+
+.skills-category-seg__btn:active:not(:disabled):not(.skills-category-seg__btn--active) {
+  background-color: var(--skills-control-press);
 }
 
 .skills-category-seg__btn:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--skills-cyan) 55%, transparent);
+  outline: 2px solid var(--skills-control-focus);
   outline-offset: 2px;
 }
 
@@ -433,22 +450,8 @@
 }
 
 .skills-category-seg__btn--active {
-  color: #061018;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
-.skills-category-seg__btn--fe.skills-category-seg__btn--active {
-  background: linear-gradient(180deg, #7af0ff 0%, var(--cat-fe) 100%);
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--cat-fe) 22%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-.skills-category-seg__btn--ai.skills-category-seg__btn--active {
-  background: linear-gradient(180deg, #b8c8ff 0%, var(--cat-ai) 100%);
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--cat-ai) 22%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  background-color: var(--skills-control-active-bg);
+  color: var(--skills-control-active-ink);
 }
 
 .skills-category-seg--locked .skills-category-seg__btn:not(.skills-category-seg__btn--active) {
@@ -456,7 +459,7 @@
 }
 
 .skills-sound-toggle {
-  --sound-size: 2.55rem;
+  --sound-size: var(--skills-control-size);
   appearance: none;
   box-sizing: border-box;
   display: inline-flex;
@@ -465,32 +468,31 @@
   width: var(--sound-size);
   height: var(--sound-size);
   padding: 0;
-  border: 1px solid var(--skills-line);
+  border: 1px solid var(--skills-control-border);
   border-radius: 50%;
-  background: var(--skills-control-bg);
+  background-color: var(--skills-control-bg);
   box-shadow: var(--skills-control-shadow);
-  color: var(--skills-text-muted);
+  color: var(--skills-control-muted);
   cursor: pointer;
   font: inherit;
   transition:
-    border-color 180ms ease,
-    color 180ms ease,
-    background 180ms ease,
-    box-shadow 180ms ease,
-    transform 160ms ease;
+    border-color 200ms ease,
+    color 200ms ease,
+    background-color 200ms ease;
 }
 
 .skills-sound-toggle:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--skills-cyan) 32%, transparent);
+  border-color: var(--skills-control-border-hover);
+  background-color: var(--skills-control-hover);
   color: var(--skills-text);
 }
 
 .skills-sound-toggle:active:not(:disabled) {
-  transform: translateY(1px);
+  background-color: var(--skills-control-press);
 }
 
 .skills-sound-toggle:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--skills-cyan) 55%, transparent);
+  outline: 2px solid var(--skills-control-focus);
   outline-offset: 2px;
 }
 
@@ -499,16 +501,13 @@
   opacity: 0.42;
 }
 
+/* On: the icon carries the state in the control blue — no ring, no glow. */
 .skills-sound-toggle--on {
-  border-color: color-mix(in srgb, var(--skills-cyan) 38%, transparent);
-  color: var(--skills-cyan);
-  box-shadow:
-    var(--skills-control-shadow),
-    0 0 12px color-mix(in srgb, var(--skills-cyan) 14%, transparent);
+  color: var(--skills-control-on);
 }
 
 .skills-sound-toggle--muted {
-  color: color-mix(in srgb, var(--skills-control-muted) 76%, transparent);
+  color: var(--skills-control-muted);
 }
 
 .skills-sound-toggle__icon {
@@ -810,6 +809,87 @@
 .skills-fallback__name {
   font-size: 0.78rem;
   color: var(--skills-text-muted);
+}
+
+/*
+ * Desktop composition (split layout only — stacked tablet/mobile keep the
+ * flow above).
+ * - FE / AI + Sound lead the column as a quiet control row.
+ * - The heading block drops onto the keyboard: its band overlaps the stage's
+ *   empty top-left (the board sits lower-right in its frame) and follows the
+ *   board's perspective with a slight counter-clockwise tilt.
+ * - The heading band is fixed-height (taller than the longest skill
+ *   description) so selecting keys never reflows the stage / camera.
+ * - --skills-head-band stays the stage's top offset, so the stories carousel
+ *   keeps sharing the keyboard's band.
+ */
+@media (min-width: 961px) {
+  .skills-section {
+    /* The global nav bar spans the top edge and takes pointer events: start the
+       control row just below it so FE / AI / Sound stay clickable. */
+    --skills-chrome-clear: calc(var(--header-controls-top, 20px) * 2 + 2.6rem + 0.5rem);
+    --skills-controls-h: 2.75rem;
+    --skills-controls-gap: clamp(0.75rem, 1.8vh, 1.15rem);
+    --skills-inspection-pad: 1rem;
+    /* Fixed text room — taller than the longest skill description. */
+    --skills-inspection-h: clamp(7.25rem, 13vh, 8.5rem);
+    /*
+     * Heading top → stage top. The stage slides up under the heading band;
+     * the board sits low-right in its frame, so the text occupies the stage's
+     * empty top-left corner just above / left of the near keys.
+     */
+    --skills-heading-lead: clamp(1.75rem, 4vh, 2.5rem);
+    --skills-inspection-tilt: -2.5deg;
+    --skills-head-band: calc(
+      var(--skills-controls-h) + var(--skills-controls-gap) + var(--skills-inspection-pad) +
+        var(--skills-heading-lead) + 2 * var(--skills-panel-gap)
+    );
+    padding-top: max(clamp(2.25rem, 5vh, 3.75rem), var(--skills-chrome-clear));
+  }
+
+  /* Scene still fits one viewport with the taller top clearance. */
+  .skills-section__shell {
+    min-height: clamp(
+      34rem,
+      calc(100svh - max(clamp(2.25rem, 5vh, 3.75rem), var(--skills-chrome-clear)) - clamp(2rem, 4.5vh, 3.25rem)),
+      56rem
+    );
+  }
+
+  .skills-section__board-footer {
+    order: -1;
+    min-height: var(--skills-controls-h);
+    margin: 0 0 var(--skills-controls-gap);
+  }
+
+  .skills-section__inspection-slot {
+    /* Text only — the band overlaps the canvas, never blocks orbit / keys. */
+    pointer-events: none;
+    /* Room for the tilted lines' overhang (the slot clips). */
+    padding-inline-end: 1rem;
+    margin-bottom: calc(var(--skills-heading-lead) - var(--skills-inspection-h));
+    z-index: 2;
+  }
+
+  /* Start the heading a little left of the board's near corner, rising with it. */
+  .skills-inspection {
+    width: min(27rem, 88%);
+  }
+
+  .skills-inspection__plane {
+    top: 0.35rem;
+  }
+
+  .skills-inspection__description {
+    max-width: 38ch;
+  }
+
+  /* The accent rule tilts with the heading it introduces. */
+  .skills-section__inspection-slot::before {
+    top: 0.2rem;
+    transform: rotate(var(--skills-inspection-tilt));
+    transform-origin: left center;
+  }
 }
 
 /* Stack below desktop split rather than forcing 50/50. */

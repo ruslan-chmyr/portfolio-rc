@@ -1,5 +1,8 @@
-/* Interactive only after Projects nav ownership (blue wipe settled). */
-html[data-projects-nav='owned'] .projects-section__book-slot {
+/*
+ * Interactive only while the panel is fully presented and at rest — never
+ * during the entrance / exit flights (no invisible canvas intercepting input).
+ */
+html[data-projects-settled='true'] .projects-section__book-slot {
   pointer-events: auto;
 }
 

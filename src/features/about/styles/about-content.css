@@ -27,10 +27,10 @@
 
 .about-content__profile {
   display: grid;
-  grid-template-columns: minmax(0, clamp(9.5rem, 22vw, 15.5rem)) minmax(0, 1fr);
-  gap: clamp(1.35rem, 3.2vw, 2.5rem);
+  grid-template-columns: minmax(0, clamp(10.5rem, 24.4vw, 17.25rem)) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3.2vw, 2.65rem);
   align-items: start;
-  width: min(58rem, calc(100vw - var(--about-gutter) - min(44vw, 34rem) - 1.5rem));
+  width: min(60rem, calc(100vw - var(--about-gutter) - min(44vw, 34rem) - 1.5rem));
   max-width: none;
   margin-left: clamp(0.25rem, 2vw, 1rem);
   margin-right: auto;
@@ -45,7 +45,7 @@
 .about-content__name {
   margin: 0;
   font-family: var(--about-font-sans);
-  font-size: clamp(1.85rem, 2.15vw + 1rem, 2.95rem);
+  font-size: clamp(1.74rem, 2.02vw + 0.94rem, 2.77rem);
   font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.025em;
@@ -53,7 +53,7 @@
 }
 
 .about-content__intro {
-  margin: clamp(0.65rem, 1.4vh, 1rem) 0 0;
+  margin: clamp(0.8rem, 1.7vh, 1.15rem) 0 0;
   font-size: clamp(1.05rem, 0.62vw + 0.84rem, 1.25rem);
   font-weight: 400;
   line-height: 1.58;
@@ -62,7 +62,7 @@
 }
 
 .about-content__intro--detail {
-  margin-top: clamp(0.55rem, 1.1vh, 0.85rem);
+  margin-top: clamp(0.7rem, 1.4vh, 1rem);
 }
 
 @keyframes about-content-wave {
@@ -111,24 +111,37 @@
 }
 
 .about-content__expertise--primary {
-  margin-top: clamp(1rem, 2vh, 1.35rem);
+  margin-top: clamp(1.35rem, 2.8vh, 1.85rem);
   font-size: clamp(0.88rem, 0.47vw + 0.7rem, 1.05rem);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  line-height: 1.5;
+  letter-spacing: 0.045em;
   color: var(--color-foreground);
   max-width: none;
   text-wrap: pretty;
 }
 
 .about-content__expertise--secondary {
-  margin-top: clamp(0.65rem, 1.2vh, 0.9rem);
+  margin-top: clamp(0.75rem, 1.5vh, 1.05rem);
   font-size: clamp(0.68rem, 0.28vw + 0.58rem, 0.78rem);
   font-weight: var(--type-label-weight, 600);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: color-mix(in srgb, var(--color-text-muted) 72%, var(--color-foreground));
   max-width: none;
   white-space: nowrap;
+}
+
+/* Desktop: heading cap height meets the portrait's top edge; readable measure. */
+@media (min-width: 701px) {
+  .about-content__name {
+    margin-top: -0.12em;
+  }
+
+  .about-content__intro {
+    max-width: 38em;
+    text-wrap: pretty;
+  }
 }
 
 /* —— Portrait —— */
@@ -154,13 +167,13 @@
 /* Compact content column on 13–14" laptop widths while height is still desktop-like. */
 @media (max-width: 1512px) and (min-height: 701px) {
   .about-content__profile {
-    grid-template-columns: minmax(0, clamp(8.25rem, 18vw, 12.75rem)) minmax(0, 1fr);
-    gap: clamp(1.1rem, 2.4vw, 1.85rem);
-    width: min(48rem, calc(100vw - var(--about-gutter) - min(40vw, 28rem) - 1.25rem));
+    grid-template-columns: minmax(0, clamp(9.15rem, 20vw, 14.15rem)) minmax(0, 1fr);
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+    width: min(50rem, calc(100vw - var(--about-gutter) - min(40vw, 28rem) - 1.25rem));
   }
 
   .about-content__name {
-    font-size: clamp(1.62rem, 1.7vw + 0.95rem, 2.5rem);
+    font-size: clamp(1.52rem, 1.6vw + 0.89rem, 2.35rem);
   }
 
   .about-content__intro {

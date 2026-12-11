@@ -145,6 +145,94 @@ export function projectsNavReadyProgress(
   )
 }
 
+/**
+ * Scroll-assisted completion of the entrance / exit flights (desktop scroll
+ * mode only). Past a small share of a flight in the direction of travel, the
+ * page scroll is tweened to the next resting frame.
+ */
+export const PROJECTS_ASSIST = {
+  /** Share of a flight's scroll span that counts as intentional. */
+  thresholdShare: 0.06,
+  /** Tween duration scales with distance, clamped (seconds). */
+  minDuration: 0.66,
+  maxDuration: 1.26,
+  pxPerSecond: 1240,
+  ease: 'power2.out',
+  /**
+   * Wheel events closer together than this belong to the same gesture
+   * (trackpad momentum emits every ~16 ms). A longer gap starts a new one only
+   * if the delta stops decaying — momentum always decays, and a long frame
+   * (e.g. the book mounting on landing) can stretch the gap mid-tail.
+   */
+  gestureGapMs: 180,
+  /** Hard cap on absorbing post-landing momentum (macOS tails run ~1.5 s). */
+  momentumMaxMs: 2000,
+  /** Rendered-progress tolerance for "panel at rest" (scrub settling). */
+  settledEpsilon: 0.002,
+} as const
+
+export type ProjectsAssistTarget = 'experience' | 'settled' | 'contact'
+
+export type ProjectsAssistAnchors = {
+  /** Progress where every entrance tween has finished (panel + backdrop at rest). */
+  ready: number
+  /** Progress where the exit flight begins. */
+  exitStart: number
+}
+
+export function projectsAssistAnchors(): ProjectsAssistAnchors {
+  return {
+    ready: projectsEntranceCompleteProgress(),
+    exitStart: projectsExitStartsAt() / projectsTimelineDuration(),
+  }
+}
+
+/**
+ * Which resting frame an intentional scroll into a flight should complete to.
+ * `direction` is the sign of the user's last scroll movement. Inside the
+ * settled window (or outside the pin) nothing is assisted.
+ */
+export function resolveProjectsAssistTarget(input: {
+  progress: number
+  direction: number
+  anchors?: ProjectsAssistAnchors
+  thresholdShare?: number
+}): ProjectsAssistTarget | null {
+  const { progress, direction } = input
+  const { ready, exitStart } = input.anchors ?? projectsAssistAnchors()
+  const share = input.thresholdShare ?? PROJECTS_ASSIST.thresholdShare
+  if (!(progress > 0 && progress < 1) || direction === 0) return null
+
+  if (progress < ready) {
+    const threshold = ready * share
+    if (direction > 0 && progress >= threshold) return 'settled'
+    if (direction < 0 && progress <= ready - threshold) return 'experience'
+    return null
+  }
+  if (progress > exitStart) {
+    const threshold = (1 - exitStart) * share
+    if (direction > 0 && progress >= exitStart + threshold) return 'contact'
+    if (direction < 0 && progress <= 1 - threshold) return 'settled'
+  }
+  return null
+}
+
+/** Settled = scroll inside the rest window and the scrubbed panel at rest. */
+export function isProjectsSceneSettled(input: {
+  progress: number
+  rendered: number
+  anchors?: ProjectsAssistAnchors
+}): boolean {
+  const { ready, exitStart } = input.anchors ?? projectsAssistAnchors()
+  const eps = PROJECTS_ASSIST.settledEpsilon
+  return (
+    input.progress >= ready &&
+    input.progress <= exitStart &&
+    input.rendered >= ready - eps &&
+    input.rendered <= exitStart + eps
+  )
+}
+
 /** ScrollTrigger progress (0–1) where the book mounts during the entrance flight. */
 export function projectsBookStageProgress(): number {
   return projectsNavReadyProgress(PROJECTS_SCROLL.bookStageRatio)
@@ -156,9 +244,23 @@ export function projectsBookStageProgress(): number {
  * when rounding lands exactly on the ownership boundary.
  */
 export function projectsNavLandingProgress(): number {
-  const ready = projectsNavReadyProgress()
+  const complete = projectsEntranceCompleteProgress()
   const exitStart = projectsExitStartsAt() / projectsTimelineDuration()
-  if (!(exitStart > ready)) return Math.min(0.99, ready + 0.02)
-  const landing = ready + (exitStart - ready) * 0.2
+  if (!(exitStart > complete)) return Math.min(0.99, complete + 0.02)
+  // A little into the settle hold: every entrance tween (panel, backdrop,
+  // Experience fade) has finished, even with scrub lag.
+  const landing = complete + (exitStart - complete) * 0.3
   return Math.min(landing, exitStart - 0.01)
+}
+
+/**
+ * ScrollTrigger progress where every entrance tween has finished — panel
+ * landed, scene backdrop fully painted, Experience faded. The settled frame
+ * (hint, book wheel) and the entrance assist both start here.
+ */
+export function projectsEntranceCompleteProgress(): number {
+  return (
+    (projectsExitStartsAt() - PROJECTS_SCROLL.settleHoldDuration) /
+    projectsTimelineDuration()
+  )
 }

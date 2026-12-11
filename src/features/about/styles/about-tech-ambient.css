@@ -20,29 +20,32 @@
   transform: translate(-50%, -50%);
 }
 
-/* Loose composition inside the right-hand content band (below index, above ENGINEER). */
+/*
+ * Compact offset cluster in the middle of the right-hand band (below index,
+ * above ENGINEER): two staggered pairs, generous space around the group.
+ */
 .about-tech-ambient__item--react {
-  top: 16%;
-  left: 24%;
-  --glyph-size: clamp(58px, 5vw, 72px);
-}
-
-.about-tech-ambient__item--nextjs {
-  top: 52%;
-  left: 30%;
-  --glyph-size: clamp(50px, 4.2vw, 62px);
+  top: 26%;
+  left: 34%;
+  --glyph-size: clamp(65px, 5.6vw, 81px);
 }
 
 .about-tech-ambient__item--typescript {
-  top: 22%;
-  left: 82%;
-  --glyph-size: clamp(46px, 3.8vw, 56px);
+  top: 32%;
+  left: 68%;
+  --glyph-size: clamp(52px, 4.25vw, 63px);
+}
+
+.about-tech-ambient__item--nextjs {
+  top: 62%;
+  left: 42%;
+  --glyph-size: clamp(56px, 4.7vw, 69px);
 }
 
 .about-tech-ambient__item--architecture {
-  top: 74%;
-  left: 62%;
-  --glyph-size: clamp(48px, 4vw, 60px);
+  top: 68%;
+  left: 74%;
+  --glyph-size: clamp(54px, 4.5vw, 67px);
 }
 
 .about-tech-ambient__motion {
@@ -54,13 +57,13 @@
   width: var(--glyph-size);
   height: var(--glyph-size);
   object-fit: contain;
-  opacity: 0.36;
+  opacity: 0.44;
   filter: brightness(0) invert(1);
 }
 
 [data-theme='dark'] .about-tech-ambient__glyph {
   filter: brightness(0);
-  opacity: 0.4;
+  opacity: 0.48;
 }
 
 @keyframes about-tech-rotate {
@@ -137,7 +140,7 @@
   }
 
   .about-tech-ambient__item--typescript {
-    left: 76%;
+    left: 66%;
   }
 }
 
