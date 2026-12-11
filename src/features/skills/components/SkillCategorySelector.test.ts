@@ -2,6 +2,7 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SKILL_BOARD_CATEGORIES, type SkillBoardCategory } from '../model/skillsConfig'
 import { SkillCategorySelector } from './SkillCategorySelector'
 
 function fireGroupKey(group: Element, key: string) {
@@ -30,20 +31,21 @@ describe('SkillCategorySelector', () => {
   })
 
   it('moves DOM focus with arrows / Home / End and updates aria-pressed on rerender', () => {
+    const boards = SKILL_BOARD_CATEGORIES
+    const last = boards.length - 1
     const onSelect = vi.fn()
-    act(() => {
-      root.render(
-        createElement(SkillCategorySelector, {
-          activeCategory: 'fe',
-          onSelect,
-        }),
-      )
-    })
+    const render = (activeCategory: SkillBoardCategory) =>
+      act(() => {
+        root.render(createElement(SkillCategorySelector, { activeCategory, onSelect }))
+      })
+    render(boards[0]!)
 
     const group = container.querySelector('[role="group"]')!
     const buttons = () => container.querySelectorAll<HTMLButtonElement>('button')
-    expect(buttons()[0]?.getAttribute('aria-pressed')).toBe('true')
-    expect(buttons()[1]?.getAttribute('aria-pressed')).toBe('false')
+    expect(buttons()).toHaveLength(boards.length)
+    expect([...buttons()].map((b) => b.getAttribute('aria-pressed'))).toEqual(
+      boards.map((_, i) => String(i === 0)),
+    )
 
     act(() => {
       buttons()[0]?.focus()
@@ -51,29 +53,23 @@ describe('SkillCategorySelector', () => {
     expect(document.activeElement).toBe(buttons()[0])
 
     fireGroupKey(group, 'ArrowRight')
-    expect(onSelect).toHaveBeenCalledWith('ai')
+    expect(onSelect).toHaveBeenLastCalledWith(boards[1])
     expect(document.activeElement).toBe(buttons()[1])
     expect(document.activeElement).not.toBe(document.body)
 
-    act(() => {
-      root.render(
-        createElement(SkillCategorySelector, {
-          activeCategory: 'ai',
-          onSelect,
-        }),
-      )
-    })
+    render(boards[1]!)
     expect(buttons()[0]?.getAttribute('aria-pressed')).toBe('false')
     expect(buttons()[1]?.getAttribute('aria-pressed')).toBe('true')
 
     fireGroupKey(group, 'ArrowLeft')
-    expect(onSelect).toHaveBeenCalledWith('fe')
+    expect(onSelect).toHaveBeenLastCalledWith(boards[0])
     expect(document.activeElement).toBe(buttons()[0])
 
     fireGroupKey(group, 'End')
-    expect(document.activeElement).toBe(buttons()[1])
+    expect(document.activeElement).toBe(buttons()[last])
 
     fireGroupKey(group, 'Home')
+    expect(onSelect).toHaveBeenLastCalledWith(boards[0])
     expect(document.activeElement).toBe(buttons()[0])
   })
 
@@ -99,7 +95,7 @@ describe('SkillCategorySelector', () => {
     })
     fireGroupKey(group, 'ArrowRight')
     expect(onSelect).not.toHaveBeenCalled()
-    // Disabled AI is skipped; focus stays on the active FE control (not <body>).
+    // Disabled neighbours are skipped; focus stays on the active FE control (not <body>).
     expect(document.activeElement).toBe(buttons[0])
     expect(document.activeElement).not.toBe(document.body)
   })

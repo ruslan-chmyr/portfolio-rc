@@ -11,14 +11,13 @@ import {
   shouldPlayEngageSound,
   type SkillEngageOptions,
 } from '../lib/skillEngagement'
-import { resolveSkillInspection } from '../lib/skillSelection'
+import { resolveInspectedSkill, resolveSkillInspection } from '../lib/skillSelection'
 import { SKILLS_KEYBOARD_LOAD } from '../lib/skillsKeyboardLoadConfig'
 import { toRelatedSkillSet } from '../lib/storyHighlight'
 import type { StoryFocusPhase } from '../lib/storyFocusTransition'
 import { isStoryFocusActive } from '../lib/storyFocusTransition'
 import { canUseWebGL, prefersReducedMotion } from '../lib/webglSupport'
 import {
-  getSkill,
   type SkillBoardCategory,
   type SkillId,
 } from '../model/skillsConfig'
@@ -157,11 +156,7 @@ export function SkillsSection() {
   }, [])
 
   // Story Focus hides inspection for keys that are no longer interactive.
-  const inspectedSkillId =
-    selectedSkillId && relatedSkillIds && !relatedSkillIds.has(selectedSkillId)
-      ? null
-      : selectedSkillId
-  const selectedSkill = inspectedSkillId ? getSkill(inspectedSkillId) : null
+  const selectedSkill = resolveInspectedSkill(selectedSkillId, activeCategory, relatedSkillIds)
   // Mode attribute is also driven by GSAP during transitions; keep a coherent fallback.
   const mode = storyFocusActive ? 'story-focus' : 'explore'
 
@@ -228,7 +223,7 @@ export function SkillsSection() {
                   <SkillsKeyboardCanvas
                     enabled
                     displayCategory={displayCategory}
-                    selectedSkillId={inspectedSkillId}
+                    selectedSkillId={selectedSkill?.id ?? null}
                     relatedSkillIds={relatedSkillIds}
                     isFlipping={isFlipping}
                     flipNonce={flipNonce}
@@ -241,7 +236,7 @@ export function SkillsSection() {
                 ) : (
                   <SkillsKeyboardFallback
                     activeCategory={displayCategory}
-                    selectedSkillId={inspectedSkillId}
+                    selectedSkillId={selectedSkill?.id ?? null}
                     onEngageSkill={isFlipping ? undefined : handleEngageSkill}
                     onClearInspection={isFlipping ? undefined : handleClearInspection}
                   />

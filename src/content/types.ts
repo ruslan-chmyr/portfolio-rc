@@ -18,11 +18,11 @@ import type {
   SkillBoardCategory,
   SkillGroup,
   SkillId,
-} from '../features/skills/model/skillsConfig'
+} from '../features/skills/model/skillCatalog'
 import type {
   EngineeringStory,
   EngineeringStoryId,
-} from '../features/skills/model/storiesConfig'
+} from '../features/skills/model/storyCatalog'
 
 export type CommonContent = {
   brand: { monogram: string }
@@ -80,6 +80,11 @@ export type SkillCopy = {
   description: string
 }
 
+/** Skill copy in `skills.json`, optionally refined per board (one id, several boards). */
+export type SkillContentItem = SkillCopy & {
+  boards?: Partial<Record<SkillBoardCategory, Partial<SkillCopy>>>
+}
+
 export type SkillsContent = {
   inspection: { idleTitle: string; idleLede: string }
   board: {
@@ -90,11 +95,17 @@ export type SkillsContent = {
   }
   categories: {
     groupLabel: string
-    boards: Record<SkillBoardCategory, { label: string; ariaLabel: string }>
+    /**
+     * The profile's boards; key order is the segmented-control order
+     * (e.g. FE / AI, or FE / BE / AI).
+     */
+    boards: Partial<Record<SkillBoardCategory, { label: string; ariaLabel: string }>>
   }
   sound: { mute: string; enable: string }
-  groups: Record<SkillGroup, string>
-  items: Record<SkillId, SkillCopy>
+  /** Labels for the groups used by the profile's boards. */
+  groups: Partial<Record<SkillGroup, string>>
+  /** Copy for every skill on the profile's boards (checked by activeProfile.test.ts). */
+  items: Partial<Record<SkillId, SkillContentItem>>
 }
 
 export type StoryCopy = Pick<
@@ -116,8 +127,10 @@ export type StoriesContent = {
     sections: { challenge: string; approach: string; outcome: string }
     relatedSkills: string
   }
-  categoryLabels: Record<EngineeringStory['category'], string>
-  items: Record<EngineeringStoryId, StoryCopy>
+  /** Labels for the categories of the profile's stories. */
+  categoryLabels: Partial<Record<EngineeringStory['category'], string>>
+  /** The profile's stories; shown in catalog order (`storiesConfig.ts`). */
+  items: Partial<Record<EngineeringStoryId, StoryCopy>>
 }
 
 export type ProjectsContent = {

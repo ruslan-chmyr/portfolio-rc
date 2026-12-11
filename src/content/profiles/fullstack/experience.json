@@ -1,0 +1,46 @@
+{
+  "entries": {
+    "senior-fe-current": {
+      "summary": "Designed and implemented a shared, framework-independent JavaScript core powering 10+ interactive widgets across web and mobile applications. Owned architectural decisions, reusable state models, and cross-platform integration strategies. Developed complex, API-driven Back Office interfaces and contributed to automated testing, Nx monorepo infrastructure, and CI/CD workflows.",
+      "tags": [
+        "React",
+        "JavaScript",
+        "TypeScript",
+        "System Design",
+        "Nx",
+        "CI/CD"
+      ]
+    },
+    "mindtech-studio": {
+      "summary": "Owned product development from frontend architecture to delivery across multiple commercial products. Built configurable multi-tenant applications, complex administrative interfaces, and data-intensive platforms. Improved rendering performance through virtualization and optimized component architecture. Developed AI-powered automation workflows integrating LLMs, GitHub, Jira, and external services through their APIs.",
+      "tags": [
+        "React",
+        "Next.js",
+        "TypeScript",
+        "System Architecture",
+        "Performance",
+        "API Integration",
+        "AI Automation"
+      ]
+    },
+    "titanium-technologies": {
+      "summary": "Developed Web3 applications, chatbot management platforms, cryptocurrency interfaces, and administrative systems. Designed and implemented a Micro Frontend architecture using Webpack Module Federation, introducing reusable frontend packages and modular application boundaries. Built cross-platform interfaces with React and React Native.",
+      "tags": [
+        "React",
+        "TypeScript",
+        "Micro Frontends",
+        "Module Federation",
+        "React Native"
+      ]
+    },
+    "axels": {
+      "summary": "Developed and maintained React applications, leading the migration of a legacy JavaScript application to React. Built an internal project management platform and reusable statistical widgets integrated into an existing Angular application, contributing to frontend modernization and maintainable component architecture.",
+      "tags": [
+        "React",
+        "JavaScript",
+        "Legacy Modernization",
+        "Component Architecture"
+      ]
+    }
+  }
+}

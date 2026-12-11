@@ -19,9 +19,9 @@ export function getSkillVisual(skill: SkillDefinition): SkillVisual
 export function getSkillVisual(skillOrId: SkillId | SkillDefinition): SkillVisual {
   const skill = typeof skillOrId === 'string' ? getSkill(skillOrId) : skillOrId
   return {
-    accent: skill.color ?? DEFAULT_ACCENT,
-    legend: skill.legend ?? DEFAULT_LEGEND,
-    iconUrl: skill.icon,
+    accent: skill?.color ?? DEFAULT_ACCENT,
+    legend: skill?.legend ?? DEFAULT_LEGEND,
+    iconUrl: skill?.icon,
   }
 }
 

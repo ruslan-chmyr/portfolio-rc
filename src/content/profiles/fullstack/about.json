@@ -1,0 +1,24 @@
+{
+  "heroWords": {
+    "seniority": "Senior",
+    "discipline": "Full Stack",
+    "role": "Engineer"
+  },
+  "greeting": {
+    "text": "Hi, I'm Ruslan",
+    "emoji": "👋"
+  },
+  "intro": {
+    "lead": "I'm a software engineer with 7+ years of commercial frontend experience, combining frontend architecture with an expanding focus on backend systems and full-stack application development.",
+    "detail": "My background spans scalable frontend architecture, performance engineering, complex product interfaces, and AI-powered automation. I'm extending this expertise into backend development, API design, databases, and end-to-end application architecture."
+  },
+  "expertise": {
+    "primary": "Full Stack Architecture · Product Engineering · AI Automation",
+    "secondary": "Frontend Systems / Backend Development / Technical Ownership"
+  },
+  "portrait": {
+    "alt": "Ruslan Chmyr",
+    "caption": "Portrait of Ruslan Chmyr"
+  },
+  "scrollLabel": "Scroll"
+}
