@@ -7,8 +7,9 @@ preview (noindex) and is rejected for production until `profile.json`
 
 Draft content that needs confirmation before publishing:
 
-- `about.json` / `profile.json`: intro, expertise and SEO copy are temporary
-  positioning drafts.
+- `about.json` / `profile.json`: the title "Full Stack Engineer" (no
+  seniority level), intro, expertise and SEO copy are future positioning
+  drafts.
 - `skills.json`: the BE board (Node.js, NestJS, PostgreSQL, …) lists learning
   and development topics, not verified commercial expertise.
 - `stories.json`: "API & Application Architecture" and "Data Modeling &

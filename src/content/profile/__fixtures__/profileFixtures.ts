@@ -2,6 +2,7 @@
  * TEST FIXTURES ONLY — fictional content for profile resolution tests.
  * Never imported by application code, so it is never bundled or published.
  */
+import { SKILL_CATALOG } from '../../../features/skills/model/skillCatalog'
 import type { PortfolioProfileId, PortfolioProfileStatus, ProfileContentSource } from '../profileConfig'
 
 /** Appears only in the alternate (fullstack) fixture profile's copy and assets. */
@@ -90,7 +91,7 @@ export function fixtureProfile(
       structuredData: { knowsAbout: [`${label} Fixtures`] },
     },
     [`${dir}/about.json`]: {
-      heroWords: { seniority: 'Senior', discipline: label, role: 'Engineer' },
+      heroLines: { lineOne: 'Senior', lineTwo: label, lineThree: 'Engineer' },
       greeting: { text: 'Hi, fixture', emoji: '👋' },
       intro: { lead: `${label} fixture lead.`, detail: `${label} fixture detail.` },
       expertise: { primary: `${label} primary expertise`, secondary: `${label} secondary expertise` },
@@ -100,8 +101,20 @@ export function fixtureProfile(
     [`${dir}/intro.json`]: { caption: { separator: '·', segments: ['Fixture', label] }, scrollHint: { words: ['Scroll'] } },
     [`${dir}/skills.json`]: {
       groups: { core: 'Core' },
-      categories: { groupLabel: 'Boards', boards: { fe: { label: 'FE', ariaLabel: 'FE board' } } },
-      items: { 'fixture-skill': { name: `${label} Skill`, shortLabel: 'FS', description: `${label} skill description.` } },
+      categories: {
+        groupLabel: 'Boards',
+        boards: { fe: { label: 'FE', ariaLabel: 'FE board', title: `${label} Board` } },
+      },
+      items: {
+        'fixture-skill': { name: `${label} Skill`, shortLabel: 'FS', description: `${label} skill description.` },
+        // Copy for every key on the FE board, as a real profile has.
+        ...Object.fromEntries(
+          SKILL_CATALOG.fe.map((key) => [
+            key.id,
+            { name: `${label} ${key.id}`, shortLabel: key.id.slice(0, 4), description: `${label} ${key.id} description.` },
+          ]),
+        ),
+      },
     },
     [`${dir}/stories.json`]: {
       panel: { ariaLabel: 'Engineering stories' },

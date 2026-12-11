@@ -133,14 +133,26 @@ describe('fullstack draft profile', () => {
     expect(() => resolve(env, 'production')).toThrow(/draft/)
   })
 
-  it('uses its own metadata with the shared canonical identity and resume variable', () => {
-    expect(profile.manifest.jobTitle).toBe('Senior Full Stack Engineer')
-    expect(profile.manifest.seo.title).toBe('Ruslan Chmyr — Full Stack Engineer')
+  it('uses one level-neutral title everywhere: hero, jobTitle, HTML and OG titles, JSON-LD', () => {
+    const title = 'Full Stack Engineer'
+    const about = read<{ heroLines: Record<string, string> }>('fullstack', 'about.json')
+    expect(Object.values(about.heroLines)).toEqual(['Full', 'Stack', 'Engineer'])
+    expect(profile.manifest.jobTitle).toBe(title)
+    expect(profile.manifest.seo.title).toBe(`Ruslan Chmyr — ${title}`)
+    expect(profile.manifest.seo.openGraph.title).toBe(`Ruslan Chmyr — ${title}`)
     const head = renderHeadTags({ profile, sameAs: [] })
-    expect(head).toContain('Full Stack Engineer')
-    expect(head).toContain('"jobTitle":"Senior Full Stack Engineer"')
-    expect(head).not.toContain('Senior Frontend Engineer')
+    expect(renderTitle({ profile })).toContain(`Ruslan Chmyr — ${title}`)
+    expect(head).toContain(`"jobTitle":"${title}"`)
     expect(head).toContain('noindex')
+    // No seniority level in the Full Stack positioning.
+    for (const file of ['profile.json', 'about.json', 'intro.json']) {
+      expect(JSON.stringify(read('fullstack', file)), file).not.toMatch(/\b(senior|middle|junior)\b/i)
+    }
+    // Years refer to frontend experience only.
+    expect(JSON.stringify(read('fullstack', 'about.json'))).toContain('7+ years of commercial frontend experience')
+  })
+
+  it('shares the canonical identity and uses its own resume variable', () => {
     expect(profile.site).toEqual(frontend.site)
     expect(profile.resumeUrl).toBe('')
     expect(resolve({ ...env, VITE_FULLSTACK_RESUME_URL: 'https://example.com/fs' }).resumeUrl).toBe(
@@ -150,17 +162,35 @@ describe('fullstack draft profile', () => {
     expect(resolve({ ...env, VITE_FRONTEND_RESUME_URL: 'https://example.com/fe' }).resumeUrl).toBe('')
   })
 
-  it('renders its own semantic fallback', () => {
+  it('renders its own semantic fallback, skills grouped by its boards with board-specific copy', () => {
     const html = renderSemanticFallback(readFallbackContent(profile, source))
-    expect(html).toContain('Senior Full Stack Engineer')
+    expect(html).toContain('<h1>Ruslan Chmyr — Full Stack Engineer</h1>')
     expect(html).toContain('API &amp; Application Architecture')
     expect(html).toContain('Data Modeling &amp; Persistence')
+    const boardHeadings = [...html.matchAll(/<h3>(Frontend Engineering|Backend Engineering|AI &amp; Automation)<\/h3>/g)]
+    expect(boardHeadings.map((m) => m[1])).toEqual(['Frontend Engineering', 'Backend Engineering', 'AI &amp; Automation'])
+    const skills = read<SkillsContent>('fullstack', 'skills.json')
+    const typescript = skills.items.typescript!
+    const backend = html.slice(html.indexOf('<h3>Backend Engineering</h3>'), html.indexOf('<h3>AI &amp; Automation</h3>'))
+    expect(backend).toContain(typescript.boards!.be!.description!)
+    expect(backend).toContain('<dt>PostgreSQL</dt>')
+    expect(html.slice(0, html.indexOf('<h3>Backend Engineering</h3>'))).toContain(typescript.description)
     // Historical titles stay ("Senior Frontend Engineer" is a real role); the positioning changes.
     const frontendLead = read<{ intro: { lead: string } }>('frontend', 'about.json').intro.lead
     expect(html).not.toContain(frontendLead.slice(0, 40))
-    const frontendHtml = renderSemanticFallback(readFallbackContent(frontend, source))
-    expect(frontendHtml).not.toContain('API &amp; Application Architecture')
-    expect(frontendHtml).not.toMatch(BACKEND_TERMS)
+  })
+
+  it('keeps the Frontend fallback free of backend draft content', () => {
+    const html = renderSemanticFallback(readFallbackContent(frontend, source))
+    expect(html).toContain('<h1>Ruslan Chmyr — Senior Frontend Engineer</h1>')
+    expect([...html.matchAll(/<h3>(Frontend Engineering|Backend Engineering|AI &amp; Automation)<\/h3>/g)].map((m) => m[1])).toEqual([
+      'Frontend Engineering',
+      'AI &amp; Automation',
+    ])
+    expect(html).not.toContain('Backend Engineering')
+    expect(html).not.toContain('API &amp; Application Architecture')
+    expect(html).not.toContain(read<SkillsContent>('fullstack', 'skills.json').items.typescript!.boards!.be!.description!)
+    expect(html).not.toMatch(BACKEND_TERMS)
   })
 
   it('keeps the four commercial stories verbatim and adds the two backend drafts before AI', () => {

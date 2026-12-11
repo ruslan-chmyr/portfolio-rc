@@ -76,7 +76,9 @@ the same composition functions (`composeContent.ts`) as the app:
 
 - the name and job title (`<h1>`), and the resume link if configured;
 - About and expertise;
-- Skills;
+- Skills, grouped by the profile's keyboard boards (Frontend Engineering,
+  Backend Engineering when the profile has it, AI & Automation), with the
+  same per-board copy as the keyboard (`composeSkillCopy`);
 - Engineering Stories;
 - Experience, with `<time>` periods;
 - the selected project case studies in book order;

@@ -14,11 +14,13 @@
     "boards": {
       "fe": {
         "label": "FE",
-        "ariaLabel": "Frontend skills board"
+        "ariaLabel": "Frontend skills board",
+        "title": "Frontend Engineering"
       },
       "ai": {
         "label": "AI",
-        "ariaLabel": "AI skills board"
+        "ariaLabel": "AI skills board",
+        "title": "AI & Automation"
       }
     }
   },

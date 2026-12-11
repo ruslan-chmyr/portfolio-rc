@@ -25,7 +25,7 @@ function StorySection({ title, body }: { title: string; body?: string }) {
 export function StoryDetail({ story, onClose }: StoryDetailProps) {
   const categoryLabel = storyCategoryLabel(story.category)
   const related = story.relatedSkillIds
-    .map((id) => getSkill(id))
+    .map((id) => getSkill(id, story.category))
     .filter((skill): skill is NonNullable<typeof skill> => Boolean(skill))
 
   return (

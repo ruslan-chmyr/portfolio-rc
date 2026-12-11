@@ -5,8 +5,12 @@ import { loadEnv, type Plugin } from 'vite'
 import {
   composeCaseStudy,
   composeExperienceEntries,
+  composeSkillCopy,
   selectProjects,
+  selectSkillBoards,
+  type SkillCopyItem,
 } from '../src/content/profile/composeContent.ts'
+import { KNOWN_SKILL_BOARD_CATEGORIES, SKILL_CATALOG } from '../src/features/skills/model/skillCatalog.ts'
 import {
   profileDir,
   resolvePortfolioProfile,
@@ -46,6 +50,10 @@ type SharedExperience = {
   entries: Omit<FallbackContent['experience']['entries'][number], 'summary' | 'tags'>[]
 }
 type ExperienceOverrides = { entries: Record<string, { summary: string; tags: string[] }> }
+type SkillsJson = {
+  categories: { boards: Record<string, { title: string }> }
+  items: Record<string, SkillCopyItem | undefined>
+}
 type ContactJson = Omit<FallbackContent['contact'], 'externalLabel'> & { links: { externalLabel: string } }
 
 /**
@@ -65,6 +73,7 @@ export function readFallbackContent(
   )
   const sharedExperience = read<SharedExperience>('en/experience.json')
   const contact = read<ContactJson>('en/contact.json')
+  const skills = read<SkillsJson>(`${dir}/skills.json`)
   return {
     name: profile.site.name,
     jobTitle: profile.manifest.jobTitle,
@@ -78,7 +87,14 @@ export function readFallbackContent(
         read<ExperienceOverrides>(`${dir}/experience.json`).entries,
       ),
     },
-    skills: read(`${dir}/skills.json`),
+    // Same boards, keys and copy rules as the keyboard (`skillsConfig.ts`).
+    skills: {
+      boards: selectSkillBoards(skills.categories.boards, KNOWN_SKILL_BOARD_CATEGORIES).map((board) => ({
+        id: board,
+        title: skills.categories.boards[board]!.title,
+        skills: SKILL_CATALOG[board].map((key) => composeSkillCopy(key.id, board, skills.items)),
+      })),
+    },
     stories: read(`${dir}/stories.json`),
     projects: {
       fields: read<{ fields: FallbackContent['projects']['fields'] }>('en/projects/index.json').fields,

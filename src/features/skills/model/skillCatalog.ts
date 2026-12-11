@@ -1,7 +1,8 @@
-import reactUrl from '../../about/assets/react.svg'
-import nextjsUrl from '../../about/assets/nextjs.svg'
-import typescriptUrl from '../../about/assets/typescript.svg'
-import type { KeySpan } from './keyboardLayout'
+/*
+ * Self-contained data (no imports): the build-time semantic fallback
+ * (`config/portfolioProfilePlugin.ts`, node tsconfig) reads the same boards as
+ * the keyboard. Icons are referenced by key and resolved in `skillsConfig.ts`.
+ */
 
 /**
  * Every skill board the keyboard knows, in canonical order. Which boards a
@@ -29,15 +30,18 @@ export type SkillGroup =
   | 'ai-dev'
   | 'integrations'
 
+/** Brand marks available as keycap icons (resolved to asset URLs in `skillsConfig.ts`). */
+export type SkillIconId = 'typescript' | 'react' | 'nextjs'
+
 /** Non-text key definition: visuals, width and grouping. Copy comes from content by id. */
 export type SkillCatalogEntry = {
   id: string
   /**
-   * Optional local SVG (or other image) URL for keycap + inspection.
-   * When set, keycaps render the icon instead of `shortLabel`.
-   * Omit for abstract skills — do not invent unofficial marks.
+   * Optional brand mark for keycap + inspection. When set, keycaps render
+   * the icon instead of `shortLabel`. Omit for abstract skills — do not
+   * invent unofficial marks.
    */
-  icon?: string
+  icon?: SkillIconId
   /** Keycap face accent. */
   color?: string
   /** Legend / icon tint. Defaults to white when omitted. */
@@ -46,7 +50,7 @@ export type SkillCatalogEntry = {
    * Physical width in grid cells. Defaults to 1.
    * Span 2 occupies two adjacent columns in the same row.
    */
-  keySpan?: KeySpan
+  keySpan?: 1 | 2
   group: SkillGroup
 }
 
@@ -62,7 +66,7 @@ export const SKILL_CATALOG = {
   fe: [
     {
       id: 'typescript',
-      icon: typescriptUrl,
+      icon: 'typescript',
       color: '#3178C6',
       legend: '#FFFFFF',
       group: 'core',
@@ -75,14 +79,14 @@ export const SKILL_CATALOG = {
     },
     {
       id: 'react',
-      icon: reactUrl,
+      icon: 'react',
       color: '#20232A',
       legend: '#61DAFB',
       group: 'core',
     },
     {
       id: 'nextjs',
-      icon: nextjsUrl,
+      icon: 'nextjs',
       color: '#111111',
       legend: '#FFFFFF',
       group: 'core',
@@ -203,7 +207,7 @@ export const SKILL_CATALOG = {
     },
     {
       id: 'typescript',
-      icon: typescriptUrl,
+      icon: 'typescript',
       color: '#3178C6',
       legend: '#FFFFFF',
       group: 'runtime',

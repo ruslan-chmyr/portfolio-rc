@@ -59,11 +59,11 @@ export type IntroContent = {
 
 export type AboutContent = {
   /**
-   * The three animated hero words, read together as the job title
-   * (validated against `profile.json` `jobTitle`). Profile-neutral keys:
-   * e.g. Senior / Frontend / Engineer or Senior / Full Stack / Engineer.
+   * The three animated hero lines, read together as the job title
+   * (validated against `profile.json` `jobTitle`). Neutral line keys:
+   * e.g. Senior / Frontend / Engineer or Full / Stack / Engineer.
    */
-  heroWords: { seniority: string; discipline: string; role: string }
+  heroLines: { lineOne: string; lineTwo: string; lineThree: string }
   greeting: { text: string; emoji: string }
   intro: { lead: string; detail: string }
   expertise: { primary: string; secondary: string }
@@ -99,7 +99,17 @@ export type SkillsContent = {
      * The profile's boards; key order is the segmented-control order
      * (e.g. FE / AI, or FE / BE / AI).
      */
-    boards: Partial<Record<SkillBoardCategory, { label: string; ariaLabel: string }>>
+    boards: Partial<
+      Record<
+        SkillBoardCategory,
+        {
+          label: string
+          ariaLabel: string
+          /** Board heading in the semantic HTML fallback, e.g. Frontend Engineering. */
+          title: string
+        }
+      >
+    >
   }
   sound: { mute: string; enable: string }
   /** Labels for the groups used by the profile's boards. */

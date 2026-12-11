@@ -1,4 +1,8 @@
+import reactUrl from '../../about/assets/react.svg'
+import nextjsUrl from '../../about/assets/nextjs.svg'
+import typescriptUrl from '../../about/assets/typescript.svg'
 import { skillsContent, type SkillCopy } from '../../../content'
+import { composeSkillCopy, selectSkillBoards } from '../../../content/profile/composeContent'
 import {
   MACROPAD_CELLS,
   countOccupiedCells,
@@ -10,6 +14,7 @@ import {
   type SkillBoardCategory,
   type SkillCatalogEntry,
   type SkillGroup,
+  type SkillIconId,
   type SkillId,
 } from './skillCatalog'
 
@@ -25,7 +30,18 @@ export {
  * Single source of truth for a skill on a board. Array order within a board
  * drives row-aware macropad placement (respecting `keySpan`).
  */
-export type SkillDefinition = SkillCopy & SkillCatalogEntry & { id: SkillId }
+export type SkillDefinition = SkillCopy &
+  Omit<SkillCatalogEntry, 'icon'> & {
+    id: SkillId
+    /** Local SVG URL for keycap + inspection (brand marks only). */
+    icon?: string
+  }
+
+const SKILL_ICON_URLS: Record<SkillIconId, string> = {
+  typescript: typescriptUrl,
+  react: reactUrl,
+  nextjs: nextjsUrl,
+}
 
 export type SkillBoardCategoryConfig = {
   id: SkillBoardCategory
@@ -34,26 +50,11 @@ export type SkillBoardCategoryConfig = {
   soonLabel?: string
 }
 
-const isKnownBoard = (value: string): value is SkillBoardCategory =>
-  (KNOWN_SKILL_BOARD_CATEGORIES as readonly string[]).includes(value)
-
-/**
- * The active profile's boards, in display order: the keys of `skills.json`
- * `categories.boards` (e.g. FE / AI, or FE / BE / AI).
- */
-function resolveActiveBoards(): readonly SkillBoardCategory[] {
-  const keys = Object.keys(skillsContent.categories.boards)
-  const unknown = keys.filter((key) => !isKnownBoard(key))
-  if (unknown.length > 0 || keys.length === 0) {
-    throw new Error(
-      `skills.json categories.boards must list known boards (${KNOWN_SKILL_BOARD_CATEGORIES.join(', ')}); got: ${keys.join(', ') || 'none'}.`,
-    )
-  }
-  return keys as SkillBoardCategory[]
-}
-
 /** Boards shown by this build, in segmented-control order. */
-export const SKILL_BOARD_CATEGORIES: readonly SkillBoardCategory[] = resolveActiveBoards()
+export const SKILL_BOARD_CATEGORIES: readonly SkillBoardCategory[] = selectSkillBoards(
+  skillsContent.categories.boards,
+  KNOWN_SKILL_BOARD_CATEGORIES,
+)
 
 /** Selector metadata for the active skill boards, in display order. */
 export const SKILL_BOARD_CATEGORY_CONFIG: Partial<
@@ -67,15 +68,18 @@ export const SKILL_BOARD_CATEGORY_CONFIG: Partial<
 
 export const DEFAULT_SKILL_BOARD_CATEGORY: SkillBoardCategory = SKILL_BOARD_CATEGORIES[0]!
 
-/** Catalog entry + profile copy, with the board's own copy overrides applied. */
+/**
+ * Catalog entry + the board's copy. The copy rules live in `composeSkillCopy`,
+ * shared with the build-time semantic fallback.
+ */
 function withSkillCopy(board: SkillBoardCategory, entry: SkillCatalogEntry): SkillDefinition {
-  const id = entry.id as SkillId
-  const copy = skillsContent.items[id]
-  if (!copy) {
-    throw new Error(`skills.json has no copy for skill "${id}" on board "${board}".`)
+  const { icon, ...visual } = entry
+  return {
+    ...visual,
+    id: entry.id as SkillId,
+    ...(icon ? { icon: SKILL_ICON_URLS[icon] } : {}),
+    ...composeSkillCopy(entry.id, board, skillsContent.items),
   }
-  const { boards: boardCopy, ...base } = copy
-  return { ...entry, id, ...base, ...boardCopy?.[board] }
 }
 
 /** Skill definitions per active board. Inactive boards are not built. */
@@ -88,26 +92,26 @@ export const skills: Partial<Record<SkillBoardCategory, readonly SkillDefinition
   )
 
 /**
- * Flat lookup of the active boards, derived from the catalog. A skill shown on
- * several boards resolves to its first board's definition (shared copy);
- * pass a board to `getSkill` for board-specific copy.
+ * Flat lookup of the active boards, derived from the catalog, in board then
+ * key order. A skill shown on several boards keeps its first board's
+ * definition; pass a board to `getSkill` for that board's own definition.
  */
-export const SKILLS: Partial<Record<SkillId, SkillDefinition>> = Object.fromEntries(
-  SKILL_BOARD_CATEGORIES.flatMap((board) => skills[board] ?? [])
-    .reverse()
-    .map((skill) => [skill.id, skill]),
-)
+export const SKILLS: Partial<Record<SkillId, SkillDefinition>> = {}
+for (const board of SKILL_BOARD_CATEGORIES) {
+  for (const skill of skills[board] ?? []) SKILLS[skill.id] ??= skill
+}
 
 export const SKILL_LIST: SkillDefinition[] = Object.values(SKILLS)
 
 /**
- * A skill on the active boards, or `undefined` when no active board shows it.
- * With `board`, returns that board's definition (its copy overrides), falling
- * back to the shared definition.
+ * A skill's definition.
+ * - With `board`: only that board's definition (its copy and visuals), or
+ *   `undefined` when the board is inactive or does not show the skill.
+ * - Without: the first active board's definition, or `undefined`.
  */
 export function getSkill(id: SkillId, board?: SkillBoardCategory): SkillDefinition | undefined {
-  const onBoard = board ? skills[board]?.find((skill) => skill.id === id) : undefined
-  return onBoard ?? SKILLS[id]
+  if (board) return skills[board]?.find((skill) => skill.id === id)
+  return SKILLS[id]
 }
 
 export function getSkillsForBoard(board: SkillBoardCategory): readonly SkillDefinition[] {

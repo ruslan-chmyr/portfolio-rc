@@ -37,14 +37,10 @@ describe('active profile (real content)', () => {
 
   it('keeps visible titles and SEO metadata consistent', () => {
     const { jobTitle, seo } = resolved.manifest
-    expect(heroTitle(aboutContent.heroWords)).toBe(jobTitle)
-    // "Name — Role", where the role is the job title or its tail
-    // (e.g. "Full Stack Engineer" for "Senior Full Stack Engineer").
-    const prefix = `${siteContent.name} — `
-    expect(seo.title.startsWith(prefix)).toBe(true)
-    expect(jobTitle.endsWith(seo.title.slice(prefix.length))).toBe(true)
+    expect(heroTitle(aboutContent.heroLines)).toBe(jobTitle)
+    expect(seo.title).toBe(`${siteContent.name} — ${jobTitle}`)
     expect(seo.openGraph.title).toBe(seo.title)
-    expect(renderTitle({ profile: resolved })).toContain(seo.title.slice(prefix.length))
+    expect(renderTitle({ profile: resolved })).toContain(jobTitle)
     expect(renderHeadTags({ profile: resolved, sameAs: [] })).toContain(`"jobTitle":"${jobTitle}"`)
   })
 

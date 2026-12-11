@@ -243,6 +243,37 @@ describe('skill selection + inspection', () => {
   })
 })
 
+describe('strict board-specific lookup', () => {
+  it('restricts an explicit board lookup to that board', () => {
+    expect(getSkill('react', 'fe')?.name).toBe('React')
+    expect(getSkill('react', 'ai')).toBeUndefined()
+    expect(getSkill('n8n', 'fe')).toBeUndefined()
+    expect(getSkill('nestjs', 'fe')).toBeUndefined()
+    // Without a board: the global lookup of the active boards.
+    expect(getSkill('n8n')?.name).toBe('n8n')
+  })
+
+  it('returns nothing for an inactive board or a skill on no active board', () => {
+    if (activeProfile.id === 'frontend') {
+      expect(getSkill('typescript', 'be')).toBeUndefined()
+      expect(getSkill('nestjs')).toBeUndefined()
+      expect(getSkill('nestjs', 'be')).toBeUndefined()
+    }
+    expect(getSkill('typescript', 'fe')).toBe(SKILLS.typescript)
+  })
+
+  it('keeps the flat lookup in board then key order, without duplicates', () => {
+    const expected = SKILL_BOARD_CATEGORIES.flatMap((board) => getSkillsForBoard(board).map((s) => s.id))
+    expect(Object.keys(SKILLS)).toEqual([...new Set(expected)])
+    expect(Object.keys(SKILLS).slice(0, 3)).toEqual(['typescript', 'javascript', 'react'])
+  })
+
+  it('derives visuals from the board definition', () => {
+    expect(getSkillVisual('react', 'fe')).toEqual(getSkillVisual(getSkill('react', 'fe')!))
+    expect(getSkillVisual('typescript', 'fe').iconUrl).toBeTruthy()
+  })
+})
+
 describe('board-aware inspection', () => {
   it('resolves the selected skill on the active board and clears non-related keys', () => {
     expect(resolveInspectedSkill(null, 'fe', null)).toBeNull()
@@ -274,9 +305,19 @@ describe.runIf(activeProfile.id === 'fullstack')('backend board (fullstack profi
       const be = getSkill(id, 'be')!
       expect(be.name).toBe(fe.name)
       expect(be.description).not.toBe(fe.description)
-      // The board-agnostic lookup keeps the Frontend copy.
+      expect(be.group).not.toBe(fe.group)
+      // The board-agnostic lookup keeps the first (Frontend) board's definition.
       expect(SKILLS[id]).toBe(fe)
     }
+    expect(getSkill('nestjs', 'fe')).toBeUndefined()
+    expect(getSkill('nestjs', 'ai')).toBeUndefined()
+    expect(getSkill('nestjs', 'be')?.name).toBe('NestJS')
+    // Keycaps keep the full name for inspection.
+    expect(getSkill('postgresql', 'be')).toMatchObject({ name: 'PostgreSQL', shortLabel: 'PG' })
+    expect(getSkill('backend-system-design', 'be')).toMatchObject({
+      name: 'Backend System Design',
+      shortLabel: 'BE System',
+    })
     expect(resolveInspectedSkill('typescript', 'be', null)?.description).toBe(
       getSkill('typescript', 'be')!.description,
     )

@@ -14,15 +14,18 @@
     "boards": {
       "fe": {
         "label": "FE",
-        "ariaLabel": "Frontend skills board"
+        "ariaLabel": "Frontend skills board",
+        "title": "Frontend Engineering"
       },
       "be": {
         "label": "BE",
-        "ariaLabel": "Backend skills board"
+        "ariaLabel": "Backend skills board",
+        "title": "Backend Engineering"
       },
       "ai": {
         "label": "AI",
-        "ariaLabel": "AI skills board"
+        "ariaLabel": "AI skills board",
+        "title": "AI & Automation"
       }
     }
   },
@@ -250,7 +253,7 @@
     },
     "postgresql": {
       "name": "PostgreSQL",
-      "shortLabel": "Postgres",
+      "shortLabel": "PG",
       "description": "Modeling relational data with tables, relationships, constraints, and indexes for consistent, reliable persistence."
     },
     "sql": {
@@ -285,7 +288,7 @@
     },
     "validation": {
       "name": "Validation",
-      "shortLabel": "Validate",
+      "shortLabel": "Valid",
       "description": "Validating input at the API boundary with explicit schemas, so services only handle well-formed data."
     },
     "docker": {
@@ -295,7 +298,7 @@
     },
     "backend-testing": {
       "name": "Backend Testing",
-      "shortLabel": "Tests",
+      "shortLabel": "Test",
       "description": "Unit and integration tests for services, endpoints, and data access, run against isolated test databases."
     },
     "queues": {
@@ -310,7 +313,7 @@
     },
     "backend-system-design": {
       "name": "Backend System Design",
-      "shortLabel": "System Design",
+      "shortLabel": "BE System",
       "description": "Designing application layers, service boundaries, and data flows that stay maintainable as products grow."
     }
   }

@@ -218,9 +218,9 @@ const REQUIRED_FIELDS: Record<string, Record<string, FieldRule>> = {
     'structuredData.knowsAbout': 'list',
   },
   'about.json': {
-    'heroWords.seniority': 'text',
-    'heroWords.discipline': 'text',
-    'heroWords.role': 'text',
+    'heroLines.lineOne': 'text',
+    'heroLines.lineTwo': 'text',
+    'heroLines.lineThree': 'text',
     'greeting.text': 'text',
     'intro.lead': 'text',
     'intro.detail': 'text',
@@ -296,6 +296,13 @@ function crossReferenceProblems(id: PortfolioProfileId, source: ProfileContentSo
     }
   }
 
+  const boards = at(read('skills.json'), 'categories.boards')
+  for (const [board, copy] of Object.entries(isRecord(boards) ? boards : {})) {
+    for (const field of ['label', 'ariaLabel', 'title']) {
+      if (!isText(at(copy, field))) problems.push(`skills.json board "${board}" is missing ${field}`)
+    }
+  }
+
   const skills = at(read('skills.json'), 'items')
   for (const [skillId, skill] of Object.entries(isRecord(skills) ? skills : {})) {
     if (!isText(at(skill, 'name')) || !isText(at(skill, 'shortLabel'))) {
@@ -304,10 +311,10 @@ function crossReferenceProblems(id: PortfolioProfileId, source: ProfileContentSo
   }
 
   const about = read('about.json')
-  const hero = ['seniority', 'discipline', 'role'].map((k) => at(about, `heroWords.${k}`)).join(' ')
+  const hero = ['lineOne', 'lineTwo', 'lineThree'].map((k) => at(about, `heroLines.${k}`)).join(' ')
   const jobTitle = at(read('profile.json'), 'jobTitle')
   if (isText(jobTitle) && hero !== jobTitle) {
-    problems.push(`about.json hero words "${hero}" do not match profile.json jobTitle "${jobTitle}"`)
+    problems.push(`about.json hero lines "${hero}" do not match profile.json jobTitle "${jobTitle}"`)
   }
   return problems
 }
