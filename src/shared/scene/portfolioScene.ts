@@ -44,6 +44,24 @@ export function setProjectsSceneActive(
   }
 }
 
+const PROJECTS_STAGE_ATTRIBUTE = 'data-projects-stage'
+
+/** True once the Projects entrance flight has staged the book (mid-flight). */
+export function isProjectsBookStaged(
+  root: ParentNode = document.documentElement,
+): boolean {
+  if (!(root instanceof HTMLElement)) return false
+  return root.getAttribute(PROJECTS_STAGE_ATTRIBUTE) === 'book'
+}
+
+export function setProjectsBookStaged(staged: boolean): void {
+  if (staged) {
+    document.documentElement.setAttribute(PROJECTS_STAGE_ATTRIBUTE, 'book')
+  } else {
+    document.documentElement.removeAttribute(PROJECTS_STAGE_ATTRIBUTE)
+  }
+}
+
 export function setProjectsNavOwned(owned: boolean): void {
   if (owned) {
     document.documentElement.dataset[PROJECTS_NAV_DATASET_KEY] = 'owned'

@@ -9,9 +9,14 @@ export const PROJECTS_SCROLL = {
   /** Softer scrub lag — connected to scroll, but not snappy. */
   scrub: 0.75,
   /**
-   * Extra Experience dwell (timeline already complete) before the wipe starts.
+   * Pin as Projects' section top reaches the viewport top — the same scroll
+   * position at which Experience (overlapped by one viewport) pins under it.
+   * Must stay flush: ScrollTrigger offsets take px/% only (a former
+   * `top+=12vh` parsed as 12px and pinned the scene 12px high, leaving a
+   * strip of Experience under the panel). The entrance flight itself is the
+   * dwell — the panel starts fully off-screen bottom-right.
    */
-  triggerStart: 'top+=12vh top',
+  triggerStart: 'top top',
   /** Desktop-only pin/slide (matches the Skills handoff mobile cutoff). */
   mobileMaxWidthPx: 960,
   /** Deep navy scene backdrop behind the panel once it owns the frame. */
@@ -19,16 +24,33 @@ export const PROJECTS_SCROLL = {
   /** Timeline segment lengths (share of the scrubbed timeline = 1). */
   panelSlideDuration: 1,
   /**
-   * Experience content fades (opacity only) while the panel covers it, so the
-   * exit flight later uncovers a plain Experience surface + rising Contact,
-   * never stale timeline cards.
+   * Diagonal entrance: the panel starts off-screen bottom-right on the exit's
+   * own vector reversed (exitXPercent / exitYPercent), so entrance and exit
+   * read as one continuous bottom-right → top-left flight. X and Y move
+   * together from the first frame.
    */
-  experienceFadeAt: 0.42,
-  experienceFadeDuration: 0.55,
-  /** Navy pin backdrop once Experience is mostly covered — avoids late gutter flash. */
-  pinBackdropAt: 0.56,
-  pinBackdropDuration: 0.4,
-  settleHoldDuration: 0.2,
+  entranceXPercent: 72,
+  entranceYPercent: 118,
+  /**
+   * Experience content fades (opacity only) only once the panel has arrived
+   * and fully covers it — never while any of it is still visible — so the exit
+   * flight later uncovers a plain Experience surface + rising Contact.
+   */
+  experienceFadeAt: 1,
+  experienceFadeDuration: 0.05,
+  /**
+   * Navy pin backdrop fills the panel's inset gutters as it lands (last few %
+   * of the flight), not earlier — Experience stays untinted until covered.
+   */
+  pinBackdropAt: 0.9,
+  pinBackdropDuration: 0.15,
+  settleHoldDuration: 0.15,
+  /**
+   * Share of the entrance flight at which the book mounts and starts drawing,
+   * so it travels in with the panel and is present on arrival. Nav ownership
+   * (interaction, chrome) still waits for the full arrival.
+   */
+  bookStageRatio: 0.5,
   /**
    * After Projects settles, scrub the blue scene out left + up so Contact
    * can continue as a normal document-flow page.
@@ -59,16 +81,17 @@ export function selectProjectsPresentationMode(input: {
 
 /**
  * Whether Projects should render its book (or fallback).
- * - Scroll mode: only once the panel wipe hands nav ownership to Projects.
- * - Static mode: there is no wipe, so ownership is never established —
+ * - Scroll mode: once the entrance flight stages the book (mid-flight), so it
+ *   arrives with the panel.
+ * - Static mode: there is no flight, so staging is never established —
  *   reveal as soon as the section is near the viewport.
  */
 export function isProjectsContentReady(input: {
   mode: ProjectsPresentationMode
-  navOwned: boolean
+  staged: boolean
   sectionNear: boolean
 }): boolean {
-  if (input.navOwned) return true
+  if (input.staged) return true
   return input.mode === 'static' && input.sectionNear
 }
 
@@ -120,6 +143,11 @@ export function projectsNavReadyProgress(
   return (
     (PROJECTS_SCROLL.panelSlideDuration * ratio) / projectsTimelineDuration()
   )
+}
+
+/** ScrollTrigger progress (0–1) where the book mounts during the entrance flight. */
+export function projectsBookStageProgress(): number {
+  return projectsNavReadyProgress(PROJECTS_SCROLL.bookStageRatio)
 }
 
 /**

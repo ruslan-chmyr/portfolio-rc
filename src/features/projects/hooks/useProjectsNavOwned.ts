@@ -1,26 +1,37 @@
 import { useEffect, useState } from 'react'
-import { isProjectsNavOwned } from '../../../shared/scene/portfolioScene'
+import {
+  isProjectsBookStaged,
+  isProjectsNavOwned,
+} from '../../../shared/scene/portfolioScene'
 
-/**
- * True once the blue Projects panel wipe owns chrome/nav —
- * safe moment to mount interactive book content without fighting Skills.
- */
-export function useProjectsNavOwned(): boolean {
-  const [owned, setOwned] = useState(() =>
-    typeof document === 'undefined' ? false : isProjectsNavOwned(),
+function useRootSceneFlag(read: () => boolean, attribute: string): boolean {
+  const [value, setValue] = useState(() =>
+    typeof document === 'undefined' ? false : read(),
   )
 
   useEffect(() => {
     const root = document.documentElement
-    const sync = () => setOwned(isProjectsNavOwned())
+    const sync = () => setValue(read())
     sync()
     const observer = new MutationObserver(sync)
-    observer.observe(root, {
-      attributes: true,
-      attributeFilter: ['data-projects-nav'],
-    })
+    observer.observe(root, { attributes: true, attributeFilter: [attribute] })
     return () => observer.disconnect()
-  }, [])
+  }, [read, attribute])
 
-  return owned
+  return value
+}
+
+/**
+ * True once the blue Projects panel has fully arrived and owns chrome/nav.
+ */
+export function useProjectsNavOwned(): boolean {
+  return useRootSceneFlag(isProjectsNavOwned, 'data-projects-nav')
+}
+
+/**
+ * True once the entrance flight is far enough along to mount the book, so it
+ * travels in with the panel and is present when the panel arrives.
+ */
+export function useProjectsBookStaged(): boolean {
+  return useRootSceneFlag(isProjectsBookStaged, 'data-projects-stage')
 }

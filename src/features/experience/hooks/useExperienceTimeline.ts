@@ -76,9 +76,6 @@ export function useExperienceTimeline(targets: ExperienceTimelineTargets) {
         section.querySelectorAll<HTMLElement>('[data-experience-card]'),
       )
       const { careerNodes, nodes } = collectTimelineNodes(track)
-      const intro = section.querySelector<HTMLElement>(
-        '.experience-timeline__sidebar-sticky',
-      )
 
       if (careerNodes.length === 0 || cards.length !== careerNodes.length) {
         failOpen('unready')
@@ -95,7 +92,6 @@ export function useExperienceTimeline(targets: ExperienceTimelineTargets) {
             nodes,
             cards,
             years,
-            intro,
           },
           {
             prefersReducedMotion: prefersReducedMotion() || motionMq.matches,

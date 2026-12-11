@@ -27,14 +27,9 @@ const BRAND_ALT = commonContent.brand.monogram
 function railMarkerSectionId(
   activeSection: PortfolioSectionId,
 ): PortfolioMarkerSectionId {
-  if (activeSection === 'projects') return 'projects'
-  return 'expertise'
-}
-
-function isCompactMarkerSection(
-  activeSection: PortfolioSectionId,
-): activeSection is 'experience' | 'contact' {
-  return activeSection === 'experience' || activeSection === 'contact'
+  return activeSection === 'intro' || activeSection === 'about'
+    ? 'expertise'
+    : activeSection
 }
 
 function ResumeControl({
@@ -95,16 +90,29 @@ export function PortfolioNav() {
 
   const menuVisible = mode === 'compact' && menuOpen
   const railActive = mode === 'rail'
-  /** Skills/Projects mobile — keep header minimal; section menu still available. */
+  /**
+   * Desktop keeps both layouts mounted and crossfades them (CSS on data-mode):
+   * the hidden one is inert, so controls are never duplicated for focus / AT.
+   */
+  const desktopChrome = mode === 'standard' || railActive
+
+  // The rail marker keeps its last section while fading out to About chrome.
+  const [railSection, setRailSection] = useState<PortfolioMarkerSectionId>(() =>
+    railMarkerSectionId(activeSection),
+  )
+  if (railActive && railMarkerSectionId(activeSection) !== railSection) {
+    setRailSection(railMarkerSectionId(activeSection))
+  }
+  /** Post-About sections on mobile — minimal header; section menu still available. */
   const railCompact =
     mode === 'compact' && PORTFOLIO_RAIL_SECTIONS.has(activeSection)
   const showCompactMenu = mode === 'compact'
-  const showInlineLinks = mode === 'standard'
+  const showInlineLinks = desktopChrome
   const showContactLink = activeSection !== 'contact'
+  /** Contact desktop: horizontal chrome with the compact section indicator. */
+  const showDesktopSectionMarker = mode === 'standard' && activeSection === 'contact'
   /** Easy Contact access on immersive mobile without crowding Resume inline. */
   const showMobileContactShortcut = railCompact && showContactLink
-  const showDesktopSectionMarker =
-    mode === 'standard' && isCompactMarkerSection(activeSection)
 
   useEffect(() => {
     if (!menuVisible) return
@@ -145,7 +153,7 @@ export function PortfolioNav() {
       data-active-section={activeSection}
       aria-hidden={mode === 'intro' ? true : undefined}
     >
-      {/* Top bar: full horizontal chrome, or theme-only strip on Skills/Projects rail. */}
+      {/* Top bar: full horizontal chrome on About; theme-only strip under the rail. */}
       <nav
         className={[
           'portfolio-nav',
@@ -155,29 +163,26 @@ export function PortfolioNav() {
           .join(' ')}
         aria-label={navigationContent.landmarks.primary}
       >
-        {!railActive ? (
-          <a
-            className="portfolio-nav__brand"
-            href="#about-heading"
-            onClick={(event) => {
-              event.preventDefault()
-              goTo('about')
-            }}
-          >
-            <span className="portfolio-nav__logo-wrap">
-              <img
-                className="portfolio-nav__logo"
-                src={logoSrc}
-                width={40}
-                height={40}
-                alt={BRAND_ALT}
-              />
-            </span>
-            <span className="portfolio-nav__rule" aria-hidden />
-          </a>
-        ) : (
-          <span className="portfolio-nav__brand-spacer" aria-hidden />
-        )}
+        <a
+          className="portfolio-nav__brand"
+          href="#about-heading"
+          inert={railActive}
+          onClick={(event) => {
+            event.preventDefault()
+            goTo('about')
+          }}
+        >
+          <span className="portfolio-nav__logo-wrap">
+            <img
+              className="portfolio-nav__logo"
+              src={logoSrc}
+              width={40}
+              height={40}
+              alt={BRAND_ALT}
+            />
+          </span>
+          <span className="portfolio-nav__rule" aria-hidden />
+        </a>
 
         {showCompactMenu && activeSection !== 'about' ? (
           <p className="portfolio-nav__section" aria-live="polite">
@@ -187,23 +192,22 @@ export function PortfolioNav() {
 
         <div className="portfolio-nav__end">
           {showInlineLinks ? (
-            <ul className="portfolio-nav__links">
+            <ul className="portfolio-nav__links" inert={railActive}>
               <li>
                 <ResumeControl configured={resumeConfigured} />
               </li>
-              {showContactLink ? (
-                <li>
-                  <a
-                    href="#contact"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      goTo('contact')
-                    }}
-                  >
-                    {navigationContent.links.contact}
-                  </a>
-                </li>
-              ) : null}
+              {/* Contact stays in the top-right on About and on Contact itself. */}
+              <li>
+                <a
+                  href="#contact"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    goTo('contact')
+                  }}
+                >
+                  {navigationContent.links.contact}
+                </a>
+              </li>
             </ul>
           ) : null}
 
@@ -277,14 +281,19 @@ export function PortfolioNav() {
       {showDesktopSectionMarker ? (
         <div className="portfolio-chrome__section-marker" aria-hidden="true">
           <PortfolioActiveSectionMarker
-            sectionId={activeSection}
+            sectionId="contact"
             orientation="horizontal"
           />
         </div>
       ) : null}
 
-      {railActive ? (
-        <nav className="portfolio-nav-rail" aria-label={navigationContent.landmarks.rail}>
+      {desktopChrome ? (
+        <nav
+          className="portfolio-nav-rail"
+          aria-label={navigationContent.landmarks.rail}
+          data-visible={railActive ? 'true' : 'false'}
+          inert={!railActive}
+        >
           <a
             className="portfolio-nav-rail__brand"
             href="#about-heading"
@@ -327,7 +336,7 @@ export function PortfolioNav() {
 
           <div className="portfolio-nav-rail__active">
             <PortfolioActiveSectionMarker
-              sectionId={railMarkerSectionId(activeSection)}
+              sectionId={railSection}
               orientation="vertical"
             />
           </div>

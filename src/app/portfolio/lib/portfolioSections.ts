@@ -18,9 +18,13 @@ export type PortfolioSectionEntry = {
 
 export type PortfolioNavMode = 'intro' | 'standard' | 'compact' | 'rail'
 
-/** Desktop Skills / Projects use the left editorial rail instead of horizontal chrome. */
+/**
+ * Skills, Experience and Projects use the left editorial rail on desktop.
+ * About (until Skills fully covers it) and Contact keep the horizontal chrome.
+ */
 export const PORTFOLIO_RAIL_SECTIONS: ReadonlySet<PortfolioSectionId> = new Set([
   'expertise',
+  'experience',
   'projects',
 ])
 

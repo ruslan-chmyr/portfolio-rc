@@ -26,8 +26,6 @@ export type ExperienceTimelineElements = {
   nodes: HTMLElement[]
   cards: HTMLElement[]
   years: readonly string[]
-  /** Sticky intro (header + year). Pinned on desktop only. */
-  intro?: HTMLElement | null
 }
 
 export type ExperienceTimelineController = {
@@ -74,7 +72,7 @@ export function createExperienceTimelineController(
   elements: ExperienceTimelineElements,
   options: { prefersReducedMotion: boolean },
 ): ExperienceTimelineController {
-  const { section, track, progress, year, nodes, cards, years, intro } = elements
+  const { section, track, progress, year, nodes, cards, years } = elements
   const mode = selectExperienceMotionMode({
     prefersReducedMotion: options.prefersReducedMotion,
   })
@@ -84,7 +82,6 @@ export function createExperienceTimelineController(
   let lastActive = -2
   const refreshState = { raf: 0, pending: false }
   const careerCount = cards.length
-  const desktopQuery = `(min-width: ${EXPERIENCE_TIMELINE.mobileMaxWidthPx + 1}px)`
 
   if (mode === 'static') {
     applyExperienceStaticPresentation(elements, 'static')
@@ -167,32 +164,6 @@ export function createExperienceTimelineController(
         },
       },
     )
-
-    // Desktop-only sidebar pin — matchMedia creates/destroys on breakpoint cross.
-    const mm = gsap.matchMedia()
-    mm.add(desktopQuery, () => {
-      if (!intro) return
-      const introParent = intro.parentElement
-      if (!(introParent instanceof HTMLElement)) return
-
-      const pinTop = EXPERIENCE_TIMELINE.introPinTopPx
-      const docY = (el: Element) => el.getBoundingClientRect().top + window.scrollY
-      ScrollTrigger.create({
-        trigger: intro,
-        start: () => `top top+=${pinTop}`,
-        // Column end, but never past the point where the section's bottom
-        // meets the viewport bottom: Projects pins Experience there, and a
-        // nested pin still running inside a frozen parent would jump.
-        end: () =>
-          Math.min(
-            docY(introParent) + introParent.offsetHeight - pinTop - intro.offsetHeight,
-            docY(section) + section.offsetHeight - window.innerHeight,
-          ),
-        pin: intro,
-        pinSpacing: false,
-        invalidateOnRefresh: true,
-      })
-    })
   }, section)
 
   const requestRefresh = () => {

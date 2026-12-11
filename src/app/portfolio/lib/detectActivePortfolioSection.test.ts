@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { detectActivePortfolioSection } from './detectActivePortfolioSection'
+import {
+  detectActivePortfolioSection,
+  SKILLS_COVER_TOLERANCE_PX,
+} from './detectActivePortfolioSection'
 
 describe('detectActivePortfolioSection', () => {
   it('reports intro when native scroll is off', () => {
@@ -85,13 +88,14 @@ describe('detectActivePortfolioSection', () => {
     ).toBe('expertise')
   })
 
-  it('lets geometry decide while Skills is still rising over About', () => {
+  it('uses the geometry probe for Skills when no About reveal is pinned', () => {
     const detect = (expertiseTop: number) =>
       detectActivePortfolioSection({
         nativeScroll: true,
         projectsNavOwned: false,
         projectsSceneActive: false,
-        skillsHandoffPhase: 'revealing',
+        aboutRevealActive: false,
+        skillsHandoffPhase: null,
         viewportHeight: 1000,
         sectionTops: {
           about: -2000,
@@ -103,6 +107,33 @@ describe('detectActivePortfolioSection', () => {
       })
     expect(detect(600)).toBe('about')
     expect(detect(200)).toBe('expertise')
+  })
+
+  it('keeps About through the whole reveal; Skills owns only once it covers About', () => {
+    const detect = (expertiseTop: number, phase: string | null = 'revealing') =>
+      detectActivePortfolioSection({
+        nativeScroll: true,
+        projectsNavOwned: false,
+        projectsSceneActive: false,
+        aboutRevealActive: true,
+        skillsHandoffPhase: phase,
+        viewportHeight: 1000,
+        sectionTops: {
+          about: 0,
+          expertise: expertiseTop,
+          projects: 2000,
+          experience: 3000,
+          contact: 4000,
+        },
+      })
+    // Rising (and reversing back) over About — horizontal About chrome stays.
+    expect(detect(900)).toBe('about')
+    expect(detect(200)).toBe('about')
+    expect(detect(SKILLS_COVER_TOLERANCE_PX + 1)).toBe('about')
+    // Covered: top at the viewport top (tablet band has no handoff phase).
+    expect(detect(SKILLS_COVER_TOLERANCE_PX, null)).toBe('expertise')
+    expect(detect(0, 'settled')).toBe('expertise')
+    expect(detect(-400, 'passed')).toBe('expertise')
   })
 
   it('picks the deepest section whose top crossed the probe', () => {

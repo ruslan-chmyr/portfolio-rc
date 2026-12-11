@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PROJECTS_SCROLL,
   isProjectsContentReady,
+  projectsBookStageProgress,
   projectsExitDistancePx,
   projectsExitStartsAt,
   projectsNavLandingProgress,
@@ -82,27 +83,51 @@ describe('projects pin-spacer late handoff', () => {
     expect(PROJECTS_SCROLL.exitXPercent).toBeLessThan(0)
     expect(PROJECTS_SCROLL.exitYPercent).toBeLessThan(0)
   })
+
+  it('enters on the exit vector reversed (one diagonal flight path)', () => {
+    expect(PROJECTS_SCROLL.entranceXPercent).toBe(-PROJECTS_SCROLL.exitXPercent)
+    expect(PROJECTS_SCROLL.entranceYPercent).toBe(-PROJECTS_SCROLL.exitYPercent)
+    // Starts fully below the viewport, so no part of the panel pops in.
+    expect(PROJECTS_SCROLL.entranceYPercent).toBeGreaterThanOrEqual(100)
+  })
+
+  it('never hides or tints Experience before the panel has nearly arrived', () => {
+    expect(PROJECTS_SCROLL.experienceFadeAt).toBeGreaterThanOrEqual(
+      PROJECTS_SCROLL.panelSlideDuration,
+    )
+    expect(PROJECTS_SCROLL.pinBackdropAt).toBeGreaterThanOrEqual(0.85)
+  })
+
+  it('keeps the timeline length (no added pause before the exit)', () => {
+    expect(projectsExitStartsAt()).toBeCloseTo(1.2, 5)
+  })
+
+  it('stages the book mid-flight, before nav ownership', () => {
+    const stage = projectsBookStageProgress()
+    expect(stage).toBeGreaterThan(0)
+    expect(stage).toBeLessThan(projectsNavReadyProgress())
+  })
 })
 
 describe('isProjectsContentReady', () => {
-  it('static layout reveals content near the viewport without nav ownership (empty mobile panel regression)', () => {
+  it('static layout reveals content near the viewport without staging (empty mobile panel regression)', () => {
     expect(
-      isProjectsContentReady({ mode: 'static', navOwned: false, sectionNear: true }),
+      isProjectsContentReady({ mode: 'static', staged: false, sectionNear: true }),
     ).toBe(true)
   })
 
   it('static layout waits until the section is near', () => {
     expect(
-      isProjectsContentReady({ mode: 'static', navOwned: false, sectionNear: false }),
+      isProjectsContentReady({ mode: 'static', staged: false, sectionNear: false }),
     ).toBe(false)
   })
 
-  it('scroll mode waits for the wipe to hand over nav ownership', () => {
+  it('scroll mode waits for the entrance flight to stage the book', () => {
     expect(
-      isProjectsContentReady({ mode: 'scroll', navOwned: false, sectionNear: true }),
+      isProjectsContentReady({ mode: 'scroll', staged: false, sectionNear: true }),
     ).toBe(false)
     expect(
-      isProjectsContentReady({ mode: 'scroll', navOwned: true, sectionNear: false }),
+      isProjectsContentReady({ mode: 'scroll', staged: true, sectionNear: false }),
     ).toBe(true)
   })
 })

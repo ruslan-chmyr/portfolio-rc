@@ -287,7 +287,9 @@ describe('createExperienceTimelineController', () => {
     expect(dom.nodes[3]?.classList.contains('is-active')).toBe(true)
   })
 
-  it('registers a desktop pin via matchMedia and cleans up through context', () => {
+  it('leaves the sidebar to CSS sticky — no nested ScrollTrigger pin', () => {
+    // A fixed pin inside Experience is captured by the transform of Projects'
+    // Experience pin and scrolled away mid-timeline (regression).
     const dom = mountTimelineDom({ withIntro: true })
     const controller = createExperienceTimelineController(
       {
@@ -297,42 +299,11 @@ describe('createExperienceTimelineController', () => {
       { prefersReducedMotion: false },
     )
 
-    expect(gsap.matchMedia).toHaveBeenCalled()
-    expect(matchMediaAdd).toHaveBeenCalled()
-    const query = matchMediaAdd.mock.calls[0]?.[0] as string
-    expect(query).toContain('min-width')
-    expect(query).toContain('961')
-    expect(ScrollTrigger.create).toHaveBeenCalled()
-    const pinVars = (ScrollTrigger.create as ReturnType<typeof vi.fn>).mock
-      .calls[0]?.[0] as { pin?: HTMLElement; pinSpacing?: boolean }
-    expect(pinVars.pin).toBe(dom.intro)
-    expect(pinVars.pinSpacing).toBe(false)
+    expect(ScrollTrigger.create).not.toHaveBeenCalled()
+    expect(gsap.matchMedia).not.toHaveBeenCalled()
 
     controller.dispose()
     expect(contextRevert).toHaveBeenCalled()
-  })
-
-  it('does not create a pin when intro is missing', () => {
-    const dom = mountTimelineDom({ withIntro: false })
-    matchMediaAdd.mockImplementation((_query: string, fn: () => void) => {
-      fn()
-      return () => undefined
-    })
-    createExperienceTimelineController(
-      {
-        section: dom.section,
-        track: dom.track,
-        progress: dom.progress,
-        year: dom.year,
-        nodes: dom.nodes,
-        cards: dom.cards,
-        years: ['2026', '2023', '2020', '2019'],
-        intro: null,
-      },
-      { prefersReducedMotion: false },
-    )
-
-    expect(ScrollTrigger.create).not.toHaveBeenCalled()
   })
 
   it('shows a static fully-active timeline under reduced motion', () => {

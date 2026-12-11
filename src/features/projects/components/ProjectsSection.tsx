@@ -4,7 +4,7 @@ import { useNearViewport } from '../../skills/hooks/useNearViewport'
 import { canUseWebGL } from '../../skills/lib/webglSupport'
 import { useProjectBookPreloadTrigger } from '../hooks/useProjectBookPreloadTrigger'
 import { useProjectsBookModule } from '../hooks/useProjectsBookModule'
-import { useProjectsNavOwned } from '../hooks/useProjectsNavOwned'
+import { useProjectsBookStaged } from '../hooks/useProjectsNavOwned'
 import { useProjectsPresentation } from '../hooks/useProjectsPresentation'
 import { useProjectsScrollTransition } from '../hooks/useProjectsScrollTransition'
 import { isProjectsContentReady } from '../lib/projectsScrollConfig'
@@ -31,7 +31,7 @@ export function ProjectsSection() {
   const { mode, bookFallback, reducedMotion } = useProjectsPresentation()
   useProjectsScrollTransition(scrollTargets, mode)
 
-  const projectsReady = useProjectsNavOwned()
+  const bookStaged = useProjectsBookStaged()
   const [webgl] = useState(() => canUseWebGL())
   const sectionNear = useNearViewport(sectionRef, {
     rootMargin: '40% 0px',
@@ -41,13 +41,14 @@ export function ProjectsSection() {
   })
   const contentReady = isProjectsContentReady({
     mode,
-    navOwned: projectsReady,
+    staged: bookStaged,
     sectionNear,
   })
 
   const canUseBook = webgl && !bookFallback
   const shouldPreload = useProjectBookPreloadTrigger(sectionRef, canUseBook)
-  // Canvas mounts only after Projects owns the wipe — never during live Skills.
+  // Canvas mounts mid-flight (staged) so the book lands with the panel —
+  // never during live Skills or early in the Experience → Projects wipe.
   const shouldMount = contentReady && canUseBook
 
   const { status, Component: ProjectBookScene } =

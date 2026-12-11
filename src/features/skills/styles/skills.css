@@ -115,6 +115,35 @@
 }
 
 /*
+ * Leading edge while Skills rises over About. The About controller publishes
+ * --about-reveal-progress (0 → 1) on the scene stack from the same scroll
+ * position that drives the rise, and removes it once Skills covers About —
+ * so mobile, reduced motion and the settled scene fall back to 1 (no edge).
+ * Paint-only: rounded top corners, a soft shadow cast onto About, a hairline
+ * boundary, and the studio backdrop / plinth light coming up as it lands.
+ */
+.skills-section {
+  --skills-reveal: var(--about-reveal-progress, 1);
+  --skills-reveal-rest: calc(1 - var(--skills-reveal));
+  --skills-edge-radius: clamp(1.25rem, 2.2vw, 2rem);
+  --skills-edge-line: rgba(126, 172, 255, 0.3);
+  --skills-edge-shadow: rgba(0, 0, 0, 0.55);
+  border-top-left-radius: calc(var(--skills-edge-radius) * var(--skills-reveal-rest));
+  border-top-right-radius: calc(var(--skills-edge-radius) * var(--skills-reveal-rest));
+  box-shadow:
+    inset 0 1px 0
+      color-mix(in srgb, var(--skills-edge-line) calc(var(--skills-reveal-rest) * 100%), transparent),
+    0 -18px 44px -20px
+      color-mix(in srgb, var(--skills-edge-shadow) calc(var(--skills-reveal-rest) * 100%), transparent);
+}
+
+.skills-section__backdrop,
+.skills-section__plinth {
+  border-radius: inherit;
+  opacity: calc(0.35 + 0.65 * var(--skills-reveal));
+}
+
+/*
  * Settled hold (desktop scene only — the hook sets data-skills-hold and the
  * distance from SKILLS_HANDOFF.settledHoldViewportFactor). Once Skills covers
  * the viewport it stays stuck at the top for the hold distance, then the
@@ -181,6 +210,9 @@
   --skills-stories-glow: rgba(94, 160, 230, 0.07);
   --skills-stories-glow-alt: rgba(76, 120, 220, 0.05);
   --skills-stories-floor: rgba(90, 120, 190, 0.08);
+  /* White About under a near-white studio: line + cool shadow carry the edge. */
+  --skills-edge-line: rgba(40, 70, 130, 0.18);
+  --skills-edge-shadow: rgba(24, 40, 78, 0.3);
 }
 
 /*
@@ -268,13 +300,15 @@
 }
 
 /*
- * Clear the left rail for the whole layered reveal — Skills rises with its
- * final layout, so the rail switching mid-reveal never shifts its content.
+ * Clear the desktop left rail (above the 860px compact chrome) at all times —
+ * Skills rises with its final layout, so the rail appearing once Skills covers
+ * About never shifts the keyboard, heading or carousel.
  * Rail is ~3.35rem; vertical Contact/Resume needs generous breathing room past it.
  */
-.skills-section[data-skills-handoff],
-html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
-  --skills-rail-gutter: clamp(7.25rem, 11vw, 11.5rem);
+@media (min-width: 861px) {
+  .skills-section {
+    --skills-rail-gutter: clamp(7.25rem, 11vw, 11.5rem);
+  }
 }
 
 .skills-section__keyboard-panel {

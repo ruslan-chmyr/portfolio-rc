@@ -4,6 +4,19 @@ import {
 } from '../../../shared/scene/portfolioScene'
 import type { PortfolioSectionId } from './portfolioSections'
 
+/**
+ * While the About → Skills layered reveal is live, Skills owns the chrome only
+ * once its top reaches the viewport top (it fully covers About). Matches the
+ * Skills handoff's settle tolerance so chrome and scene agree on "covered".
+ */
+export const SKILLS_COVER_TOLERANCE_PX = 6
+
+function readAboutRevealActive(): boolean {
+  return Boolean(
+    document.querySelector('.about-section.about-section--reveal-pin'),
+  )
+}
+
 const ROOT_NATIVE_SCROLL = 'portfolio-native-scroll'
 
 export type DetectActivePortfolioSectionInput = {
@@ -18,6 +31,11 @@ export type DetectActivePortfolioSectionInput = {
    */
   projectsScrollMode?: boolean
   skillsHandoffPhase?: string | null
+  /**
+   * True while About pins and Skills rises over it. Skills then becomes active
+   * only when it covers the viewport — not at the early geometry probe.
+   */
+  aboutRevealActive?: boolean
   /** Sorted by document order; tops are getBoundingClientRect().top */
   sectionTops?: Partial<Record<Exclude<PortfolioSectionId, 'intro'>, number>>
   viewportHeight?: number
@@ -77,6 +95,10 @@ export function detectActivePortfolioSection(
     (typeof window !== 'undefined' ? window.innerHeight : 800)
   const probe = viewportHeight * 0.35
 
+  const aboutRevealActive =
+    input.aboutRevealActive ??
+    (typeof document !== 'undefined' && readAboutRevealActive())
+
   const tops =
     input.sectionTops ??
     ({
@@ -106,7 +128,9 @@ export function detectActivePortfolioSection(
     if (id === 'projects' && projectsScrollMode) continue
     const top = tops[id]
     if (top == null || !Number.isFinite(top)) continue
-    if (top <= probe) return id
+    const threshold =
+      id === 'expertise' && aboutRevealActive ? SKILLS_COVER_TOLERANCE_PX : probe
+    if (top <= threshold) return id
   }
 
   return 'about'

@@ -49,26 +49,26 @@ html.portfolio-native-scroll .pin-spacer {
 
 /*
  * Experience → Projects (Projects scroll mode): Projects overlaps Experience's
- * last viewport and pins it while the panel wipes in. The extra tail lets the
- * timeline (progress end: track bottom at 28% of the viewport) finish before
- * Experience's bottom reaches the viewport bottom — i.e. before the wipe.
+ * last viewport and pins it while the panel flies in. A short tail (18vh)
+ * keeps the last card fully on screen when Experience pins; the timeline
+ * (progress end: track bottom at 85% of the viewport) has completed just
+ * before that, so the flight starts right after the final entry.
  */
 .portfolio-scene-stack:has(> .projects-section[data-projects-motion='scroll'])
   .experience-section {
-  padding-bottom: max(clamp(7.5rem, 18vh, 12rem), calc(72vh + 1.5rem));
-  padding-bottom: max(clamp(7.5rem, 18vh, 12rem), calc(72svh + 1.5rem));
+  padding-bottom: 18vh;
 }
 
 /*
  * Projects → Contact: Contact underlaps the Projects pin spacer so it is
  * already in place while the blue scene flies out left + up. The underlap is
- * one viewport minus the Projects trigger offset (`top+=12vh`), and Contact is
- * at least one viewport tall, so Contact reaches the top exactly as the
+ * one viewport (the Projects trigger starts flush at `top top`), and Contact
+ * is at least one viewport tall, so Contact reaches the top exactly as the
  * Projects pin ends — the page can always scroll past Projects ownership.
  */
 .portfolio-scene-stack:has(> .projects-section[data-projects-motion='scroll'])
   + .contact-section {
-  margin-top: calc(-100vh + 12vh);
+  margin-top: -100vh;
   min-height: 100vh;
 }
 
