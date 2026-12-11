@@ -125,7 +125,10 @@ Draft content that needs confirmation before publishing is listed in
 | `PORTFOLIO_DEPLOYMENT` | `production` \| `preview` \| `development`. Unset = `VERCEL_ENV`, else `unknown`. |
 
 Set them in the shell, in `.env` / `.env.local`, or in the hosting
-provider's build settings. See `.env.example`.
+provider's build settings. See `.env.example`, the only tracked env file:
+`.env` and `.env.*` are git-ignored, so a local profile choice (for example
+`VITE_PORTFOLIO_PROFILE=fullstack`) never reaches other checkouts. A clean
+checkout builds the Frontend profile.
 
 ### Single resolution
 
@@ -302,6 +305,24 @@ These are the extension points to check before a new profile can use them:
 | Projects Book | `PROJECT_IDS`, `PROJECT_ACCENTS`; page count follows `order` | Selected ids must exist; the texture cache is in memory and keyed by id, so a build-time switch can't serve stale pages |
 | Resume | `VITE_<PROFILE>_RESUME_URL` | Set the variable; unset hides the link |
 | Metadata | `profile/seo.ts` | Set `profile.json` `seo` and `structuredData` |
+
+## Required checks (CI)
+
+Run these before merging any content or profile change. They pass with no
+env file, so a clean CI checkout needs no configuration:
+
+```sh
+npx tsc -b
+npm run typecheck:profiles                      # every profile's JSON against the contracts
+npm run lint
+VITE_PORTFOLIO_PROFILE=frontend npm test
+VITE_PORTFOLIO_PROFILE=fullstack npm test
+VITE_PORTFOLIO_PROFILE=frontend npm run build
+VITE_PORTFOLIO_PROFILE=fullstack npm run build:preview   # drafts: preview only
+```
+
+`npm run typecheck:profiles` should be a required check: `tsc -b` alone only
+sees the Frontend profile's JSON.
 
 ## Tests
 
