@@ -51,8 +51,9 @@ export function createAboutScrollController(
   }
 
   // Story scrub + reveal travel while Skills rises over the pinned frame.
-  const pinDistances = aboutPinDistances(window.innerHeight)
-  const endDistance = pinDistances.total
+  // Re-measured on every ScrollTrigger refresh (resize, fonts, handoff) so the
+  // pin end, reveal start and reveal offset all share the live viewport.
+  let pinDistances = aboutPinDistances(window.innerHeight)
   // The scene stack (Skills → Experience → Projects) overlaps About in CSS
   // (`.about-section--reveal-pin + .portfolio-scene-stack`). The reveal
   // transform goes on the stack, not on a section: later pins (Experience
@@ -142,7 +143,7 @@ export function createAboutScrollController(
       scrollTrigger: {
         trigger: section,
         start: ABOUT_SCROLL.triggerStart,
-        end: `+=${endDistance}`,
+        end: () => `+=${pinDistances.total}`,
         pin,
         scrub: ABOUT_SCROLL.scrub,
         anticipatePin: 1,
@@ -178,6 +179,7 @@ export function createAboutScrollController(
   // Later triggers (Experience / Projects pins) must measure untransformed layout.
   const onRefreshInit = () => {
     refreshing = true
+    pinDistances = aboutPinDistances(window.innerHeight)
     if (skillsStack && revealTrigger) gsap.set(skillsStack, { clearProps: 'transform' })
   }
   const onRefreshDone = () => {
@@ -220,7 +222,8 @@ export function createAboutScrollController(
     void fontsReady
     ctx.revert()
     if (skillsStack) gsap.set(skillsStack, { clearProps: 'transform' })
-    ScrollTrigger.refresh()
+    // Restore flow first: dropping `--reveal-pin` removes the stack's -100vh
+    // overlap, so the final refresh must measure the post-dispose layout.
     section.classList.remove(
       'about-section--static',
       'about-section--type-ready',
@@ -228,6 +231,7 @@ export function createAboutScrollController(
       'about-section--mobile',
       'about-section--motion-reduced',
     )
+    ScrollTrigger.refresh()
   }
 
   return { dispose }

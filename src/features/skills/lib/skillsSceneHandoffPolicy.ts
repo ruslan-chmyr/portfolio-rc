@@ -21,7 +21,7 @@ export const SKILLS_HANDOFF = {
    * viewport: Skills stays sticky at the top for this distance, then releases
    * into normal flow and Experience follows by native scroll (no overlap).
    */
-  settledHoldViewportFactor: 0.3,
+  settledHoldViewportFactor: 0.6,
   mobileMaxWidthPx: 960,
   /** Experience (scrolling in below Skills) this high in the viewport owns the scene. */
   laterSceneBlockTopFactor: 0.88,

@@ -116,7 +116,8 @@ function resolveTargetY(sectionId: NavigableSectionId): number | null {
   if (!entry) return null
   const el = document.getElementById(entry.targetId)
   if (!el) return null
-  return Math.max(0, el.getBoundingClientRect().top + readScrollY())
+  // Experience may be pinned under Projects or translated by the About reveal.
+  return Math.max(0, readFlowTopY(el))
 }
 
 /**

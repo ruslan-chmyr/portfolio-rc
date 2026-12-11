@@ -128,7 +128,7 @@
 .skills-scene-hold[data-skills-hold='on']::after {
   content: '';
   display: block;
-  height: var(--skills-settled-hold, 30vh);
+  height: var(--skills-settled-hold, 60vh);
   pointer-events: none;
 }
 

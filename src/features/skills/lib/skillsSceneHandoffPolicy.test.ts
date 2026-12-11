@@ -106,9 +106,9 @@ describe('decideSkillsEntrance', () => {
 })
 
 describe('skillsSettledHoldLength', () => {
-  it('defaults to a short ~0.3 viewport settled hold', () => {
-    expect(SKILLS_HANDOFF.settledHoldViewportFactor).toBe(0.3)
-    expect(skillsSettledHoldLength()).toBe('30vh')
+  it('defaults to a ~0.6 viewport settled hold', () => {
+    expect(SKILLS_HANDOFF.settledHoldViewportFactor).toBe(0.6)
+    expect(skillsSettledHoldLength()).toBe('60vh')
   })
 
   it('clamps to a sane range so the hold can never become an excessive pin', () => {
