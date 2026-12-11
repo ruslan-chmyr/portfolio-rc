@@ -1,6 +1,7 @@
 import { useCallback, useId, useRef, type KeyboardEvent } from 'react'
 import { skillsContent } from '../../../content'
 import {
+  SKILL_BOARD_CATEGORIES,
   canSelectSkillBoardCategory,
   type SkillBoardCategory,
 } from '../model/skillsConfig'
@@ -18,7 +19,8 @@ type SkillCategorySelectorProps = {
 }
 
 /**
- * Segmented FE / AI board control — two equal centered buttons in one pill.
+ * Segmented board control — one equal button per profile board in one pill
+ * (FE / AI, or FE / BE / AI), in `SKILL_BOARD_CATEGORIES` order.
  */
 export function SkillCategorySelector({
   activeCategory,
@@ -27,8 +29,6 @@ export function SkillCategorySelector({
 }: SkillCategorySelectorProps) {
   const labelId = useId()
   const groupRef = useRef<HTMLDivElement | null>(null)
-  const feAvailable = canSelectSkillBoardCategory('fe')
-  const aiAvailable = canSelectSkillBoardCategory('ai')
 
   const selectCategory = useCallback(
     (category: SkillBoardCategory) => {
@@ -42,36 +42,35 @@ export function SkillCategorySelector({
   const focusCategoryButton = (category: SkillBoardCategory) => {
     const buttons = groupRef.current?.querySelectorAll<HTMLButtonElement>('button')
     if (!buttons?.length) return
-    const target = category === 'fe' ? buttons[0] : buttons[1]
+    const target = buttons[SKILL_BOARD_CATEGORIES.indexOf(category)]
     // Disabled segments are not focusable — keep focus on the active control.
     if (!target || target.disabled) return
     target.focus()
   }
 
+  const moveTo = (category: SkillBoardCategory | undefined) => {
+    if (!category) return
+    selectCategory(category)
+    focusCategoryButton(category)
+  }
+
   const onGroupKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = SKILL_BOARD_CATEGORIES.indexOf(activeCategory)
+    const last = SKILL_BOARD_CATEGORIES.length - 1
+    let target: SkillBoardCategory | undefined
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      event.preventDefault()
-      selectCategory('ai')
-      focusCategoryButton('ai')
+      target = SKILL_BOARD_CATEGORIES[Math.min(index + 1, last)]
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      target = SKILL_BOARD_CATEGORIES[Math.max(index - 1, 0)]
+    } else if (event.key === 'Home') {
+      target = SKILL_BOARD_CATEGORIES[0]
+    } else if (event.key === 'End') {
+      target = SKILL_BOARD_CATEGORIES[last]
+    } else {
       return
     }
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      selectCategory('fe')
-      focusCategoryButton('fe')
-      return
-    }
-    if (event.key === 'Home') {
-      event.preventDefault()
-      selectCategory('fe')
-      focusCategoryButton('fe')
-      return
-    }
-    if (event.key === 'End') {
-      event.preventDefault()
-      selectCategory('ai')
-      focusCategoryButton('ai')
-    }
+    event.preventDefault()
+    moveTo(target)
   }
 
   return (
@@ -91,38 +90,29 @@ export function SkillCategorySelector({
       <span id={labelId} className="skills-keyboard-a11y">
         {CATEGORY_COPY.groupLabel}
       </span>
-      <button
-        type="button"
-        className={[
-          'skills-category-seg__btn',
-          activeCategory === 'fe' ? 'skills-category-seg__btn--active' : '',
-          activeCategory === 'fe' ? 'skills-category-seg__btn--fe' : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        aria-pressed={activeCategory === 'fe'}
-        aria-label={CATEGORY_COPY.boards.fe.ariaLabel}
-        disabled={!feAvailable || (locked && activeCategory !== 'fe')}
-        onClick={() => selectCategory('fe')}
-      >
-        {CATEGORY_COPY.boards.fe.label}
-      </button>
-      <button
-        type="button"
-        className={[
-          'skills-category-seg__btn',
-          activeCategory === 'ai' ? 'skills-category-seg__btn--active' : '',
-          activeCategory === 'ai' ? 'skills-category-seg__btn--ai' : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        aria-pressed={activeCategory === 'ai'}
-        aria-label={CATEGORY_COPY.boards.ai.ariaLabel}
-        disabled={!aiAvailable || (locked && activeCategory !== 'ai')}
-        onClick={() => selectCategory('ai')}
-      >
-        {CATEGORY_COPY.boards.ai.label}
-      </button>
+      {SKILL_BOARD_CATEGORIES.map((category) => {
+        const active = activeCategory === category
+        const copy = CATEGORY_COPY.boards[category]
+        return (
+          <button
+            key={category}
+            type="button"
+            className={[
+              'skills-category-seg__btn',
+              active ? 'skills-category-seg__btn--active' : '',
+              active ? `skills-category-seg__btn--${category}` : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            aria-pressed={active}
+            aria-label={copy?.ariaLabel}
+            disabled={!canSelectSkillBoardCategory(category) || (locked && !active)}
+            onClick={() => selectCategory(category)}
+          >
+            {copy?.label}
+          </button>
+        )
+      })}
     </div>
   )
 }

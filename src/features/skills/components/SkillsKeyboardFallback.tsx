@@ -2,6 +2,7 @@ import { skillsContent } from '../../../content'
 import type { SkillEngageOptions } from '../lib/skillEngagement'
 import {
   getSkillsForBoard,
+  skillGroupLabel,
   type SkillBoardCategory,
   type SkillId,
 } from '../model/skillsConfig'
@@ -45,7 +46,7 @@ export function SkillsKeyboardFallback({
         const groupSkills = skills.filter((skill) => skill.group === group)
         return (
           <div key={group} className="skills-fallback__group">
-            <h3 className="skills-fallback__heading">{skillsContent.groups[group]}</h3>
+            <h3 className="skills-fallback__heading">{skillGroupLabel(group)}</h3>
             <ul className="skills-fallback__list">
               {groupSkills.map((skill) => {
                 const selected = selectedSkillId === skill.id

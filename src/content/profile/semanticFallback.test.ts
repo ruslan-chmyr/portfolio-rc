@@ -19,7 +19,10 @@ describe('semantic fallback', () => {
       expect(html).toMatch(new RegExp(`<h2 id="fallback-[a-z]+">${heading}</h2>`))
     }
     expect(html).toContain('Frontend fixture lead.')
-    expect(html).toContain('<dt>Frontend Skill</dt><dd>Frontend skill description.</dd>')
+    // Skills grouped by the profile's boards, with the keyboard's copy.
+    expect(html).toContain('<h3>Frontend Board</h3><dl><dt>Frontend typescript</dt><dd>Frontend typescript description.</dd>')
+    // Copy for a skill on no board is not rendered.
+    expect(html).not.toContain('Frontend Skill')
     expect(html).toContain('<h3>Frontend Story</h3>')
     expect(html).toContain('<h3>Fixture Role · Fixture Co</h3>')
     expect(html).toContain('<time datetime="2024-01">Jan 2024 – Present</time>')

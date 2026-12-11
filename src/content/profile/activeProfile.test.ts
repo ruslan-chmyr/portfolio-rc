@@ -37,7 +37,7 @@ describe('active profile (real content)', () => {
 
   it('keeps visible titles and SEO metadata consistent', () => {
     const { jobTitle, seo } = resolved.manifest
-    expect(heroTitle(aboutContent.heroWords)).toBe(jobTitle)
+    expect(heroTitle(aboutContent.heroLines)).toBe(jobTitle)
     expect(seo.title).toBe(`${siteContent.name} — ${jobTitle}`)
     expect(seo.openGraph.title).toBe(seo.title)
     expect(renderTitle({ profile: resolved })).toContain(jobTitle)
@@ -50,7 +50,7 @@ describe('active profile (real content)', () => {
     expect(html).toContain(text(aboutContent.intro.lead))
     for (const entry of experienceContent.entries) expect(html).toContain(text(entry.summary))
     for (const id of PROJECT_BOOK_ORDER) expect(html).toContain(`<h3>${text(projectCaseStudies[id]!.title)}</h3>`)
-    for (const story of Object.values(storiesContent.items)) expect(html).toContain(text(story.title))
+    for (const story of Object.values(storiesContent.items)) expect(html).toContain(text(story!.title))
     expect(html.includes('>Resume<')).toBe(activeProfile.resumeUrl !== '')
   })
 
@@ -74,7 +74,7 @@ describe('draft isolation', () => {
       return statSync(path).isDirectory() ? files(path) : [path]
     })
 
-  it('keeps the unpublished fullstack scaffold out of production builds', () => {
+  it('keeps the draft fullstack profile out of production builds', () => {
     expect(() =>
       resolvePortfolioProfile({
         env: { VITE_PORTFOLIO_PROFILE: 'fullstack', PORTFOLIO_DEPLOYMENT: 'production' },

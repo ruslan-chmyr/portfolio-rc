@@ -32,7 +32,7 @@ export const StoryExpandedCard = forwardRef<HTMLElement, StoryExpandedCardProps>
   ) {
     const categoryLabel = storyCategoryLabel(story.category)
     const related = story.relatedSkillIds
-      .map((id) => getSkill(id))
+      .map((id) => getSkill(id, story.category))
       .filter((skill): skill is NonNullable<typeof skill> => Boolean(skill))
 
     return (

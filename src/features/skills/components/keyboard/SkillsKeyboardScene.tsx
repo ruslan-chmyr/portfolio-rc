@@ -286,7 +286,8 @@ export function SkillsKeyboardScene({
                 <KeyboardBody bounds={chassisBounds} />
                 <group position={[0, 0.28, 0]}>
                   {keys.map((key) => {
-                    const skill = getSkill(key.skillId as SkillId)
+                    const skill = getSkill(key.skillId as SkillId, displayCategory)
+                    if (!skill) return null
                     return (
                       <Keycap
                         key={key.id}

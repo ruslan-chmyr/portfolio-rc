@@ -83,7 +83,47 @@ export function composeCaseStudy<F extends ProjectFacts, C extends ProjectCopy>(
   }
 }
 
-/** The About hero words read together, e.g. "Senior Frontend Engineer". */
-export function heroTitle(words: { seniority: string; discipline: string; role: string }): string {
-  return `${words.seniority} ${words.discipline} ${words.role}`
+type SkillCopyFields = { name: string; shortLabel: string; description: string }
+
+/** `skills.json` item: shared copy, optionally refined per board. */
+export type SkillCopyItem = SkillCopyFields & {
+  boards?: Partial<Record<string, Partial<SkillCopyFields>>>
+}
+
+/**
+ * The profile's keyboard boards, in display order: the keys of `skills.json`
+ * `categories.boards`, each one a board the code knows.
+ */
+export function selectSkillBoards<Board extends string>(
+  boards: object,
+  known: readonly Board[],
+): Board[] {
+  const keys = Object.keys(boards)
+  const unknown = keys.filter((key) => !(known as readonly string[]).includes(key))
+  if (keys.length === 0 || unknown.length > 0) {
+    throw new ContentCompositionError(
+      `skills.json categories.boards must list known boards (${known.join(', ')}); got: ${keys.join(', ') || 'none'}.`,
+    )
+  }
+  return keys as Board[]
+}
+
+/**
+ * A skill's copy as shown on one board: the shared copy plus that board's
+ * overrides (e.g. TypeScript described from the backend side on BE).
+ */
+export function composeSkillCopy(
+  id: string,
+  board: string,
+  items: Readonly<Record<string, SkillCopyItem | undefined>>,
+): SkillCopyFields {
+  const item = items[id]
+  if (!item) throw new ContentCompositionError(`skills.json has no copy for skill "${id}" on board "${board}".`)
+  const { boards, ...shared } = item
+  return { ...shared, ...boards?.[board] }
+}
+
+/** The About hero lines read together, e.g. "Senior Frontend Engineer" or "Full Stack Engineer". */
+export function heroTitle(lines: { lineOne: string; lineTwo: string; lineThree: string }): string {
+  return `${lines.lineOne} ${lines.lineTwo} ${lines.lineThree}`
 }

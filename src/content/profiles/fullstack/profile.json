@@ -1,4 +1,30 @@
 {
   "id": "fullstack",
-  "status": "draft"
+  "status": "draft",
+  "jobTitle": "Full Stack Engineer",
+  "seo": {
+    "title": "Ruslan Chmyr — Full Stack Engineer",
+    "description": "Software engineer with 7+ years of commercial frontend experience, expanding into backend development, full-stack architecture, product engineering, and AI automation.",
+    "openGraph": {
+      "title": "Ruslan Chmyr — Full Stack Engineer",
+      "description": "Frontend architecture, backend engineering, end-to-end application development, and AI-powered automation.",
+      "type": "website",
+      "image": null
+    },
+    "twitter": {
+      "card": "summary"
+    }
+  },
+  "structuredData": {
+    "knowsAbout": [
+      "Full Stack Architecture",
+      "Frontend Architecture",
+      "Backend Development",
+      "Product Engineering",
+      "AI Automation",
+      "React",
+      "TypeScript",
+      "Node.js"
+    ]
+  }
 }

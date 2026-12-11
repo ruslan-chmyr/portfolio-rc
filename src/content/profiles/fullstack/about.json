@@ -1,0 +1,24 @@
+{
+  "heroLines": {
+    "lineOne": "Full",
+    "lineTwo": "Stack",
+    "lineThree": "Engineer"
+  },
+  "greeting": {
+    "text": "Hi, I'm Ruslan",
+    "emoji": "👋"
+  },
+  "intro": {
+    "lead": "I'm a Full Stack Engineer with a strong foundation in frontend architecture and 7+ years of commercial frontend experience, focused on building scalable, maintainable, and intuitive digital products.",
+    "detail": "My engineering approach combines frontend architecture, backend development, performance optimization, and AI-powered automation, with an emphasis on end-to-end product development and technical ownership."
+  },
+  "expertise": {
+    "primary": "Full Stack Development · System Design · AI Automation",
+    "secondary": "Frontend Architecture / Backend Systems / Product Engineering"
+  },
+  "portrait": {
+    "alt": "Ruslan Chmyr",
+    "caption": "Portrait of Ruslan Chmyr"
+  },
+  "scrollLabel": "Scroll"
+}

@@ -34,7 +34,14 @@ export type FallbackContent = {
       tags?: readonly string[]
     }[]
   }
-  skills: { items: Readonly<Record<string, { name: string; description: string }>> }
+  /** The profile's keyboard boards in order, each with its skills' composed copy. */
+  skills: {
+    boards: readonly {
+      id: string
+      title: string
+      skills: readonly { name: string; description: string }[]
+    }[]
+  }
   stories: {
     panel: { ariaLabel: string }
     detail: { sections: { challenge: string; approach: string; outcome: string } }
@@ -99,9 +106,14 @@ export function renderSemanticFallback(c: FallbackContent): string {
   const skills = section(
     'skills',
     s.expertise.title,
-    `<dl>${Object.values(c.skills.items)
-      .map((skill) => `<dt>${e(skill.name)}</dt>${skill.description ? `<dd>${e(skill.description)}</dd>` : ''}`)
-      .join('')}</dl>`,
+    c.skills.boards
+      .map(
+        (board) =>
+          `<h3>${e(board.title)}</h3><dl>${board.skills
+            .map((skill) => `<dt>${e(skill.name)}</dt>${skill.description ? `<dd>${e(skill.description)}</dd>` : ''}`)
+            .join('')}</dl>`,
+      )
+      .join(''),
   )
 
   const labels = c.stories.detail.sections

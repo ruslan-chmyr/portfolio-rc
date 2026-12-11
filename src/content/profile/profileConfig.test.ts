@@ -172,12 +172,12 @@ describe('profile completeness and cross-references', () => {
 
   it('names missing nested fields across profile files', () => {
     const tree = fixtureContentTree()
-    const about = tree['profiles/frontend/about.json'] as { intro: { lead: string }; heroWords: { role?: string } }
+    const about = tree['profiles/frontend/about.json'] as { intro: { lead: string }; heroLines: { lineThree?: string } }
     about.intro.lead = ' '
-    delete about.heroWords.role
+    delete about.heroLines.lineThree
     ;(tree['profiles/frontend/stories.json'] as { panel: object }).panel = {}
     expect(() => resolveWith(PRODUCTION, 'production', tree)).toThrow(
-      /about\.json heroWords\.role.*about\.json intro\.lead.*stories\.json panel\.ariaLabel/,
+      /about\.json heroLines\.lineThree.*about\.json intro\.lead.*stories\.json panel\.ariaLabel/,
     )
   })
 
@@ -201,10 +201,10 @@ describe('profile completeness and cross-references', () => {
     )
   })
 
-  it('requires the hero words to match the job title', () => {
+  it('requires the hero lines to match the job title', () => {
     const tree = fixtureContentTree()
     ;(tree['profiles/frontend/profile.json'] as { jobTitle: string }).jobTitle = 'Staff Engineer'
-    expect(() => resolveWith(PRODUCTION, 'production', tree)).toThrow(/hero words .* do not match .*jobTitle/)
+    expect(() => resolveWith(PRODUCTION, 'production', tree)).toThrow(/hero lines .* do not match .*jobTitle/)
   })
 
   it('rejects a manifest-only scaffold (the shape of the real fullstack draft)', () => {

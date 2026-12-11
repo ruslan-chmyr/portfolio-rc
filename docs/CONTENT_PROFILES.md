@@ -7,7 +7,7 @@ no profile switch in the UI, and every profile uses the same URL.
 | Profile | Status | Notes |
 | --- | --- | --- |
 | `frontend` | published | Default. Senior Frontend Engineer, the current site. |
-| `fullstack` | draft | Placeholder only. It has no content and cannot be built. |
+| `fullstack` | draft | Complete draft: Full Stack Engineer (no seniority level) with an FE / BE / AI keyboard. Builds for development and preview only (noindex). |
 
 ## Directory structure
 
@@ -27,14 +27,15 @@ src/content/
 ├── profiles/
 │   ├── frontend/               # Published profile
 │   │   ├── profile.json        # Manifest: status, jobTitle, seo, structuredData
-│   │   ├── about.json          # Hero words, greeting, intro, expertise
+│   │   ├── about.json          # Hero lines, greeting, intro, expertise
 │   │   ├── intro.json          # Intro caption
-│   │   ├── skills.json         # Keyboard skill copy and FE / AI board labels
+│   │   ├── skills.json         # Boards (FE / AI), group labels, keyboard skill copy
 │   │   ├── stories.json        # Engineering Stories copy
 │   │   ├── experience.json     # Summary and tags per experience entry id
 │   │   ├── projects.json       # order (selection) and per-project copy
 │   │   └── assets/             # Optional: Open Graph image
-│   └── fullstack/              # Draft placeholder (manifest + README only)
+│   └── fullstack/              # Draft profile: same files, FE / BE / AI boards,
+│                               # six stories; README lists draft content
 ├── profile/
 │   ├── profileConfig.ts        # Ids, contracts, validation, the single resolver
 │   ├── composeContent.ts       # How shared facts and profile overrides combine
@@ -60,10 +61,59 @@ facts. Overrides are explicit and limited to these fields, combined by
 `experienceContent`, `projectCaseStudies` and the rest), so components don't
 know that profiles exist.
 
-The About hero words use profile-neutral keys: `heroWords.seniority`,
-`heroWords.discipline` and `heroWords.role`, for example
-Senior / Frontend / Engineer. Read together they must equal `profile.json`
-`jobTitle`; the build checks this.
+The About hero is three neutral lines, `heroLines.lineOne`, `lineTwo` and
+`lineThree`, for example Senior / Frontend / Engineer or
+Full / Stack / Engineer. They fill the same three animated slots. Read
+together they must equal `profile.json` `jobTitle`; the build checks this.
+
+## Running each profile
+
+| Goal | Command |
+| --- | --- |
+| Frontend, local dev | `npm run dev` (or `VITE_PORTFOLIO_PROFILE=frontend npm run dev` when `.env` selects another profile) |
+| Full Stack, local dev | `VITE_PORTFOLIO_PROFILE=fullstack npm run dev` |
+| Frontend, production build | `npm run build` (indexable only on a production deployment with `siteUrl`) |
+| Full Stack, preview build (noindex) | `VITE_PORTFOLIO_PROFILE=fullstack npm run build:preview`, then `npm run preview` |
+| Full Stack, Vercel preview | Set `VITE_PORTFOLIO_PROFILE=fullstack` for the Preview environment |
+| Tests against the Full Stack profile | `VITE_PORTFOLIO_PROFILE=fullstack npm test` |
+| Type-check every profile's JSON | `npm run typecheck:profiles` |
+
+A shell variable wins over `.env`, so `VITE_PORTFOLIO_PROFILE=frontend npm
+run build` builds the Frontend profile even if `.env` selects `fullstack`.
+
+`VITE_PORTFOLIO_PROFILE=fullstack npm run build` fails on purpose: the
+profile is a draft. `VITE_FULLSTACK_RESUME_URL` may stay empty for previews
+(no Resume link is rendered).
+
+## The Full Stack draft
+
+Same contracts and files as the Frontend profile; only presentation differs.
+
+- **Title:** "Full Stack Engineer", level-neutral, used for the hero
+  (Full / Stack / Engineer), `jobTitle`, the HTML and Open Graph titles
+  ("Ruslan Chmyr — Full Stack Engineer"), JSON-LD `jobTitle` and the fallback
+  `<h1>`.
+- **About:** draft intro, detail and expertise lines. They keep "7+ years of
+  commercial frontend experience" and do not claim Full Stack years.
+- **Skills:** three boards, FE / BE / AI. FE and AI are identical to the
+  Frontend profile. BE holds 19 draft topics in four groups (Runtime &
+  Frameworks, Database & Storage, API & Security, Infrastructure &
+  Engineering). `typescript`, `rest-apis` and `cicd` reuse their FE ids and
+  carry BE-specific descriptions through `items.<id>.boards.be`. Long BE
+  names use short keycap legends (PG, Valid, Test, BE System); the
+  inspection panel shows the full name.
+- **Stories:** the four commercial stories, unchanged, plus two draft BE
+  stories (API & Application Architecture, Data Modeling & Persistence),
+  ordered FE, BE, AI.
+- **Experience / Projects:** same employers, dates, titles, selection,
+  order, images and NDA notices. Only small wording changes (for example
+  "API-driven Back Office interfaces", "API Integration" tag); no backend
+  responsibilities are added.
+- **SEO:** "Ruslan Chmyr — Full Stack Engineer"; same canonical URL and
+  Person `@id` as the Frontend profile; always noindex while draft.
+
+Draft content that needs confirmation before publishing is listed in
+`profiles/fullstack/README.md`.
 
 ## Configuration
 
@@ -75,7 +125,10 @@ Senior / Frontend / Engineer. Read together they must equal `profile.json`
 | `PORTFOLIO_DEPLOYMENT` | `production` \| `preview` \| `development`. Unset = `VERCEL_ENV`, else `unknown`. |
 
 Set them in the shell, in `.env` / `.env.local`, or in the hosting
-provider's build settings. See `.env.example`.
+provider's build settings. See `.env.example`, the only tracked env file:
+`.env` and `.env.*` are git-ignored, so a local profile choice (for example
+`VITE_PORTFOLIO_PROFILE=fullstack`) never reaches other checkouts. A clean
+checkout builds the Frontend profile.
 
 ### Single resolution
 
@@ -95,8 +148,34 @@ feeds all of the following:
 - **The build output:** the Open Graph image, `robots.txt` and `sitemap.xml`.
 - **Vitest:** `vitest.config.ts` uses the same plugin.
 
-TypeScript checks `@profile/*` against `profiles/frontend/` (`tsconfig.app.json`
-`paths`). A new profile must use the same file shapes.
+`tsc -b` checks `@profile/*` against `profiles/frontend/` (`tsconfig.app.json`
+`paths`). `npm run typecheck:profiles` (`scripts/typecheck-profiles.mjs`)
+type-checks the app once per profile directory with a generated tsconfig that
+extends `tsconfig.app.json` and only re-points `@profile/*`; new profiles are
+picked up automatically. A new profile must use the same file shapes. Profile-specific
+records (`skills.json` boards, groups and items, `stories.json` items and
+category labels) are partial in the types; `realProfiles.test.ts` checks that
+each profile covers what its boards and stories use.
+
+### Shared catalogs vs profile content
+
+- **Shared catalogs (code, every build):** `skillCatalog.ts` (board kinds;
+  per board the key ids, colors, widths, groups and icon keys) and
+  `storyCatalog.ts` (story ids, order, board, cover, related skills). They
+  hold no copy, and a Frontend build includes the BE key and story
+  definitions unused. This is accepted; there is no build flag to strip them.
+- **Profile content (only the active profile is bundled):** which boards and
+  stories a profile shows, every visible string (skill names, legends,
+  descriptions, group and board labels, story text), `profile.json`
+  metadata and positioning copy. A Frontend build contains no Full Stack copy,
+  metadata or positioning.
+
+Skill copy is composed in one place, `composeSkillCopy` in
+`composeContent.ts`: an item's shared copy plus `items.<id>.boards.<board>`.
+The keyboard (`skillsConfig.ts`) and the build-time semantic fallback both use
+it with the same catalog. `getSkill(id, board)` returns only that board's
+definition (`undefined` if the board is inactive or lacks the skill);
+`getSkill(id)` returns the first active board's definition.
 
 ## Validation and publication
 
@@ -115,7 +194,8 @@ stops, when:
   entry has no summary or tags, an override points at an unknown entry, a
   selected project has no shared facts or incomplete copy, or the same
   project is selected twice.
-- The hero words don't match `jobTitle`.
+- The hero lines don't match `jobTitle`.
+- A keyboard board in `skills.json` has no `label`, `ariaLabel` or `title`.
 - A resume URL or `siteUrl` isn't valid HTTPS. These are parsed with the URL
   API: `siteUrl` must be a bare origin, and credentials are rejected.
 - A declared Open Graph image doesn't exist, or isn't png, jpg or webp.
@@ -189,32 +269,26 @@ URL.
    up noindex.
 4. Deploy `dist/`.
 
-## Activating the Full Stack profile
+## Publishing the Full Stack profile
 
-1. Write the content from confirmed facts only. Copy the structure of
-   `profiles/frontend/`:
-   - **About:** `about.json`, with `heroWords.discipline` for example
-     "Full Stack".
-   - **Intro:** `intro.json`.
-   - **Skills:** `skills.json`.
-   - **Engineering Stories:** `stories.json`.
-   - **Experience:** `experience.json`, a summary and tags for every shared
-     entry id.
-   - **Projects:** `projects.json`, with the selection and copy.
-2. Fill in `profile.json`: `jobTitle` (equal to the hero words), `seo`,
-   `structuredData.knowsAbout`, and the Open Graph image if one exists.
+The content is complete but is a draft. To publish it:
+
+1. Confirm or rewrite every item in `profiles/fullstack/README.md` from
+   confirmed facts: the intro and expertise copy, the BE skills (keep only
+   real experience) and the two draft BE stories (replace "Draft learning
+   scenario" outcomes with real ones, or remove the stories).
+2. Review `profile.json`: `jobTitle` (equal to the hero lines), `seo`,
+   `structuredData.knowsAbout`, and add an Open Graph image if one exists.
 3. Set `VITE_FULLSTACK_RESUME_URL` if there is a resume.
 4. Add any new projects as shared facts in `en/projects/<id>.json` and in
    `PROJECT_IDS` / `PROJECT_ACCENTS` (`projectBookData.ts`).
-5. Check the code-level assumptions below that the new content touches.
-6. Preview with `VITE_PORTFOLIO_PROFILE=fullstack npm run dev`,
-   `npm run build:preview` or a Vercel preview deployment. To type-check the
-   new JSON shapes, temporarily point the `@profile/*` path in
-   `tsconfig.app.json` at `profiles/fullstack/*` and run `npx tsc -b`.
-   Run `VITE_PORTFOLIO_PROFILE=fullstack npm test`: `activeProfile.test.ts`
-   checks the new content against the code-level skill and story ids.
-7. Set `"status": "published"`, switch the production environment variable,
-   and follow the SEO migration checklist in `docs/SEO.md`.
+5. Check:
+   - `VITE_PORTFOLIO_PROFILE=fullstack npm test`;
+   - `npm run typecheck:profiles`;
+   - a preview deployment in a real browser.
+6. Set `"status": "published"`, switch the production
+   `VITE_PORTFOLIO_PROFILE`, and follow the SEO migration checklist in
+   `docs/SEO.md`.
 
 ### Code-level assumptions
 
@@ -223,14 +297,32 @@ These are the extension points to check before a new profile can use them:
 
 | Area | Where it is fixed | What a new profile needs |
 | --- | --- | --- |
-| About hero words | `AboutIntroTypography.tsx` (three animated slots) | Exactly three words (`seniority`, `discipline`, `role`); long words need a visual check at 1280×720 |
-| Keyboard skills | `SkillId` and the keyboard layout in `skillsConfig.ts` | `skills.json` must cover every `SkillId`; new or removed skills change the keyboard geometry in code |
-| FE / AI boards | `SKILL_BOARD_CATEGORIES` | Labels are profile copy; adding a board is a code change |
-| Engineering Stories | `storiesConfig.ts` (ids, order, cover, related skills) | `stories.json` must cover every story id; related skills are mapped in code |
+| About hero | `AboutIntroTypography.tsx` (three animated slots) | Exactly three lines (`lineOne`, `lineTwo`, `lineThree`); long lines need a visual check at 1280×720 |
+| Keyboard boards | `KNOWN_SKILL_BOARD_CATEGORIES` and `SKILL_CATALOG` in `skillCatalog.ts` (keys, colors, widths, groups per board) | `skills.json` `categories.boards` chooses the boards; its key order is the control order. A new board kind is a code change |
+| Keyboard skills | `skillCatalog.ts`; placement in `keyboardLayout.ts` (5 × 4) | `skills.json` `items` must cover every skill on its boards, and `groups` every group they use; each board must fill 20 cells. One id may sit on several boards; `items.<id>.boards.<board>` refines its copy there |
+| Engineering Stories | `STORY_CATALOG` in `storyCatalog.ts` (ids, order, board, cover, related skills) | A profile shows the stories it has copy for, in catalog order. A story's board must be one of the profile's boards, and its related skills must be on that board; `categoryLabels` must cover its board |
 | Experience years | Shared `en/experience.json` | Nothing; the timeline years come from shared facts |
 | Projects Book | `PROJECT_IDS`, `PROJECT_ACCENTS`; page count follows `order` | Selected ids must exist; the texture cache is in memory and keyed by id, so a build-time switch can't serve stale pages |
 | Resume | `VITE_<PROFILE>_RESUME_URL` | Set the variable; unset hides the link |
 | Metadata | `profile/seo.ts` | Set `profile.json` `seo` and `structuredData` |
+
+## Required checks (CI)
+
+Run these before merging any content or profile change. They pass with no
+env file, so a clean CI checkout needs no configuration:
+
+```sh
+npx tsc -b
+npm run typecheck:profiles                      # every profile's JSON against the contracts
+npm run lint
+VITE_PORTFOLIO_PROFILE=frontend npm test
+VITE_PORTFOLIO_PROFILE=fullstack npm test
+VITE_PORTFOLIO_PROFILE=frontend npm run build
+VITE_PORTFOLIO_PROFILE=fullstack npm run build:preview   # drafts: preview only
+```
+
+`npm run typecheck:profiles` should be a required check: `tsc -b` alone only
+sees the Frontend profile's JSON.
 
 ## Tests
 
@@ -257,6 +349,16 @@ marker shows up where it shouldn't.
     links;
   - only the active profile is rendered;
   - the fallback is visible without JavaScript.
+- **`realProfiles.test.ts`:** the real content of every profile in one run,
+  against the code-level catalogs:
+  - each profile's boards (FE / AI, FE / BE / AI), skill copy, group
+    labels and a full 20-cell layout per board;
+  - stories, their boards and related skills;
+  - development and preview resolution (noindex) for both profiles; the
+    Full Stack draft rejected for production;
+  - Full Stack metadata, fallback and resume variable; shared identity;
+  - no backend draft content in the Frontend profile; no invented backend
+    work in Full Stack experience and projects.
 - **`activeProfile.test.ts`:** the real content of the active profile,
   independent of configuration:
   - the visible titles, SEO and fallback all match;

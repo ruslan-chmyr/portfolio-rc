@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createElement } from 'react'
+import { activeProfile } from '../../../content/profile/activeProfile'
 import {
   DEFAULT_SKILL_BOARD_CATEGORY,
+  SKILL_BOARD_CATEGORIES,
   SKILL_BOARD_CATEGORY_CONFIG,
   SKILLS,
   canSelectSkillBoardCategory,
   getBoardKeyLayout,
+  getSkill,
   getSkillMapCoverage,
   getSkillsForBoard,
   skills,
@@ -19,18 +22,30 @@ import {
   resolveKeyboardLayout,
 } from './keyboardLayout'
 import { getSkillVisual } from './skillVisuals'
-import { hasSkillDescription, resolveSkillSelection } from '../lib/skillSelection'
+import {
+  hasSkillDescription,
+  resolveInspectedSkill,
+  resolveSkillSelection,
+} from '../lib/skillSelection'
 import { SkillInspection } from '../components/SkillInspection'
 
 describe('skillsConfig boards', () => {
-  it('defaults to FE and exposes only FE / AI boards', () => {
+  it('defaults to FE and exposes the profile boards in order (FE / AI, or FE / BE / AI)', () => {
+    const expected = activeProfile.id === 'fullstack' ? ['fe', 'be', 'ai'] : ['fe', 'ai']
     expect(DEFAULT_SKILL_BOARD_CATEGORY).toBe('fe')
-    expect(SKILL_BOARD_CATEGORY_CONFIG.fe.enabled).toBe(true)
-    expect(SKILL_BOARD_CATEGORY_CONFIG.ai.enabled).toBe(true)
-    expect(Object.keys(SKILL_BOARD_CATEGORY_CONFIG)).toEqual(['fe', 'ai'])
-    expect(canSelectSkillBoardCategory('fe')).toBe(true)
-    expect(canSelectSkillBoardCategory('ai')).toBe(true)
-    expect(Object.keys(skills)).toEqual(['fe', 'ai'])
+    expect(SKILL_BOARD_CATEGORIES).toEqual(expected)
+    expect(Object.keys(SKILL_BOARD_CATEGORY_CONFIG)).toEqual(expected)
+    expect(Object.keys(skills)).toEqual(expected)
+    for (const board of expected) {
+      expect(SKILL_BOARD_CATEGORY_CONFIG[board as 'fe']?.enabled).toBe(true)
+      expect(canSelectSkillBoardCategory(board as 'fe')).toBe(true)
+    }
+    if (activeProfile.id === 'frontend') {
+      // Backend board stays out of the Frontend profile entirely.
+      expect(canSelectSkillBoardCategory('be')).toBe(false)
+      expect(getSkillsForBoard('be')).toEqual([])
+      expect(SKILLS.nestjs).toBeUndefined()
+    }
   })
 
   it('includes exactly the approved FE skills', () => {
@@ -97,11 +112,11 @@ describe('skillsConfig boards', () => {
       expect(skill.description.trim().length).toBeGreaterThan(20)
       expect(skill.description).not.toMatch(/%|\byears?\b|\bproficien/i)
     }
-    expect(SKILLS.typescript.description).toContain('type-safe applications')
-    expect(SKILLS.react.description).toContain('Architecting complex React interfaces')
-    expect(SKILLS['system-design'].description).toContain('scalable frontend systems')
-    expect(SKILLS.n8n.description).toContain('multi-step AI automations')
-    expect(SKILLS.mcp.description).toContain('Model Context Protocol')
+    expect(SKILLS.typescript!.description).toContain('type-safe applications')
+    expect(SKILLS.react!.description).toContain('Architecting complex React interfaces')
+    expect(SKILLS['system-design']!.description).toContain('scalable frontend systems')
+    expect(SKILLS.n8n!.description).toContain('multi-step AI automations')
+    expect(SKILLS.mcp!.description).toContain('Model Context Protocol')
   })
 })
 
@@ -121,7 +136,7 @@ describe('variable-width macropad placement', () => {
     expect(virtualization?.span).toBe(2)
     expect(virtualization?.row).toBe(2)
     expect(virtualization?.col).toBe(3)
-    expect(SKILLS.virtualization.shortLabel).toBe('Virtualization')
+    expect(SKILLS.virtualization!.shortLabel).toBe('Virtualization')
 
     const wideAi = ai.filter((key) => key.span === 2).map((key) => key.skillId)
     expect(wideAi).toEqual([
@@ -225,5 +240,92 @@ describe('skill selection + inspection', () => {
     )
     expect(withoutIcon).toContain('System Design')
     expect(withoutIcon).not.toContain('skills-inspection__icon')
+  })
+})
+
+describe('strict board-specific lookup', () => {
+  it('restricts an explicit board lookup to that board', () => {
+    expect(getSkill('react', 'fe')?.name).toBe('React')
+    expect(getSkill('react', 'ai')).toBeUndefined()
+    expect(getSkill('n8n', 'fe')).toBeUndefined()
+    expect(getSkill('nestjs', 'fe')).toBeUndefined()
+    // Without a board: the global lookup of the active boards.
+    expect(getSkill('n8n')?.name).toBe('n8n')
+  })
+
+  it('returns nothing for an inactive board or a skill on no active board', () => {
+    if (activeProfile.id === 'frontend') {
+      expect(getSkill('typescript', 'be')).toBeUndefined()
+      expect(getSkill('nestjs')).toBeUndefined()
+      expect(getSkill('nestjs', 'be')).toBeUndefined()
+    }
+    expect(getSkill('typescript', 'fe')).toBe(SKILLS.typescript)
+  })
+
+  it('keeps the flat lookup in board then key order, without duplicates', () => {
+    const expected = SKILL_BOARD_CATEGORIES.flatMap((board) => getSkillsForBoard(board).map((s) => s.id))
+    expect(Object.keys(SKILLS)).toEqual([...new Set(expected)])
+    expect(Object.keys(SKILLS).slice(0, 3)).toEqual(['typescript', 'javascript', 'react'])
+  })
+
+  it('derives visuals from the board definition', () => {
+    expect(getSkillVisual('react', 'fe')).toEqual(getSkillVisual(getSkill('react', 'fe')!))
+    expect(getSkillVisual('typescript', 'fe').iconUrl).toBeTruthy()
+  })
+})
+
+describe('board-aware inspection', () => {
+  it('resolves the selected skill on the active board and clears non-related keys', () => {
+    expect(resolveInspectedSkill(null, 'fe', null)).toBeNull()
+    expect(resolveInspectedSkill('react', 'fe', null)?.name).toBe('React')
+    expect(resolveInspectedSkill('react', 'fe', new Set(['typescript']))).toBeNull()
+    expect(resolveInspectedSkill('typescript', 'fe', null)).toBe(getSkill('typescript', 'fe'))
+  })
+})
+
+describe.runIf(activeProfile.id === 'fullstack')('backend board (fullstack profile)', () => {
+  it('fills the macropad with the draft backend skills, BE between FE and AI', () => {
+    expect(SKILL_BOARD_CATEGORIES).toEqual(['fe', 'be', 'ai'])
+    const be = getSkillsForBoard('be')
+    expect(be.map((skill) => skill.name)).toEqual([
+      'Node.js', 'NestJS', 'Express', 'TypeScript',
+      'PostgreSQL', 'SQL', 'Prisma', 'Redis',
+      'REST APIs', 'GraphQL', 'JWT', 'OAuth 2.0', 'Validation',
+      'Docker', 'CI/CD', 'Backend Testing', 'Queues', 'Logging', 'Backend System Design',
+    ])
+    expect(getSkillMapCoverage('be').complete).toBe(true)
+    expect(new Set(be.map((skill) => skill.group))).toEqual(
+      new Set(['runtime', 'database', 'api-security', 'infrastructure']),
+    )
+  })
+
+  it('reuses stable ids across boards with board-specific copy', () => {
+    for (const id of ['typescript', 'rest-apis', 'cicd'] as const) {
+      const fe = getSkill(id, 'fe')!
+      const be = getSkill(id, 'be')!
+      expect(be.name).toBe(fe.name)
+      expect(be.description).not.toBe(fe.description)
+      expect(be.group).not.toBe(fe.group)
+      // The board-agnostic lookup keeps the first (Frontend) board's definition.
+      expect(SKILLS[id]).toBe(fe)
+    }
+    expect(getSkill('nestjs', 'fe')).toBeUndefined()
+    expect(getSkill('nestjs', 'ai')).toBeUndefined()
+    expect(getSkill('nestjs', 'be')?.name).toBe('NestJS')
+    // Keycaps keep the full name for inspection.
+    expect(getSkill('postgresql', 'be')).toMatchObject({ name: 'PostgreSQL', shortLabel: 'PG' })
+    expect(getSkill('backend-system-design', 'be')).toMatchObject({
+      name: 'Backend System Design',
+      shortLabel: 'BE System',
+    })
+    expect(resolveInspectedSkill('typescript', 'be', null)?.description).toBe(
+      getSkill('typescript', 'be')!.description,
+    )
+  })
+
+  it('selects backend skills only on the backend board', () => {
+    expect(resolveInspectedSkill('nestjs', 'be', null)?.name).toBe('NestJS')
+    expect(getBoardKeyLayout('be').map((key) => key.skillId)).toContain('postgresql')
+    expect(getBoardKeyLayout('fe').map((key) => key.skillId)).not.toContain('postgresql')
   })
 })

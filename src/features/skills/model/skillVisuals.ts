@@ -1,4 +1,4 @@
-import type { SkillDefinition, SkillId } from './skillsConfig'
+import type { SkillBoardCategory, SkillDefinition, SkillId } from './skillsConfig'
 import { getSkill } from './skillsConfig'
 
 export type SkillVisual = {
@@ -14,14 +14,21 @@ const DEFAULT_ACCENT = '#3A3A40'
 const DEFAULT_LEGEND = '#FFFFFF'
 
 /** Derive keycap styling from the centralized skill definition. */
-export function getSkillVisual(id: SkillId): SkillVisual
+/**
+ * Pass the board's `SkillDefinition` (as keycaps do) or an id with its board:
+ * one id may look different on different boards.
+ */
+export function getSkillVisual(id: SkillId, board?: SkillBoardCategory): SkillVisual
 export function getSkillVisual(skill: SkillDefinition): SkillVisual
-export function getSkillVisual(skillOrId: SkillId | SkillDefinition): SkillVisual {
-  const skill = typeof skillOrId === 'string' ? getSkill(skillOrId) : skillOrId
+export function getSkillVisual(
+  skillOrId: SkillId | SkillDefinition,
+  board?: SkillBoardCategory,
+): SkillVisual {
+  const skill = typeof skillOrId === 'string' ? getSkill(skillOrId, board) : skillOrId
   return {
-    accent: skill.color ?? DEFAULT_ACCENT,
-    legend: skill.legend ?? DEFAULT_LEGEND,
-    iconUrl: skill.icon,
+    accent: skill?.color ?? DEFAULT_ACCENT,
+    legend: skill?.legend ?? DEFAULT_LEGEND,
+    iconUrl: skill?.icon,
   }
 }
 
