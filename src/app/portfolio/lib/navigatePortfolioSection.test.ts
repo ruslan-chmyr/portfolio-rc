@@ -7,11 +7,11 @@ vi.mock('gsap/ScrollTrigger', () => ({
   },
 }))
 
-vi.mock('../../../shared/scene/portfolioScene', () => ({
-  isProjectsSceneActive: () => false,
-}))
-
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import {
+  ABOUT_RETURN_PROGRESS,
+  ABOUT_STORY_SHARE,
+} from '../../../features/about/lib/aboutScrollConfig'
 import {
   endPortfolioNavSession,
   isPortfolioNavSessionActive,
@@ -19,7 +19,19 @@ import {
 import {
   navigatePortfolioSection,
   PORTFOLIO_NAVIGATE_EVENT,
+  readTranslateY,
 } from './navigatePortfolioSection'
+
+describe('readTranslateY', () => {
+  it('reads the reveal offset from computed 2D / 3D matrices', () => {
+    expect(readTranslateY('none')).toBe(0)
+    expect(readTranslateY('')).toBe(0)
+    expect(readTranslateY('matrix(1, 0, 0, 1, 0, 360)')).toBe(360)
+    expect(
+      readTranslateY('matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 39.5, 0, 1)'),
+    ).toBe(39.5)
+  })
+})
 
 describe('navigatePortfolioSection', () => {
   beforeEach(() => {
@@ -134,6 +146,40 @@ describe('navigatePortfolioSection', () => {
     )
   })
 
+  it('lands Skills navigation at the start of its settled hold, not the held position', () => {
+    document.documentElement.classList.add('portfolio-native-scroll')
+    document.body.innerHTML =
+      '<div class="skills-scene-hold" data-skills-hold="on"><section id="expertise"></section></div>'
+    const hold = document.querySelector<HTMLElement>('.skills-scene-hold')!
+    const skills = document.getElementById('expertise')!
+    const rect = (top: number) => ({
+      top,
+      bottom: top + 900,
+      left: 0,
+      right: 0,
+      width: 0,
+      height: 900,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    })
+    // Scrolled past the hold: the container starts above; Skills sits at its end.
+    vi.spyOn(hold, 'getBoundingClientRect').mockReturnValue(rect(-1500))
+    vi.spyOn(skills, 'getBoundingClientRect').mockReturnValue(rect(-1230))
+    Object.defineProperty(window, 'scrollY', {
+      value: 5000,
+      configurable: true,
+      writable: true,
+    })
+    const scrollTo = vi.fn()
+    window.scrollTo = scrollTo
+
+    expect(navigatePortfolioSection('expertise')).toBe(true)
+    expect(scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({ top: 3500, left: 0 }),
+    )
+  })
+
   it('lands About navigation on the settled bio progress when a pin exists', () => {
     document.documentElement.classList.add('portfolio-native-scroll')
     document.body.innerHTML = '<section class="about-section"></section>'
@@ -151,10 +197,11 @@ describe('navigatePortfolioSection', () => {
     ])
 
     expect(navigatePortfolioSection('about')).toBe(true)
-    // ABOUT_RETURN_PROGRESS = settledStart (0.86) → 100 + 1000 * 0.86
+    // Settled frame, before the Skills reveal: 100 + 1000 * ABOUT_RETURN_PROGRESS
     expect(scrollTo).toHaveBeenCalledWith(
-      expect.objectContaining({ top: 960, left: 0 }),
+      expect.objectContaining({ top: 100 + 1000 * ABOUT_RETURN_PROGRESS, left: 0 }),
     )
+    expect(ABOUT_RETURN_PROGRESS).toBeLessThan(ABOUT_STORY_SHARE)
   })
 
   it('lands Projects navigation safely past ownership threshold, before exit', async () => {
@@ -190,5 +237,71 @@ describe('navigatePortfolioSection', () => {
     expect(scrollTo).toHaveBeenCalledWith(
       expect.objectContaining({ top: expected, left: 0 }),
     )
+  })
+
+  describe('Experience', () => {
+    const rect = (top: number) => ({
+      top,
+      bottom: top + 2400,
+      left: 0,
+      right: 0,
+      width: 0,
+      height: 2400,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    })
+
+    function navigateToExperience(scrollY: number) {
+      document.documentElement.classList.add('portfolio-native-scroll')
+      Object.defineProperty(window, 'scrollY', {
+        value: scrollY,
+        configurable: true,
+        writable: true,
+      })
+      const scrollTo = vi.fn()
+      window.scrollTo = scrollTo
+      expect(navigatePortfolioSection('experience')).toBe(true)
+      return scrollTo
+    }
+
+    it('lands on the flow top of a static Experience', () => {
+      document.body.innerHTML =
+        '<div class="portfolio-scene-stack"><section id="experience"></section></div>'
+      vi.spyOn(document.getElementById('experience')!, 'getBoundingClientRect')
+        .mockReturnValue(rect(1200))
+
+      expect(navigateToExperience(800)).toHaveBeenCalledWith(
+        expect.objectContaining({ top: 2000, left: 0 }),
+      )
+    })
+
+    it('measures the pin spacer, not the fixed element, from Projects', () => {
+      document.body.innerHTML =
+        '<div class="portfolio-scene-stack"><div class="pin-spacer"><section id="experience"></section></div></div>'
+      const spacer = document.querySelector<HTMLElement>('.pin-spacer')!
+      const experience = document.getElementById('experience')!
+      // Pinned (position: fixed) with its last viewport showing under Projects:
+      // its own rect is viewport-relative; the spacer keeps the flow slot.
+      vi.spyOn(experience, 'getBoundingClientRect').mockReturnValue(rect(-1500))
+      vi.spyOn(spacer, 'getBoundingClientRect').mockReturnValue(rect(-2600))
+
+      // Flow top = 9000 − 2600, not 9000 − 1500.
+      expect(navigateToExperience(9000)).toHaveBeenCalledWith(
+        expect.objectContaining({ top: 6400, left: 0 }),
+      )
+    })
+
+    it('ignores the About reveal transform on the scene stack', () => {
+      document.body.innerHTML =
+        '<div class="portfolio-scene-stack" style="transform: matrix(1, 0, 0, 1, 0, 360)"><section id="experience"></section></div>'
+      // Mid-reveal: the stack (and Experience inside it) sits 360px lower.
+      vi.spyOn(document.getElementById('experience')!, 'getBoundingClientRect')
+        .mockReturnValue(rect(2660))
+
+      expect(navigateToExperience(1500)).toHaveBeenCalledWith(
+        expect.objectContaining({ top: 3800, left: 0 }),
+      )
+    })
   })
 })

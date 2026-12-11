@@ -16,11 +16,11 @@
   --projects-scene-overlap: 100dvh;
 
   position: relative;
-  /* Under Skills until the pin activates — Skills stays visible underneath. */
+  /* Under Experience until the pin activates — Experience stays visible underneath. */
   z-index: 1;
   width: 100%;
   max-width: 100vw;
-  /* Pull over the Skills scene so the wipe covers it in place. */
+  /* Pull over Experience's last viewport so the wipe covers it in place. */
   margin-top: calc(-1 * var(--projects-scene-overlap));
   overflow-x: clip;
   overflow-anchor: none;
@@ -107,15 +107,6 @@ html:has(.portfolio-chrome[data-mode='rail'][data-active-section='projects'])
 
 .projects-section--static .projects-section__panel {
   transform: none;
-}
-
-/*
- * Experience tucks under Projects (--experience-underlap) for the scroll-wipe
- * exit. The static layout (mobile / reduced motion) has no pinned exit, so the
- * underlap would pull Experience over the whole Projects panel.
- */
-.skills-projects-stack:has(> .projects-section--static) + .experience-section {
-  --experience-underlap: 0px;
 }
 
 @media (max-width: 1200px) {

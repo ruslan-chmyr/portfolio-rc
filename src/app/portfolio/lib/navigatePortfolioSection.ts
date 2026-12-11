@@ -1,7 +1,6 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ABOUT_RETURN_PROGRESS } from '../../../features/about/lib/aboutScrollConfig'
 import { projectsNavLandingProgress } from '../../../features/projects/lib/projectsScrollConfig'
-import { isProjectsSceneActive } from '../../../shared/scene/portfolioScene'
 import {
   beginPortfolioNavSession,
   endPortfolioNavSession,
@@ -33,6 +32,36 @@ function writeScrollY(y: number, smooth: boolean) {
     left: 0,
     behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto',
   })
+}
+
+/** translateY of a computed `matrix(...)` / `matrix3d(...)` transform (0 for none). */
+export function readTranslateY(transform: string | null | undefined): number {
+  const match = transform?.match(/^matrix(3d)?\((.+)\)$/)
+  if (!match) return 0
+  const values = match[2].split(',').map((v) => Number.parseFloat(v))
+  const y = match[1] ? values[13] : values[5]
+  return Number.isFinite(y) ? y : 0
+}
+
+/**
+ * Document Y of an element's layout (flow) top.
+ * - Pinned scenes (Experience under Projects) are measured by
+ *   their pin-spacer, which keeps the flow slot while the element is fixed.
+ * - Skills is measured by its settled-hold container: while sticky (or after
+ *   the hold) its own rect is offset from the flow slot.
+ * - The About → Skills reveal scrubs a translateY on the scene stack; ignore
+ *   it so navigation lands on the final position, not the mid-reveal one.
+ */
+function readFlowTopY(el: Element): number {
+  const parent = el.parentElement
+  const box =
+    parent?.classList.contains('pin-spacer') ||
+    parent?.classList.contains('skills-scene-hold')
+      ? parent
+      : el
+  const stack = el.closest('.portfolio-scene-stack')
+  const offset = stack ? readTranslateY(getComputedStyle(stack).transform) : 0
+  return box.getBoundingClientRect().top - offset + readScrollY()
 }
 
 function findScrollTriggerFor(el: Element | null): ScrollTrigger | undefined {
@@ -68,15 +97,7 @@ function resolveTargetY(sectionId: NavigableSectionId): number | null {
   if (sectionId === 'expertise') {
     const skills = document.getElementById('expertise')
     if (!skills) return null
-    if (isProjectsSceneActive()) {
-      const projects = document.getElementById('projects')
-      const st = findScrollTriggerFor(projects)
-      if (st) {
-        // Leave the Projects pin before measuring Skills.
-        writeScrollY(Math.max(0, st.start - 1), false)
-      }
-    }
-    return Math.max(0, skills.getBoundingClientRect().top + readScrollY())
+    return Math.max(0, readFlowTopY(skills))
   }
 
   if (sectionId === 'projects') {
@@ -88,14 +109,15 @@ function resolveTargetY(sectionId: NavigableSectionId): number | null {
       const landing = projectsNavLandingProgress()
       return st.start + (st.end - st.start) * landing
     }
-    return Math.max(0, projects.getBoundingClientRect().top + readScrollY())
+    return Math.max(0, readFlowTopY(projects))
   }
 
   const entry = findPortfolioSection(sectionId)
   if (!entry) return null
   const el = document.getElementById(entry.targetId)
   if (!el) return null
-  return Math.max(0, el.getBoundingClientRect().top + readScrollY())
+  // Experience may be pinned under Projects or translated by the About reveal.
+  return Math.max(0, readFlowTopY(el))
 }
 
 /**

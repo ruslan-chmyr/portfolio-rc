@@ -53,7 +53,7 @@ function mountProjectsDom(options?: { withSkills?: boolean; withExperience?: boo
     const experience = document.createElement('section')
     experience.id = 'experience'
     experience.className = 'experience-section'
-    experience.innerHTML = `<div class="experience-section__motion"></div>`
+    experience.innerHTML = `<div class="experience-section__motion"><div class="experience-section__inner"></div></div>`
     document.body.append(experience)
   }
 
@@ -112,36 +112,35 @@ describe('createProjectsScrollController', () => {
     expect(panel.style.willChange).toBe('')
   })
 
-  it('does not force Skills fade targets visible on init', () => {
-    const { section, pin, panel } = mountProjectsDom({ withSkills: true })
+  it('holds Experience (not Skills) under the wipe and never touches Skills', () => {
+    const { section, pin, panel } = mountProjectsDom({ withSkills: true, withExperience: true })
     createProjectsScrollController({ section, pin, panel }).dispose()
 
-    const forcedVisible = gsapSet.mock.calls.some((call) => {
-      const target = call[0]
-      const vars = call[1] as { autoAlpha?: number } | undefined
-      if (!vars || vars.autoAlpha !== 1) return false
-      if (target instanceof HTMLElement) {
-        return (
-          target.classList.contains('skills-section__keyboard-panel') ||
-          target.classList.contains('skills-section__stories-panel')
-        )
-      }
-      if (Array.isArray(target)) {
-        return target.some(
-          (node) =>
-            node instanceof HTMLElement &&
-            (node.classList.contains('skills-section__keyboard-panel') ||
-              node.classList.contains('skills-section__stories-panel')),
-        )
-      }
-      return false
-    })
+    const experience = document.getElementById('experience')
+    const skills = document.getElementById('expertise')
+    const creates = vi.mocked(ScrollTrigger.create).mock.calls.map(
+      (call) => call[0] as { trigger?: Element; start?: string; pin?: unknown; pinSpacing?: boolean },
+    )
+    expect(creates).toContainEqual(
+      expect.objectContaining({
+        trigger: experience,
+        start: 'bottom bottom',
+        pin: true,
+        pinSpacing: false,
+      }),
+    )
+    expect(creates.some((vars) => vars.trigger === skills)).toBe(false)
 
-    expect(forcedVisible).toBe(false)
-    expect(ScrollTrigger.create).toHaveBeenCalled()
+    const touchesSkills = [...gsapSet.mock.calls, ...timelineApi.fromTo.mock.calls, ...timelineApi.to.mock.calls].some(
+      (call) => {
+        const targets = Array.isArray(call[0]) ? call[0] : [call[0]]
+        return targets.some((node) => node instanceof Element && Boolean(skills?.contains(node)))
+      },
+    )
+    expect(touchesSkills).toBe(false)
   })
 
-  it('does not animate Experience layout during the Projects scrub', () => {
+  it('fades Experience content but never animates its layout during the scrub', () => {
     const { section, pin, panel } = mountProjectsDom({ withExperience: true })
     createProjectsScrollController({ section, pin, panel }).dispose()
 
@@ -151,6 +150,16 @@ describe('createProjectsScrollController', () => {
       (call) => call[0] === motion || call[0] === experience,
     )
     expect(layoutTween).toBe(false)
+
+    // Content under the panel fades by opacity only — never layout.
+    const inner = document.querySelector('.experience-section__inner')
+    const innerCalls = timelineApi.fromTo.mock.calls.filter((call) => call[0] === inner)
+    expect(innerCalls).toHaveLength(1)
+    const [, from, to] = innerCalls[0]! as unknown as [unknown, object, Record<string, unknown>]
+    expect(Object.keys(from)).toEqual(['autoAlpha'])
+    expect(Object.keys(to).filter((key) => !['duration', 'immediateRender'].includes(key))).toEqual([
+      'autoAlpha',
+    ])
 
     const marginTween = gsapSet.mock.calls.some((call) => {
       const vars = call[1] as { marginTop?: number; clearProps?: string } | undefined

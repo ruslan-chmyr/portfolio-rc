@@ -9,7 +9,7 @@ import {
   setAboutScrollInitialStates,
   type AboutScrollTimelineTargets,
 } from './buildAboutScrollTimeline'
-import { ABOUT_SCROLL } from './aboutScrollConfig'
+import { ABOUT_SCROLL, aboutPinDistances, aboutRevealSkillsOffset } from './aboutScrollConfig'
 import { syncTypeClusterLayout } from './syncTypeClusterLayout'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -39,7 +39,6 @@ export function createAboutScrollController(
   const revealEls = section.querySelectorAll<HTMLElement>('.about-content__reveal')
 
   const timelineTargets: AboutScrollTimelineTargets = {
-    pin,
     stage,
     senior,
     frontend,
@@ -51,10 +50,37 @@ export function createAboutScrollController(
     ambientReveal,
   }
 
-  const endDistance = Math.max(
-    ABOUT_SCROLL.minPinPx,
-    window.innerHeight * ABOUT_SCROLL.pinViewportFactor,
-  )
+  // Story scrub + reveal travel while Skills rises over the pinned frame.
+  // Re-measured on every ScrollTrigger refresh (resize, fonts, handoff) so the
+  // pin end, reveal start and reveal offset all share the live viewport.
+  let pinDistances = aboutPinDistances(window.innerHeight)
+  // The scene stack (Skills → Experience → Projects) overlaps About in CSS
+  // (`.about-section--reveal-pin + .portfolio-scene-stack`). The reveal
+  // transform goes on the stack, not on a section: later pins (Experience
+  // under Projects) must never sit inside a transformed section.
+  const sibling = section.nextElementSibling
+  const skillsStack =
+    sibling instanceof HTMLElement && sibling.classList.contains('portfolio-scene-stack')
+      ? sibling
+      : null
+  let revealTrigger: ScrollTrigger | undefined
+  let refreshing = false
+
+  /**
+   * Skills offset for reveal progress p: (viewport − reveal) · (1 − p), so
+   * Skills' visual top moves viewport → 0 linearly over the reveal distance.
+   * No transform at p = 1: later pins in the stack go position: fixed and
+   * a transformed ancestor would capture it.
+   */
+  const applyRevealOffset = (progress: number) => {
+    if (!skillsStack) return
+    if (progress >= 1) {
+      gsap.set(skillsStack, { clearProps: 'transform' })
+      return
+    }
+    const offset = aboutRevealSkillsOffset(window.innerHeight, pinDistances.reveal)
+    gsap.set(skillsStack, { y: offset * (1 - progress) })
+  }
 
   let disposed = false
   let scrollTimeline: gsap.core.Timeline | undefined
@@ -100,6 +126,7 @@ export function createAboutScrollController(
 
   section.classList.remove(
     'about-section--type-ready',
+    'about-section--reveal-pin',
     'about-section--static',
     'about-section--mobile',
     'about-section--motion-reduced',
@@ -116,7 +143,7 @@ export function createAboutScrollController(
       scrollTrigger: {
         trigger: section,
         start: ABOUT_SCROLL.triggerStart,
-        end: `+=${endDistance}`,
+        end: () => `+=${pinDistances.total}`,
         pin,
         scrub: ABOUT_SCROLL.scrub,
         anticipatePin: 1,
@@ -127,10 +154,40 @@ export function createAboutScrollController(
 
     buildAboutScrollTimeline(scrollTimeline, timelineTargets)
 
+    const aboutTrigger = scrollTimeline.scrollTrigger
+    if (skillsStack && aboutTrigger) {
+      // Reveal: Skills rises bottom → top over the last `reveal` px of the pin.
+      // Driven from onUpdate (no attached animation, no scrub smoothing) so it
+      // stays locked to native scroll and ScrollTrigger never renders it into
+      // a shifted state while later triggers measure during refresh.
+      revealTrigger = ScrollTrigger.create({
+        trigger: section,
+        start: () => aboutTrigger.end - pinDistances.reveal,
+        end: () => aboutTrigger.end,
+        onUpdate: (self) => {
+          if (!refreshing) applyRevealOffset(self.progress)
+        },
+      })
+      applyRevealOffset(revealTrigger.progress)
+    }
+
     const progress = scrollTimeline.scrollTrigger?.progress ?? 0
     scrollTimeline.progress(progress)
-    section.classList.add('about-section--type-ready')
+    section.classList.add('about-section--type-ready', 'about-section--reveal-pin')
   }, section)
+
+  // Later triggers (Experience / Projects pins) must measure untransformed layout.
+  const onRefreshInit = () => {
+    refreshing = true
+    pinDistances = aboutPinDistances(window.innerHeight)
+    if (skillsStack && revealTrigger) gsap.set(skillsStack, { clearProps: 'transform' })
+  }
+  const onRefreshDone = () => {
+    refreshing = false
+    if (!disposed && revealTrigger) applyRevealOffset(revealTrigger.progress)
+  }
+  ScrollTrigger.addEventListener('refreshInit', onRefreshInit)
+  ScrollTrigger.addEventListener('refresh', onRefreshDone)
 
   const onHandoff = () => scheduleRelayout()
   const onReengage = () => scheduleRelayout()
@@ -160,15 +217,21 @@ export function createAboutScrollController(
     window.removeEventListener(PORTFOLIO_SCROLL_HANDOFF_EVENT, onHandoff)
     window.removeEventListener(PORTFOLIO_SCROLL_REENGAGE_EVENT, onReengage)
     window.removeEventListener('resize', onResize)
+    ScrollTrigger.removeEventListener('refreshInit', onRefreshInit)
+    ScrollTrigger.removeEventListener('refresh', onRefreshDone)
     void fontsReady
     ctx.revert()
-    ScrollTrigger.refresh()
+    if (skillsStack) gsap.set(skillsStack, { clearProps: 'transform' })
+    // Restore flow first: dropping `--reveal-pin` removes the stack's -100vh
+    // overlap, so the final refresh must measure the post-dispose layout.
     section.classList.remove(
       'about-section--static',
       'about-section--type-ready',
+      'about-section--reveal-pin',
       'about-section--mobile',
       'about-section--motion-reduced',
     )
+    ScrollTrigger.refresh()
   }
 
   return { dispose }

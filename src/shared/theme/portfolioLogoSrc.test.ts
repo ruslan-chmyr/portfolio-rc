@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chromeLogoSrc, portfolioLogoSrc } from './portfolioLogoSrc'
+import { chromeLogoSrc, portfolioLogoSrc, portfolioSurfaceTone } from './portfolioLogoSrc'
 
 const assets = {
   onDarkBg: 'logo-white.svg',
@@ -30,5 +30,12 @@ describe('chromeLogoSrc', () => {
   it('follows intro page luminance from the theme name', () => {
     expect(chromeLogoSrc('light', 'intro', assets)).toBe('logo-dark.svg')
     expect(chromeLogoSrc('dark', 'intro', assets)).toBe('logo-white.svg')
+  })
+})
+
+describe('portfolioSurfaceTone', () => {
+  it('inverts the theme name into page luminance', () => {
+    expect(portfolioSurfaceTone('light')).toBe('dark')
+    expect(portfolioSurfaceTone('dark')).toBe('light')
   })
 })

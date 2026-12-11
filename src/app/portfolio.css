@@ -16,10 +16,12 @@
 }
 
 /*
- * Shared sticky containing block for Skills → Projects wipe.
- * Skills sticks inside this stack while Projects covers it.
+ * Scene stack: Skills → Experience → Projects. One wrapper so the About reveal
+ * offsets them together (transform on this element, cleared once Skills is up
+ * and before any pin inside goes position: fixed). Projects overlaps
+ * Experience in flow for its wipe.
  */
-.skills-projects-stack {
+.portfolio-scene-stack {
   position: relative;
   isolation: isolate;
 }
@@ -28,41 +30,54 @@ html.portfolio-native-scroll .pin-spacer {
   background: var(--color-portfolio-background);
 }
 
-/* Near the About exit, the pin itself crossfades to Skills navy — keep spacer in sync late. */
-html.portfolio-native-scroll .about-section .pin-spacer {
-  background: linear-gradient(
-    180deg,
-    var(--color-portfolio-background) 0%,
-    var(--color-portfolio-background) 82%,
-    #05070f 100%
-  );
-}
-
 /*
- * While Skills handoff owns About pin background via GSAP, suppress CSS
- * background transitions so theme timing does not fight the scrub restore.
+ * About → Skills layered reveal: while About is pinned (scroll mode), the
+ * stack overlaps About's last viewport of pin travel and Skills rises over the
+ * settled frame. The overlap matches the About pin height so Skills reaches
+ * the top exactly as the pin releases. Mobile / reduced motion: no overlap.
  */
-html:has(#expertise[data-skills-handoff='aligning-about']) .about-section__pin,
-html:has(#expertise[data-skills-handoff='aligning-skills']) .about-section__pin {
-  transition-property: color, border-color, opacity;
+.about-section--reveal-pin + .portfolio-scene-stack {
+  margin-top: -100vh;
+  margin-top: -100dvh;
+  margin-top: -100svh;
 }
 
 /*
- * Projects pin sits over Skills during the wipe. Keep the spacer transparent
- * so early gutters still show the real Skills scene through the fixed pin.
- * Experience underlaps this spacer in document flow; time-based reveal is
- * owned by the Projects scrub timeline (pin autoAlpha), not this gradient.
+ * Skills → Experience: a short sticky settled hold inside `.skills-scene-hold`
+ * (desktop only, owned by Skills), then plain document flow — no pin or overlap.
+ */
+
+/*
+ * Experience → Projects (Projects scroll mode): Projects overlaps Experience's
+ * last viewport and pins it while the panel wipes in. The extra tail lets the
+ * timeline (progress end: track bottom at 28% of the viewport) finish before
+ * Experience's bottom reaches the viewport bottom — i.e. before the wipe.
+ */
+.portfolio-scene-stack:has(> .projects-section[data-projects-motion='scroll'])
+  .experience-section {
+  padding-bottom: max(clamp(7.5rem, 18vh, 12rem), calc(72vh + 1.5rem));
+  padding-bottom: max(clamp(7.5rem, 18vh, 12rem), calc(72svh + 1.5rem));
+}
+
+/*
+ * Projects → Contact: Contact underlaps the Projects pin spacer so it is
+ * already in place while the blue scene flies out left + up. The underlap is
+ * one viewport minus the Projects trigger offset (`top+=12vh`), and Contact is
+ * at least one viewport tall, so Contact reaches the top exactly as the
+ * Projects pin ends — the page can always scroll past Projects ownership.
+ */
+.portfolio-scene-stack:has(> .projects-section[data-projects-motion='scroll'])
+  + .contact-section {
+  margin-top: calc(-100vh + 12vh);
+  min-height: 100vh;
+}
+
+/*
+ * Projects pin sits over Experience during the wipe. Keep the spacer
+ * transparent so early gutters still show the real Experience scene through
+ * the fixed pin. Contact underlaps this spacer in document flow; time-based
+ * reveal is owned by the Projects scrub timeline (pin autoAlpha).
  */
 html.portfolio-native-scroll .projects-section .pin-spacer {
   background: transparent;
-}
-
-/*
- * While Projects owns the viewport, clip tall Skills content so it cannot
- * paint a dark strip below the pinned Projects scene.
- */
-html[data-projects-scene='active'] #expertise {
-  max-height: 100vh;
-  max-height: 100dvh;
-  overflow: hidden;
 }

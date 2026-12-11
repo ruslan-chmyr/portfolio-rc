@@ -2,6 +2,18 @@ import type { Theme } from './types'
 
 export type PortfolioChromeSurface = 'intro' | 'portfolio' | 'immersive'
 
+/** Luminance of the portfolio page surface (not the theme name). */
+export type PortfolioSurfaceTone = 'light' | 'dark'
+
+/**
+ * Portfolio surfaces invert relative to the theme name: light → black page,
+ * dark → white page. Sections that follow the portfolio surface (About,
+ * Skills, Experience, Contact) should branch on this, not on `theme`.
+ */
+export function portfolioSurfaceTone(theme: Theme): PortfolioSurfaceTone {
+  return theme === 'light' ? 'dark' : 'light'
+}
+
 /**
  * Portfolio (and Contact) surfaces invert relative to the theme name:
  * - light → black surface → white mark
@@ -14,7 +26,7 @@ export function portfolioLogoSrc(
   theme: Theme,
   assets: { onDarkBg: string; onLightBg: string },
 ): string {
-  return theme === 'light' ? assets.onDarkBg : assets.onLightBg
+  return portfolioSurfaceTone(theme) === 'dark' ? assets.onDarkBg : assets.onLightBg
 }
 
 /**

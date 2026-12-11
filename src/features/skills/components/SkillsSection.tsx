@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { findPortfolioSection, formatPortfolioSectionLabel } from '../../../app/portfolio'
 import { skillsContent } from '../../../content'
+import { portfolioSurfaceTone, useTheme } from '../../../shared/theme'
 import { useKeyboardSound } from '../hooks/useKeyboardSound'
 import { useNearViewport } from '../hooks/useNearViewport'
 import { useSkillCategoryTransition } from '../hooks/useSkillCategoryTransition'
@@ -40,6 +41,7 @@ const SKILLS_SECTION_LABEL = formatPortfolioSectionLabel(
 
 export function SkillsSection() {
   const sectionRef = useRef<HTMLElement>(null)
+  const holdRef = useRef<HTMLDivElement>(null)
   const inspectionRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -47,6 +49,7 @@ export function SkillsSection() {
   const sceneTargets = useMemo(
     () => ({
       sectionRef,
+      holdRef,
       inspectionRef,
       footerRef,
       stageRef,
@@ -55,6 +58,8 @@ export function SkillsSection() {
     [],
   )
 
+  const { theme } = useTheme()
+  const surfaceTone = portfolioSurfaceTone(theme)
   const [webgl] = useState(() => canUseWebGL())
   const [reducedMotion, setReducedMotion] = useState(() => prefersReducedMotion())
   const [selectedSkillId, setSelectedSkillId] = useState<SkillId | null>(null)
@@ -90,7 +95,7 @@ export function SkillsSection() {
   )
   const storyFocusActive = isStoryFocusActive(storyPhase)
 
-  useSkillsSceneTransition(sceneTargets, storyPhase)
+  useSkillsSceneTransition(sceneTargets)
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -164,92 +169,99 @@ export function SkillsSection() {
     webgl && keyboardModuleStatus === 'ready' && Boolean(SkillsKeyboardCanvas)
 
   return (
-    <section
-      ref={sectionRef}
-      id="expertise"
-      className="skills-section"
-      data-skills-mode={mode}
-      data-skills-entrance="pending"
-      data-skills-keyboard={
-        canvasReady
-          ? 'webgl'
-          : keyboardModuleStatus === 'loading'
-            ? 'loading'
-            : keyboardModuleStatus === 'error'
-              ? 'error'
-              : webgl
-                ? 'pending'
-                : 'fallback'
-      }
-      aria-label={SKILLS_SECTION.title}
-    >
-      <div className="skills-section__shell">
-        <div className="skills-section__keyboard-panel">
-          <div className="skills-section__board">
-            <p className="skills-section__index" aria-hidden="true">
-              {SKILLS_SECTION_LABEL}
-            </p>
+    // Settled-hold container: Skills sticks here briefly once it covers the viewport.
+    <div ref={holdRef} className="skills-scene-hold">
+      <section
+        ref={sectionRef}
+        id="expertise"
+        className="skills-section"
+        data-skills-mode={mode}
+        data-skills-entrance="pending"
+        data-skills-keyboard={
+          canvasReady
+            ? 'webgl'
+            : keyboardModuleStatus === 'loading'
+              ? 'loading'
+              : keyboardModuleStatus === 'error'
+                ? 'error'
+                : webgl
+                  ? 'pending'
+                  : 'fallback'
+        }
+        aria-label={SKILLS_SECTION.title}
+      >
+        {/* Studio backdrop — one shared orbit + floor light ties keyboard and stories together. */}
+        <div className="skills-section__backdrop" aria-hidden="true" />
+        <div className="skills-section__shell">
+          <div className="skills-section__keyboard-panel">
+            <div className="skills-section__board">
+              <p className="skills-section__index" aria-hidden="true">
+                {SKILLS_SECTION_LABEL}
+              </p>
 
-            <div ref={inspectionRef} className="skills-section__inspection-slot">
-              <SkillInspection skill={selectedSkill} />
-            </div>
+              <div ref={inspectionRef} className="skills-section__inspection-slot">
+                <SkillInspection skill={selectedSkill} />
+              </div>
 
-            <div ref={footerRef} className="skills-section__board-footer">
-              {!storyFocusActive ? (
-                <SkillCategorySelector
-                  activeCategory={activeCategory}
-                  onSelect={handleSelectCategory}
-                  locked={isFlipping}
+              <div ref={footerRef} className="skills-section__board-footer">
+                {!storyFocusActive ? (
+                  <SkillCategorySelector
+                    activeCategory={activeCategory}
+                    onSelect={handleSelectCategory}
+                    locked={isFlipping}
+                  />
+                ) : null}
+                <SkillSoundToggle
+                  enabled={soundEnabled}
+                  onToggle={toggleSound}
+                  disabled={isFlipping}
                 />
-              ) : null}
-              <SkillSoundToggle
-                enabled={soundEnabled}
-                onToggle={toggleSound}
-                disabled={isFlipping}
-              />
-            </div>
+              </div>
 
-            <div
-              ref={stageRef}
-              className="skills-section__stage"
-              aria-label={skillsContent.board.ariaLabel}
-            >
-              <div className="skills-section__stars" aria-hidden />
-              {canvasReady && SkillsKeyboardCanvas ? (
-                <SkillsKeyboardCanvas
-                  enabled
-                  displayCategory={displayCategory}
-                  selectedSkillId={inspectedSkillId}
-                  relatedSkillIds={relatedSkillIds}
-                  isFlipping={isFlipping}
-                  flipNonce={flipNonce}
-                  onEngageSkill={handleEngageSkill}
-                  onClearInspection={handleClearInspection}
-                  onFlipSwap={handleFlipSwap}
-                  onFlipComplete={handleFlipComplete}
-                />
-              ) : (
-                <SkillsKeyboardFallback
-                  activeCategory={displayCategory}
-                  selectedSkillId={inspectedSkillId}
-                  onEngageSkill={isFlipping ? undefined : handleEngageSkill}
-                  onClearInspection={isFlipping ? undefined : handleClearInspection}
-                />
-              )}
+              <div
+                ref={stageRef}
+                className="skills-section__stage"
+                aria-label={skillsContent.board.ariaLabel}
+              >
+                <div className="skills-section__plinth" aria-hidden="true" />
+                {canvasReady && SkillsKeyboardCanvas ? (
+                  <SkillsKeyboardCanvas
+                    enabled
+                    displayCategory={displayCategory}
+                    selectedSkillId={inspectedSkillId}
+                    relatedSkillIds={relatedSkillIds}
+                    isFlipping={isFlipping}
+                    flipNonce={flipNonce}
+                    surfaceTone={surfaceTone}
+                    onEngageSkill={handleEngageSkill}
+                    onClearInspection={handleClearInspection}
+                    onFlipSwap={handleFlipSwap}
+                    onFlipComplete={handleFlipComplete}
+                  />
+                ) : (
+                  <SkillsKeyboardFallback
+                    activeCategory={displayCategory}
+                    selectedSkillId={inspectedSkillId}
+                    onEngageSkill={isFlipping ? undefined : handleEngageSkill}
+                    onClearInspection={isFlipping ? undefined : handleClearInspection}
+                  />
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        <StoriesPanel
-          panelRef={storiesRef}
-          focusedStoryId={focusedStoryId}
-          reducedMotion={reducedMotion}
-          onOpenStory={handleOpenStory}
-          onCloseStoryStart={handleCloseStoryStart}
-          onCloseStory={handleCloseStory}
-          onFocusPhaseChange={setStoryPhase}
-        />
-      </div>
-    </section>
+          <StoriesPanel
+            panelRef={storiesRef}
+            focusedStoryId={focusedStoryId}
+            reducedMotion={reducedMotion}
+            surfaceTone={surfaceTone}
+            onOpenStory={handleOpenStory}
+            onCloseStoryStart={handleCloseStoryStart}
+            onCloseStory={handleCloseStory}
+            onFocusPhaseChange={setStoryPhase}
+          />
+        </div>
+      </section>
+    </div>
   )
 }

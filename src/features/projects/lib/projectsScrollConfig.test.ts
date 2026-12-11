@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   PROJECTS_SCROLL,
   isProjectsContentReady,
-  isSkillsEntranceDone,
   projectsExitDistancePx,
   projectsExitStartsAt,
   projectsNavLandingProgress,
@@ -10,7 +9,6 @@ import {
   projectsScrubDistancePx,
   projectsTimelineDuration,
   projectsTotalPinDistancePx,
-  resolveProjectsTriggerStart,
   selectProjectsPresentationMode,
 } from './projectsScrollConfig'
 
@@ -83,23 +81,6 @@ describe('projects pin-spacer late handoff', () => {
   it('keeps exit tokens oriented left and up', () => {
     expect(PROJECTS_SCROLL.exitXPercent).toBeLessThan(0)
     expect(PROJECTS_SCROLL.exitYPercent).toBeLessThan(0)
-  })
-})
-
-describe('resolveProjectsTriggerStart', () => {
-  it('parks the trigger until Skills entrance is done', () => {
-    const skills = {
-      dataset: { skillsEntrance: 'pending' },
-    } as unknown as HTMLElement
-    expect(resolveProjectsTriggerStart(skills)).toContain('bottom')
-  })
-
-  it('uses the normal start once Skills entrance is done', () => {
-    const skills = {
-      dataset: { skillsEntrance: 'done' },
-    } as unknown as HTMLElement
-    expect(resolveProjectsTriggerStart(skills)).toBe(PROJECTS_SCROLL.triggerStart)
-    expect(isSkillsEntranceDone(skills)).toBe(true)
   })
 })
 

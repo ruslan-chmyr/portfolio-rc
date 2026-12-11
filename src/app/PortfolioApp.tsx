@@ -15,11 +15,16 @@ export function PortfolioApp() {
       <PortfolioNav />
       <main className="portfolio-main" id="main-content">
         <AboutSection />
-        <div className="skills-projects-stack">
+        {/*
+          Scene stack: Skills → Experience → Projects share one wrapper so the
+          About reveal can offset them together and each scene can overlap the
+          previous one in flow. Contact underlaps the Projects exit.
+        */}
+        <div className="portfolio-scene-stack">
           <SkillsSection />
+          <ExperienceSection />
           <ProjectsSection />
         </div>
-        <ExperienceSection />
         <ContactSection />
       </main>
       <TrailingCursor />

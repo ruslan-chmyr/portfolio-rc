@@ -1,4 +1,8 @@
 import { useLayoutEffect, type RefObject } from 'react'
+import {
+  cancelScheduledScrollTriggerRefresh,
+  scheduleScrollTriggerRefresh,
+} from '../../../shared/scene/portfolioScene'
 import { applyAboutMobileLayout } from '../lib/applyAboutMobileLayout'
 import { applyAboutReducedMotion } from '../lib/applyAboutReducedMotion'
 import {
@@ -62,10 +66,23 @@ export function useAboutScrollAnimation(targets: AboutScrollTargets, enabled: bo
       )
     }
 
+    let mounted = true
+    const refreshState = { raf: 0, pending: false }
+
     const setup = () => {
+      const replacedController = controller != null
       controller?.dispose()
       controller = undefined
       clearModeClasses()
+
+      // Static modes change About's height after the controller's own final
+      // refresh, so later pins (Skills hold, Experience, Projects) re-measure
+      // once the new mode classes are in place.
+      const refreshAfterStaticMode = () => {
+        if (replacedController) {
+          scheduleScrollTriggerRefresh(refreshState, () => mounted)
+        }
+      }
 
       const reduced = prefersReducedMotion() || motionMq.matches
       const mode = selectAboutPresentationMode({
@@ -77,11 +94,13 @@ export function useAboutScrollAnimation(targets: AboutScrollTargets, enabled: bo
         applyAboutMobileLayout(section, typeWords, content, {
           prefersReducedMotion: reduced,
         })
+        refreshAfterStaticMode()
         return
       }
 
       if (mode === 'reduced-motion') {
         applyAboutReducedMotion(section, typeWords, content)
+        refreshAfterStaticMode()
         return
       }
 
@@ -101,6 +120,8 @@ export function useAboutScrollAnimation(targets: AboutScrollTargets, enabled: bo
     motionMq.addEventListener('change', setup)
 
     return () => {
+      mounted = false
+      cancelScheduledScrollTriggerRefresh(refreshState)
       mobileMq.removeEventListener('change', setup)
       motionMq.removeEventListener('change', setup)
       controller?.dispose()

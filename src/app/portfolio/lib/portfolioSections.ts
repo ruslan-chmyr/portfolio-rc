@@ -4,8 +4,8 @@ export type PortfolioSectionId =
   | 'intro'
   | 'about'
   | 'expertise'
-  | 'projects'
   | 'experience'
+  | 'projects'
   | 'contact'
 
 export type PortfolioSectionEntry = {
@@ -40,8 +40,8 @@ export function formatPortfolioSectionLabel(number: string, title: string) {
 /** Rows below 01 / About — single source of truth for editorial numbering. */
 export const PORTFOLIO_FOLLOWING_SECTIONS: PortfolioSectionEntry[] = [
   { id: 'expertise', ...SECTION_COPY.expertise, targetId: 'expertise' },
-  { id: 'projects', ...SECTION_COPY.projects, targetId: 'projects' },
   { id: 'experience', ...SECTION_COPY.experience, targetId: 'experience' },
+  { id: 'projects', ...SECTION_COPY.projects, targetId: 'projects' },
   { id: 'contact', ...SECTION_COPY.contact, targetId: 'contact' },
 ]
 
@@ -53,9 +53,12 @@ export const PORTFOLIO_NAV_SECTIONS: readonly PortfolioSectionEntry[] = [
 
 export const PORTFOLIO_COMPACT_MAX_WIDTH_PX = 860
 
-/** Immersive scenes that prefer compact chrome and light-on-dark marks. */
+/**
+ * Always-dark immersive scenes that prefer compact chrome and light-on-dark
+ * marks. Skills is not listed: it follows the portfolio surface (theme-aware).
+ */
 export const PORTFOLIO_IMMERSIVE_SECTIONS: ReadonlySet<PortfolioSectionId> =
-  new Set(['expertise', 'projects'])
+  new Set(['projects'])
 
 export function findPortfolioSection(
   id: PortfolioSectionId,

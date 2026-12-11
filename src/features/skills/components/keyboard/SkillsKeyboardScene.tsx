@@ -4,6 +4,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import type { Group, PerspectiveCamera as ThreePerspectiveCamera } from 'three'
 import { computeKeyboardCameraFraming } from '../../lib/keyboardCameraFraming'
 import { KEYBOARD_CAMERA_VIEW } from '../../lib/keyboardCameraView'
+import { keyboardLightingFor } from '../../lib/keyboardLighting'
+import type { PortfolioSurfaceTone } from '../../../../shared/theme'
 import type { SkillEngageOptions } from '../../lib/skillEngagement'
 import { resolveStoryKeyVisual } from '../../lib/storyHighlight'
 import {
@@ -36,6 +38,8 @@ type SkillsKeyboardSceneProps = {
   flipNonce: number
   interactionsLocked: boolean
   sectionVisible: boolean
+  /** Portfolio surface behind the board — selects the studio light rig. */
+  surfaceTone: PortfolioSurfaceTone
   onCursorChange: (cursor: 'pointer' | 'auto') => void
   onEngageSkill: (skillId: SkillId, options?: SkillEngageOptions) => void
   onFlipSwap: () => void
@@ -62,11 +66,13 @@ export function SkillsKeyboardScene({
   flipNonce,
   interactionsLocked,
   sectionVisible,
+  surfaceTone,
   onCursorChange,
   onEngageSkill,
   onFlipSwap,
   onFlipComplete,
 }: SkillsKeyboardSceneProps) {
+  const lighting = keyboardLightingFor(surfaceTone)
   const keys = useMemo(() => getBoardKeyLayout(displayCategory), [displayCategory])
   const chassisBounds = useMemo(() => getMacropadChassisBounds(), [])
   const assemblyBounds = useMemo(
@@ -239,18 +245,31 @@ export function SkillsKeyboardScene({
         fov={restFraming.fov}
         position={restFraming.position}
       />
-      <ambientLight intensity={0.62} />
+      <ambientLight intensity={lighting.ambient} />
       <directionalLight
         castShadow
         position={[-6, 15, 8]}
-        intensity={1.45}
-        color="#e8f7ff"
+        intensity={lighting.key.intensity}
+        color={lighting.key.color}
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.00015}
       />
-      <directionalLight position={[8, 7, -4]} intensity={0.42} color="#9eb6ff" />
-      <pointLight position={[-4, 5, 3]} intensity={0.55} color="#5ee7ff" distance={28} />
-      <hemisphereLight args={['#d7ecff', '#0a0d14', 0.48]} />
+      <directionalLight
+        position={[8, 7, -4]}
+        intensity={lighting.fill.intensity}
+        color={lighting.fill.color}
+      />
+      <pointLight
+        position={[-4, 5, 3]}
+        intensity={lighting.rim.intensity}
+        color={lighting.rim.color}
+        distance={28}
+      />
+      <hemisphereLight
+        color={lighting.hemisphere.sky}
+        groundColor={lighting.hemisphere.ground}
+        intensity={lighting.hemisphere.intensity}
+      />
 
       <group position={[-chassisBounds.centerX, 0, -chassisBounds.centerZ]}>
         <group position={[0, KEYBOARD_FLIP_PIVOT_Y, 0]}>
@@ -295,12 +314,12 @@ export function SkillsKeyboardScene({
 
       <ContactShadows
         position={[0, -0.35, 0]}
-        opacity={0.4}
+        opacity={lighting.contactShadow.opacity}
         scale={Math.max(assemblyBounds.width, assemblyBounds.depth) * 1.8}
         blur={2.4}
         far={14}
         resolution={512}
-        color="#000000"
+        color={lighting.contactShadow.color}
       />
     </>
   )

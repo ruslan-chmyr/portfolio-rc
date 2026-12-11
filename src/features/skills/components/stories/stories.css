@@ -6,17 +6,42 @@
   min-height: clamp(26rem, 58vh, 42rem);
 }
 
+/*
+ * Desktop: the carousel occupies the same vertical band as the keyboard stage
+ * (see --skills-head-band / --skills-stage-h on .skills-section), bleeding
+ * equally above and below so both exhibits share one visual center.
+ */
 .skills-stories__stage {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: calc(var(--skills-head-band) - var(--skills-stories-bleed));
   width: 100%;
-  height: 100%;
+  height: calc(var(--skills-stage-h) + 2 * var(--skills-stories-bleed));
   isolation: isolate;
   overflow: visible;
   background:
-    radial-gradient(ellipse 72% 58% at 58% 46%, rgba(94, 231, 255, 0.08), transparent 70%),
-    radial-gradient(ellipse 48% 42% at 88% 78%, rgba(160, 100, 255, 0.06), transparent 72%);
+    radial-gradient(ellipse 58% 52% at 54% 50%, var(--skills-stories-glow), transparent 70%),
+    radial-gradient(ellipse 46% 40% at 82% 74%, var(--skills-stories-glow-alt), transparent 72%);
   transition: opacity 220ms ease;
+}
+
+/* Floor orbit the cylinder stands on — mirrors the keyboard plinth. */
+.skills-stories__stage::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 2%;
+  right: 6%;
+  top: 64%;
+  height: 34%;
+  border: 1px solid var(--skills-line, rgba(140, 170, 230, 0.16));
+  border-radius: 50%;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, var(--skills-stories-floor), transparent 70%);
+  transform: rotate(-5deg);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 42%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 42%, #000 100%);
+  pointer-events: none;
 }
 
 .skills-stories__stage--under {
@@ -25,19 +50,25 @@
   filter: saturate(0.85);
 }
 
+/*
+ * Desktop: "Engineering Stories" sits on the section baseline. Its leading
+ * rule runs left across both columns (clipped by the shell), tying the
+ * keyboard and the carousel into one exhibit.
+ */
 .skills-stories__eyebrow {
+  --eyebrow-tail: clamp(1.5rem, 3vw, 3rem);
   position: absolute;
-  top: 0.15rem;
-  left: 50%;
+  right: 0;
+  bottom: 0;
   z-index: 2;
   margin: 0;
-  padding: 0 0.85rem;
-  transform: translateX(-50%);
+  padding: 0 calc(var(--eyebrow-tail) + 1rem) 0 1rem;
   font-size: var(--type-meta-size, 0.68rem);
   font-weight: var(--type-label-weight, 600);
-  letter-spacing: var(--type-label-tracking, 0.18em);
+  letter-spacing: 0.24em;
+  line-height: 1;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--skills-text-muted) 92%, transparent);
+  color: var(--skills-text-soft, #a8b3c5);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -47,35 +78,40 @@
   content: '';
   position: absolute;
   top: 50%;
-  width: clamp(2.5rem, 8vw, 4.5rem);
   height: 1px;
-  background: color-mix(in srgb, var(--skills-text-muted) 35%, transparent);
 }
 
 .skills-stories__eyebrow::before {
   right: 100%;
-  margin-right: 0.65rem;
+  width: 200vw;
+  background: linear-gradient(
+    90deg,
+    var(--skills-line-faint, rgba(140, 170, 230, 0.09)) 0%,
+    var(--skills-line, rgba(140, 170, 230, 0.16)) 100%
+  );
 }
 
 .skills-stories__eyebrow::after {
-  left: 100%;
-  margin-left: 0.65rem;
+  right: 0;
+  width: var(--eyebrow-tail);
+  background: var(--skills-line, rgba(140, 170, 230, 0.16));
 }
 
+/* Quiet affordance directly under the carousel band. */
 .skills-stories__hint {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: clamp(0.15rem, 1.2vh, 0.55rem);
+  top: calc(var(--skills-head-band) + var(--skills-stage-h) + var(--skills-stories-bleed) + 0.25rem);
   z-index: 2;
   margin: 0;
   padding-inline: 0.75rem;
   text-align: center;
-  font-size: var(--type-meta-size, 0.68rem);
+  font-size: 0.62rem;
   font-weight: var(--type-label-weight, 600);
-  letter-spacing: var(--type-label-tracking, 0.18em);
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--skills-text-muted) 88%, transparent);
+  color: color-mix(in srgb, var(--skills-text-muted) 62%, transparent);
   pointer-events: none;
 }
 
@@ -109,7 +145,13 @@
   will-change: auto;
 }
 
+/*
+ * The expanded story is a card on its own dark cover + scrim: pin its ink so
+ * it reads identically whichever studio theme surrounds it.
+ */
 .skills-story-expanded {
+  --skills-text: #f4f7fb;
+  --skills-cyan: #5ee7ff;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -376,8 +418,50 @@
     min-height: clamp(24rem, 58vh, 36rem);
   }
 
+  /* Stacked: carousel fills its own workspace; label returns to a centered divider. */
+  .skills-stories__stage {
+    top: 0;
+    bottom: 0;
+    height: 100%;
+  }
+
+  .skills-stories__eyebrow {
+    right: auto;
+    bottom: auto;
+    top: 0.15rem;
+    left: 50%;
+    padding: 0 0.85rem;
+    transform: translateX(-50%);
+  }
+
+  .skills-stories__eyebrow::before,
+  .skills-stories__eyebrow::after {
+    width: clamp(2.5rem, 8vw, 4.5rem);
+    background: var(--skills-line, rgba(140, 170, 230, 0.16));
+  }
+
+  .skills-stories__eyebrow::before {
+    right: 100%;
+    margin-right: 0.65rem;
+  }
+
+  .skills-stories__eyebrow::after {
+    right: auto;
+    left: 100%;
+    margin-left: 0.65rem;
+  }
+
   .skills-stories__hint {
+    top: auto;
     bottom: clamp(0.1rem, 1vh, 0.4rem);
+  }
+
+  .skills-stories__stage::before {
+    left: 10%;
+    right: 10%;
+    top: 70%;
+    height: 24%;
+    transform: rotate(-3deg);
   }
 }
 

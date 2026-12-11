@@ -2,8 +2,8 @@ export { ThemeProvider } from './ThemeProvider'
 export type { ThemeContextValue } from './themeContext'
 export { useTheme } from './useTheme'
 export { applyThemeAttribute, readStoredTheme } from './initTheme'
-export { chromeLogoSrc, portfolioLogoSrc } from './portfolioLogoSrc'
-export type { PortfolioChromeSurface } from './portfolioLogoSrc'
+export { chromeLogoSrc, portfolioLogoSrc, portfolioSurfaceTone } from './portfolioLogoSrc'
+export type { PortfolioChromeSurface, PortfolioSurfaceTone } from './portfolioLogoSrc'
 export {
   isSceneBridgeBackground,
   syncThemeDependentSurfaces,

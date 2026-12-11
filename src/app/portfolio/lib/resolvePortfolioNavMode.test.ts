@@ -95,7 +95,8 @@ describe('portfolioChromeSurface', () => {
   it('maps immersive vs portfolio surfaces', () => {
     expect(portfolioChromeSurface('intro')).toBe('intro')
     expect(portfolioChromeSurface('about')).toBe('portfolio')
-    expect(portfolioChromeSurface('expertise')).toBe('immersive')
+    // Skills follows the theme-aware portfolio surface; only Projects stays dark.
+    expect(portfolioChromeSurface('expertise')).toBe('portfolio')
     expect(portfolioChromeSurface('projects')).toBe('immersive')
   })
 })

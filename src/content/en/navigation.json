@@ -2,8 +2,8 @@
   "sections": {
     "about": { "number": "01", "title": "About" },
     "expertise": { "number": "02", "title": "Skills" },
-    "projects": { "number": "03", "title": "Projects" },
-    "experience": { "number": "04", "title": "Experience" },
+    "experience": { "number": "03", "title": "Experience" },
+    "projects": { "number": "04", "title": "Projects" },
     "contact": { "number": "05", "title": "Contact" }
   },
   "landmarks": {

@@ -8,7 +8,7 @@ vi.mock('gsap', () => {
       to: vi.fn().mockReturnThis(),
       progress: vi.fn().mockReturnValue(0),
       invalidate: vi.fn().mockReturnThis(),
-      scrollTrigger: { progress: 0, update: vi.fn() },
+      scrollTrigger: { progress: 0, end: 5000, update: vi.fn() },
     }
     return tl
   })
@@ -30,6 +30,9 @@ vi.mock('gsap', () => {
 vi.mock('gsap/ScrollTrigger', () => ({
   ScrollTrigger: {
     refresh: vi.fn(),
+    create: vi.fn(() => ({ progress: 0 })),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
   },
 }))
 
@@ -42,7 +45,38 @@ vi.mock('./syncTypeClusterLayout', () => ({
   syncTypeClusterLayout: vi.fn(),
 }))
 
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { aboutPinDistances, aboutRevealSkillsOffset } from './aboutScrollConfig'
 import { createAboutScrollController } from './createAboutScrollController'
+
+type TriggerVars = {
+  end?: string | (() => string)
+  start?: number | (() => number)
+  onUpdate?: (self: { progress: number }) => void
+}
+
+function setViewportHeight(height: number) {
+  Object.defineProperty(window, 'innerHeight', {
+    configurable: true,
+    writable: true,
+    value: height,
+  })
+}
+
+function mountSceneStack(section: HTMLElement) {
+  const stack = document.createElement('div')
+  stack.className = 'portfolio-scene-stack'
+  section.after(stack)
+  return stack
+}
+
+/** Run every registered ScrollTrigger listener of `type`, like a real refresh. */
+function emitScrollTrigger(type: 'refreshInit' | 'refresh') {
+  for (const [name, cb] of vi.mocked(ScrollTrigger.addEventListener).mock.calls) {
+    if (name === type) (cb as () => void)()
+  }
+}
 
 function mountAboutDom() {
   const section = document.createElement('section')
@@ -121,5 +155,69 @@ describe('createAboutScrollController dispose', () => {
       controller.dispose()
       controller.dispose()
     }).not.toThrow()
+  })
+
+  it('re-measures pin, reveal and offset from the live viewport on refresh (same breakpoint)', () => {
+    setViewportHeight(900)
+    const els = mountAboutDom()
+    const stack = mountSceneStack(els.section)
+    const controller = createAboutScrollController(els)
+
+    const timelineVars = vi.mocked(gsap.timeline).mock.calls[0][0] as {
+      scrollTrigger: TriggerVars
+    }
+    const pinEnd = timelineVars.scrollTrigger.end as () => string
+    const revealVars = vi.mocked(ScrollTrigger.create).mock.calls[0][0] as TriggerVars
+    const revealStart = revealVars.start as () => number
+
+    const before = aboutPinDistances(900)
+    expect(pinEnd()).toBe(`+=${before.total}`)
+    expect(revealStart()).toBe(5000 - before.reveal)
+
+    // Desktop resize (still above the mobile breakpoint) → ScrollTrigger refresh.
+    setViewportHeight(1100)
+    emitScrollTrigger('refreshInit')
+    emitScrollTrigger('refresh')
+
+    const after = aboutPinDistances(1100)
+    expect(after.total).not.toBe(before.total)
+    expect(pinEnd()).toBe(`+=${after.total}`)
+    expect(revealStart()).toBe(5000 - after.reveal)
+
+    vi.mocked(gsap.set).mockClear()
+    revealVars.onUpdate?.({ progress: 0 })
+    expect(gsap.set).toHaveBeenCalledWith(stack, {
+      y: aboutRevealSkillsOffset(1100, after.reveal),
+    })
+    // Full rise still spans exactly one live viewport.
+    expect(after.reveal + aboutRevealSkillsOffset(1100, after.reveal)).toBe(1100)
+
+    controller.dispose()
+  })
+
+  it('restores flow classes and the stack transform before the final refresh', () => {
+    const els = mountAboutDom()
+    const stack = mountSceneStack(els.section)
+    const controller = createAboutScrollController(els)
+    expect(els.section.classList.contains('about-section--reveal-pin')).toBe(true)
+
+    const seen: { revealPin: boolean; stackCleared: boolean }[] = []
+    vi.mocked(ScrollTrigger.refresh).mockImplementation(() => {
+      seen.push({
+        revealPin: els.section.classList.contains('about-section--reveal-pin'),
+        stackCleared: vi
+          .mocked(gsap.set)
+          .mock.calls.some(
+            ([target, vars]) =>
+              target === stack &&
+              (vars as { clearProps?: string }).clearProps === 'transform',
+          ),
+      })
+    })
+
+    controller.dispose()
+
+    expect(seen).toEqual([{ revealPin: false, stackCleared: true }])
+    expect(els.section.classList.contains('about-section--type-ready')).toBe(false)
   })
 })

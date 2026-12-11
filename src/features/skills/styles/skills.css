@@ -2,10 +2,47 @@
   --skills-font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --skills-cyan: #5ee7ff;
   --skills-cyan-soft: color-mix(in srgb, var(--skills-cyan) 55%, transparent);
-  --skills-bg-deep: #05070f;
-  --skills-bg-navy: #0a1020;
+  /* Electric blue key light — the studio accent (cyan stays for interactive state). */
+  --skills-blue: #4c8dff;
+  --skills-bg-deep: #050913;
+  --skills-bg-navy: #0a1326;
   --skills-text: #f4f7fb;
   --skills-text-muted: #9aa6b8;
+  --skills-text-soft: #a8b3c5;
+  --skills-heading: #ffffff;
+  --skills-text-desc: #c5ceda;
+  /* Hairlines / orbits — cool blue-grey, never pure white. */
+  --skills-line: rgba(140, 170, 230, 0.16);
+  --skills-line-faint: rgba(140, 170, 230, 0.09);
+  --skills-grid-line: rgba(140, 170, 230, 0.045);
+  /* Studio lighting (see background below). */
+  --skills-light-top: rgba(76, 141, 255, 0.1);
+  --skills-light-keyboard: rgba(60, 120, 255, 0.09);
+  --skills-light-stories: rgba(94, 200, 255, 0.06);
+  --skills-light-floor: rgba(32, 70, 160, 0.2);
+  --skills-light-floor-at: 55% 100%;
+  --skills-surface-top: var(--skills-bg-navy);
+  --skills-surface-mid: #070e1d;
+  --skills-surface-bottom: var(--skills-bg-deep);
+  --skills-plinth-core: rgba(70, 130, 255, 0.16);
+  --skills-plinth-edge: rgba(50, 100, 220, 0.06);
+  /* Controls (FE / AI segment + sound). */
+  --skills-control-bg: linear-gradient(180deg, rgba(16, 26, 48, 0.82) 0%, rgba(9, 15, 30, 0.82) 100%);
+  --skills-control-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 20px rgba(2, 6, 18, 0.45);
+  --skills-control-muted: rgba(154, 166, 184, 0.72);
+  --skills-control-hover: rgba(255, 255, 255, 0.05);
+  --skills-icon-filter: brightness(0) invert(1);
+  /* Fallback chips (no-WebGL board). */
+  --skills-chip-border: rgba(255, 255, 255, 0.18);
+  --skills-chip-border-hover: rgba(255, 255, 255, 0.28);
+  --skills-chip-bg: rgba(255, 255, 255, 0.05);
+  --skills-chip-bg-hover: rgba(255, 255, 255, 0.07);
+  /* Stories stage glows (stories.css). */
+  --skills-stories-glow: rgba(94, 200, 255, 0.07);
+  --skills-stories-glow-alt: rgba(76, 141, 255, 0.06);
+  --skills-stories-floor: rgba(60, 120, 255, 0.1);
   /* Explore Mode defaults — Story Focus can override via data-skills-mode / GSAP. */
   --skills-keyboard-track: 1fr;
   --skills-stories-track: 1fr;
@@ -14,8 +51,27 @@
   /* Mockup headings are axis-aligned; keep a tiny tilt only if desired later. */
   --skills-inspection-tilt: 0deg;
   --skills-stage-min: clamp(20rem, 42vh, 30rem);
+  /*
+   * Desktop composition bands. The heading/controls band and the stage band
+   * are shared by both columns: the stories carousel is placed on the same
+   * band as the keyboard stage so the two exhibits share one visual center.
+   * --skills-head-band = inspection padding-top + height + panel gaps + footer.
+   */
+  --skills-inspection-pad: 1.35rem;
+  --skills-inspection-h: clamp(5.1rem, 10.5vh, 6.75rem);
+  --skills-head-band: calc(var(--skills-inspection-pad) + var(--skills-inspection-h) + 4.15rem);
+  --skills-col-w: calc(
+    (100vw - var(--portfolio-gutter, 2rem) - var(--skills-rail-gutter) - var(--skills-shell-gap)) / 2
+  );
+  --skills-stage-h: clamp(
+    var(--skills-stage-min),
+    calc(var(--skills-col-w) / 1.18),
+    min(38rem, 60vh)
+  );
+  /* Cards may bleed past the keyboard band (symmetrically) — center stays shared. */
+  --skills-stories-bleed: clamp(1.25rem, 4.5vh, 3rem);
   position: relative;
-  /* Above inactive Projects overlap so entrance/handoff stay visible. */
+  /* Above the About pin it rises over. */
   z-index: 2;
   width: 100%;
   max-width: 100vw;
@@ -36,15 +92,95 @@
   padding:
     clamp(2.25rem, 5vh, 3.75rem)
     0
-    clamp(2.75rem, 7vh, 4.75rem)
+    clamp(2rem, 4.5vh, 3.25rem)
     calc(var(--portfolio-gutter, clamp(1rem, 3vw, 2.25rem)) + var(--skills-rail-gutter));
+  /*
+   * Studio lighting: soft top wash, two key lights (keyboard / stories) on a
+   * shared horizon, and a navy floor bounce. All blue — no off-palette tints.
+   */
   background:
-    radial-gradient(ellipse 70% 45% at 18% 8%, rgba(94, 231, 255, 0.1), transparent 58%),
-    radial-gradient(ellipse 55% 40% at 88% 92%, rgba(180, 48, 90, 0.07), transparent 55%),
-    linear-gradient(165deg, var(--skills-bg-navy) 0%, var(--skills-bg-deep) 55%, #03050b 100%);
+    radial-gradient(ellipse 60% 38% at 22% 0%, var(--skills-light-top), transparent 62%),
+    radial-gradient(ellipse 42% 46% at 34% 56%, var(--skills-light-keyboard), transparent 70%),
+    radial-gradient(ellipse 38% 50% at 78% 50%, var(--skills-light-stories), transparent 70%),
+    radial-gradient(ellipse 85% 32% at var(--skills-light-floor-at), var(--skills-light-floor), transparent 72%),
+    linear-gradient(
+      180deg,
+      var(--skills-surface-top) 0%,
+      var(--skills-surface-mid) 48%,
+      var(--skills-surface-bottom) 100%
+    );
   color: var(--skills-text);
   font-family: var(--skills-font-sans);
   box-sizing: border-box;
+}
+
+/*
+ * Settled hold (desktop scene only — the hook sets data-skills-hold and the
+ * distance from SKILLS_HANDOFF.settledHoldViewportFactor). Once Skills covers
+ * the viewport it stays stuck at the top for the hold distance, then the
+ * container ends and Skills scrolls away in normal flow; Experience follows
+ * natively with no overlap. The spacer is always under Skills, never visible.
+ */
+/*
+ * In-flow spacer, not padding: a sticky box only travels within its
+ * containing block's content box, so padding would add a gap instead of a hold.
+ */
+.skills-scene-hold[data-skills-hold='on']::after {
+  content: '';
+  display: block;
+  height: var(--skills-settled-hold, 60vh);
+  pointer-events: none;
+}
+
+.skills-scene-hold[data-skills-hold='on'] > .skills-section {
+  position: sticky;
+  top: 0;
+}
+
+/*
+ * Light studio — follows the portfolio surface, which is inverted relative to
+ * the theme name (see portfolioLogoSrc): data-theme=dark → white portfolio
+ * page. Text/background anchor on the global portfolio tokens; studio lighting
+ * is cool grey with delicate blue accents. Keycaps and story cards keep their
+ * own colors in both themes.
+ */
+[data-theme='dark'] .skills-section {
+  --skills-cyan: #0b8fc0;
+  --skills-blue: #2f6fe8;
+  --skills-text: var(--color-portfolio-foreground, #000000);
+  --skills-heading: #0b1220;
+  --skills-text-desc: #3b4658;
+  --skills-text-soft: #4b5668;
+  --skills-text-muted: #5f6b80;
+  --skills-line: rgba(40, 70, 130, 0.16);
+  --skills-line-faint: rgba(40, 70, 130, 0.09);
+  --skills-grid-line: rgba(40, 70, 130, 0.05);
+  --skills-light-top: rgba(76, 141, 255, 0.06);
+  --skills-light-keyboard: rgba(110, 140, 200, 0.12);
+  --skills-light-stories: rgba(94, 160, 230, 0.08);
+  --skills-light-floor: rgba(140, 160, 200, 0.12);
+  /* Floor light sits higher so it fades out before the edge — no seam against white Experience. */
+  --skills-light-floor-at: 55% 70%;
+  /* Edges stay on the portfolio white so About / Experience meet without a seam. */
+  --skills-surface-top: var(--color-portfolio-background, #ffffff);
+  --skills-surface-mid: #f3f5f9;
+  --skills-surface-bottom: var(--color-portfolio-background, #ffffff);
+  --skills-plinth-core: rgba(90, 120, 190, 0.14);
+  --skills-plinth-edge: rgba(90, 120, 190, 0.05);
+  --skills-control-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 247, 251, 0.92) 100%);
+  --skills-control-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 6px 18px rgba(30, 50, 90, 0.1);
+  --skills-control-muted: #5f6b80;
+  --skills-control-hover: rgba(20, 40, 80, 0.05);
+  --skills-icon-filter: brightness(0);
+  --skills-chip-border: rgba(20, 40, 80, 0.16);
+  --skills-chip-border-hover: rgba(20, 40, 80, 0.26);
+  --skills-chip-bg: rgba(255, 255, 255, 0.7);
+  --skills-chip-bg-hover: rgba(255, 255, 255, 0.95);
+  --skills-stories-glow: rgba(94, 160, 230, 0.07);
+  --skills-stories-glow-alt: rgba(76, 120, 220, 0.05);
+  --skills-stories-floor: rgba(90, 120, 190, 0.08);
 }
 
 /*
@@ -83,18 +219,60 @@
   gap: var(--skills-shell-gap);
   align-items: stretch;
   /* Fill the scene viewport on desktop; allow growth when Story Focus needs it. */
-  min-height: clamp(40rem, calc(100svh - 7.5rem), 54rem);
+  min-height: clamp(40rem, calc(100svh - 6rem), 56rem);
   overflow-x: clip;
+  position: relative;
+  z-index: 1;
   /* Grid track changes are animated by GSAP (avoids competing CSS transitions). */
 }
 
 /*
- * Clear the left rail as soon as Skills owns the scene — don't wait for chrome
- * `data-mode=rail` (one frame late → heading under RESUME + stage width jump).
+ * Decorative studio backdrop. Clips its own overflow so the oversized orbit
+ * never widens the section (the section itself must stay overflow: visible).
+ */
+.skills-section__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* One shared orbit sweeping under the keyboard and behind the stories. */
+.skills-section__backdrop::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: -14%;
+  top: 30%;
+  height: 62%;
+  border: 1px solid var(--skills-line-faint);
+  border-radius: 50%;
+  transform: rotate(-7deg);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+/* Faint measured grid — only under the exhibits, fading to nothing at the edges. */
+.skills-section__backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image:
+    linear-gradient(to right, var(--skills-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--skills-grid-line) 1px, transparent 1px);
+  background-size: 4rem 4rem;
+  -webkit-mask-image: radial-gradient(ellipse 55% 42% at 50% 60%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(ellipse 55% 42% at 50% 60%, #000 0%, transparent 100%);
+}
+
+/*
+ * Clear the left rail for the whole layered reveal — Skills rises with its
+ * final layout, so the rail switching mid-reveal never shifts its content.
  * Rail is ~3.35rem; vertical Contact/Resume needs generous breathing room past it.
  */
-.skills-section[data-skills-handoff='aligning-skills'],
-.skills-section[data-skills-handoff='settled'],
+.skills-section[data-skills-handoff],
 html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
   --skills-rail-gutter: clamp(7.25rem, 11vw, 11.5rem);
 }
@@ -148,7 +326,7 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 0.55rem;
+  gap: 0.7rem;
   margin: 0.15rem 0 0.65rem;
   flex: 0 0 auto;
   min-height: 2.75rem;
@@ -161,7 +339,7 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
 .skills-category-seg {
   --cat-fe: #5ee7ff;
   --cat-ai: #9eb6ff;
-  --cat-muted: rgba(154, 166, 184, 0.72);
+  --cat-muted: var(--skills-control-muted);
   --cat-size: 2.55rem;
   box-sizing: border-box;
   display: inline-flex;
@@ -170,11 +348,9 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
   height: var(--cat-size);
   padding: 0.18rem;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(10, 16, 28, 0.88);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 6px 16px rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--skills-line);
+  background: var(--skills-control-bg);
+  box-shadow: var(--skills-control-shadow);
 }
 
 .skills-category-seg--locked {
@@ -210,7 +386,7 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
 
 .skills-category-seg__btn:hover:not(:disabled):not(.skills-category-seg__btn--active) {
   color: var(--skills-text);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--skills-control-hover);
 }
 
 .skills-category-seg__btn:focus-visible {
@@ -230,14 +406,14 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
 .skills-category-seg__btn--fe.skills-category-seg__btn--active {
   background: linear-gradient(180deg, #7af0ff 0%, var(--cat-fe) 100%);
   box-shadow:
-    0 0 18px color-mix(in srgb, var(--cat-fe) 35%, transparent),
+    0 0 12px color-mix(in srgb, var(--cat-fe) 22%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .skills-category-seg__btn--ai.skills-category-seg__btn--active {
   background: linear-gradient(180deg, #b8c8ff 0%, var(--cat-ai) 100%);
   box-shadow:
-    0 0 18px color-mix(in srgb, var(--cat-ai) 32%, transparent),
+    0 0 12px color-mix(in srgb, var(--cat-ai) 22%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
@@ -255,14 +431,10 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
   width: var(--sound-size);
   height: var(--sound-size);
   padding: 0;
-  border: 2px solid #0c131f;
+  border: 1px solid var(--skills-line);
   border-radius: 50%;
-  background: #101826;
-  box-shadow:
-    -2px -2px 4px rgba(255, 255, 255, 0.08),
-    3px 3px 6px rgba(0, 0, 0, 0.5),
-    inset 1px 1px 2px rgba(0, 0, 0, 0.4),
-    inset -1px -1px 2px rgba(255, 255, 255, 0.04);
+  background: var(--skills-control-bg);
+  box-shadow: var(--skills-control-shadow);
   color: var(--skills-text-muted);
   cursor: pointer;
   font: inherit;
@@ -275,7 +447,7 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
 }
 
 .skills-sound-toggle:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--skills-cyan) 30%, #0c131f);
+  border-color: color-mix(in srgb, var(--skills-cyan) 32%, transparent);
   color: var(--skills-text);
 }
 
@@ -284,10 +456,8 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
 }
 
 .skills-sound-toggle:focus-visible {
-  box-shadow:
-    -2px -2px 4px rgba(255, 255, 255, 0.08),
-    3px 3px 6px rgba(0, 0, 0, 0.5),
-    0 0 0 2px color-mix(in srgb, var(--skills-cyan) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--skills-cyan) 55%, transparent);
+  outline-offset: 2px;
 }
 
 .skills-sound-toggle:disabled {
@@ -296,17 +466,15 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
 }
 
 .skills-sound-toggle--on {
-  border-color: color-mix(in srgb, var(--skills-cyan) 42%, #0c131f);
+  border-color: color-mix(in srgb, var(--skills-cyan) 38%, transparent);
   color: var(--skills-cyan);
   box-shadow:
-    -2px -2px 4px rgba(255, 255, 255, 0.08),
-    3px 3px 6px rgba(0, 0, 0, 0.5),
-    inset 1px 1px 2px rgba(0, 0, 0, 0.35),
-    0 0 16px color-mix(in srgb, var(--skills-cyan) 22%, transparent);
+    var(--skills-control-shadow),
+    0 0 12px color-mix(in srgb, var(--skills-cyan) 14%, transparent);
 }
 
 .skills-sound-toggle--muted {
-  color: rgba(154, 166, 184, 0.55);
+  color: color-mix(in srgb, var(--skills-control-muted) 76%, transparent);
 }
 
 .skills-sound-toggle__icon {
@@ -339,44 +507,76 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
   flex: 0 0 auto;
   width: 100%;
   margin: 0;
-  /* Heading + lede above category controls; keyboard follows. */
-  padding-top: 0.15rem;
-  height: clamp(5.1rem, 10.5vh, 6.75rem);
+  /* Accent rule + heading + lede above category controls; keyboard follows. */
+  padding-top: var(--skills-inspection-pad);
+  height: var(--skills-inspection-h);
   box-sizing: content-box;
   overflow: hidden;
+}
+
+/* Short electric-blue rule — the section's editorial entry mark. */
+.skills-section__inspection-slot::before {
+  content: '';
+  position: absolute;
+  top: 0.15rem;
+  left: 0;
+  width: 2.5rem;
+  height: 1px;
+  background: linear-gradient(90deg, var(--skills-blue) 0%, color-mix(in srgb, var(--skills-cyan) 70%, transparent) 100%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--skills-blue) 45%, transparent);
 }
 
 /* Transparent stage — blends into the section background (no card seam). */
 .skills-section__stage {
   position: relative;
-  /* Height from width × aspect-ratio (capped) — don't flex-grow into leftover shell space. */
-  flex: 0 1 auto;
+  /*
+   * Fixed band height (shared with the stories stage) — never flex-grows into
+   * leftover shell space, and stays put while Story Focus narrows the column.
+   */
+  flex: 0 0 auto;
   width: 100%;
-  min-height: var(--skills-stage-min);
-  max-height: min(36rem, 58vh);
-  aspect-ratio: 1.28 / 1;
+  height: var(--skills-stage-h);
   isolation: isolate;
   overflow: visible;
   background: transparent;
 }
 
-.skills-section__stars {
+/* Studio plinth — key light pooled under the board plus a thin floor orbit. */
+.skills-section__plinth {
   position: absolute;
-  inset: -4% -2% 0;
+  inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.45;
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.55), transparent),
-    radial-gradient(1px 1px at 28% 42%, rgba(255, 255, 255, 0.35), transparent),
-    radial-gradient(1.5px 1.5px at 48% 12%, rgba(180, 240, 255, 0.4), transparent),
-    radial-gradient(1px 1px at 66% 30%, rgba(255, 255, 255, 0.28), transparent),
-    radial-gradient(1px 1px at 78% 58%, rgba(255, 255, 255, 0.4), transparent),
-    radial-gradient(1.5px 1.5px at 18% 72%, rgba(180, 240, 255, 0.32), transparent),
-    radial-gradient(1px 1px at 88% 22%, rgba(255, 255, 255, 0.32), transparent),
-    radial-gradient(1px 1px at 40% 80%, rgba(255, 255, 255, 0.24), transparent),
-    radial-gradient(1px 1px at 58% 66%, rgba(255, 255, 255, 0.35), transparent),
-    radial-gradient(1px 1px at 8% 48%, rgba(255, 255, 255, 0.22), transparent);
+}
+
+.skills-section__plinth::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 22%;
+  bottom: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 55%,
+    var(--skills-plinth-core) 0%,
+    var(--skills-plinth-edge) 48%,
+    transparent 72%
+  );
+}
+
+.skills-section__plinth::after {
+  content: '';
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: 30%;
+  bottom: 2%;
+  border: 1px solid var(--skills-line);
+  border-radius: 50%;
+  transform: rotate(-9deg);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 38%, #000 100%);
 }
 
 /* Axis-aligned outer box; plane is absolutely positioned inside the fixed slot. */
@@ -426,16 +626,16 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
   height: clamp(1.2rem, 1vw + 0.9rem, 1.5rem);
   object-fit: contain;
   display: block;
-  filter: brightness(0) invert(1);
+  filter: var(--skills-icon-filter);
 }
 
 .skills-inspection__name {
   margin: 0;
-  font-size: clamp(1.55rem, 1.8vw + 1rem, 2.35rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  color: #ffffff;
+  font-size: clamp(1.5rem, 1.25vw + 1rem, 2.15rem);
+  font-weight: 650;
+  letter-spacing: -0.032em;
+  line-height: 1.06;
+  color: var(--skills-heading);
   overflow-wrap: anywhere;
 }
 
@@ -457,11 +657,13 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
 }
 
 .skills-inspection__lede {
-  max-width: 42ch;
+  max-width: 40ch;
+  text-wrap: balance;
+  color: var(--skills-text-soft);
 }
 
 .skills-inspection__description {
-  color: #c5ceda;
+  color: var(--skills-text-desc);
 }
 
 .skills-keyboard__frame {
@@ -533,9 +735,9 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
   gap: 0.45rem;
   min-height: 2.5rem;
   padding: 0.45rem 0.7rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--skills-chip-border);
   border-radius: 0.55rem;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--skills-chip-bg);
   color: inherit;
   cursor: pointer;
   font: inherit;
@@ -546,8 +748,8 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
 }
 
 .skills-fallback__chip:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--skills-chip-border-hover);
+  background: var(--skills-chip-bg-hover);
 }
 
 .skills-fallback__chip:focus-visible {
@@ -580,6 +782,8 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
 @media (max-width: 960px) {
   .skills-section {
     min-height: 0;
+    /* Clear the fixed mobile header so the 02 / Skills index never sits under the logo. */
+    padding-top: clamp(4.75rem, 9vh, 5.5rem);
     padding-right: var(--portfolio-gutter, clamp(1rem, 3vw, 2.25rem));
   }
 
@@ -602,6 +806,7 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
   }
 
   .skills-section__stage {
+    height: auto;
     aspect-ratio: 1.2 / 1;
     min-height: clamp(18rem, 42vh, 28rem);
     max-height: min(30rem, 50vh);
@@ -612,9 +817,36 @@ html:has(.portfolio-chrome[data-mode='rail']) .skills-section {
     height: clamp(5.25rem, 11vh, 6.75rem);
   }
 
-  .skills-section__index {
-    display: block;
+  .skills-section__backdrop::before {
+    display: none;
   }
+
+  .skills-section__plinth::after {
+    left: 8%;
+    right: 8%;
+    top: 48%;
+    bottom: 6%;
+    transform: rotate(-4deg);
+  }
+
+  /* Stacked layout: the 02 / Skills index takes over as the entry mark. */
+  .skills-section__inspection-slot::before {
+    display: none;
+  }
+
+  .skills-section__index {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .skills-section__index::before {
+    content: '';
+    width: 1.75rem;
+    height: 1px;
+    background: linear-gradient(90deg, var(--skills-blue) 0%, color-mix(in srgb, var(--skills-cyan) 70%, transparent) 100%);
+  }
+
 
   .skills-inspection {
     width: min(24rem, 94%);

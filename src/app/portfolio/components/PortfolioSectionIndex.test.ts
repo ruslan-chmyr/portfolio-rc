@@ -37,8 +37,8 @@ describe('PortfolioSectionIndex', () => {
 
     expect(container.textContent).toContain('01 / About')
     expect(container.textContent).toContain('02 / Skills')
-    expect(container.textContent).toContain('03 / Projects')
-    expect(container.textContent).toContain('04 / Experience')
+    expect(container.textContent).toContain('03 / Experience')
+    expect(container.textContent).toContain('04 / Projects')
     expect(container.textContent).toContain('05 / Contact')
     expect(container.querySelectorAll('button.about-section__index--inactive')).toHaveLength(
       4,

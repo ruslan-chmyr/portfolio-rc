@@ -176,11 +176,18 @@ export function createExperienceTimelineController(
       if (!(introParent instanceof HTMLElement)) return
 
       const pinTop = EXPERIENCE_TIMELINE.introPinTopPx
+      const docY = (el: Element) => el.getBoundingClientRect().top + window.scrollY
       ScrollTrigger.create({
         trigger: intro,
         start: () => `top top+=${pinTop}`,
-        endTrigger: introParent,
-        end: () => `bottom top+=${pinTop + intro.offsetHeight}`,
+        // Column end, but never past the point where the section's bottom
+        // meets the viewport bottom: Projects pins Experience there, and a
+        // nested pin still running inside a frozen parent would jump.
+        end: () =>
+          Math.min(
+            docY(introParent) + introParent.offsetHeight - pinTop - intro.offsetHeight,
+            docY(section) + section.offsetHeight - window.innerHeight,
+          ),
         pin: intro,
         pinSpacing: false,
         invalidateOnRefresh: true,

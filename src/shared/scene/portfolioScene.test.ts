@@ -17,7 +17,6 @@ import {
   cancelScheduledScrollTriggerRefresh,
   isProjectsNavOwned,
   isProjectsSceneActive,
-  isSkillsEntranceDone,
   scheduleScrollTriggerRefresh,
   setProjectsNavOwned,
   setProjectsSceneActive,
@@ -48,14 +47,6 @@ describe('portfolioScene coordination', () => {
     expect(isProjectsNavOwned()).toBe(true)
     setProjectsNavOwned(false)
     expect(isProjectsNavOwned()).toBe(false)
-  })
-
-  it('reads Skills entrance readiness from the section dataset', () => {
-    const skills = document.createElement('section')
-    expect(isSkillsEntranceDone(null)).toBe(true)
-    expect(isSkillsEntranceDone(skills)).toBe(false)
-    skills.dataset.skillsEntrance = 'done'
-    expect(isSkillsEntranceDone(skills)).toBe(true)
   })
 
   it('coalesces refreshes from multiple controllers into one ScrollTrigger.refresh', () => {

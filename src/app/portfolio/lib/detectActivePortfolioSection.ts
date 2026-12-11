@@ -12,6 +12,11 @@ export type DetectActivePortfolioSectionInput = {
   projectsNavOwned?: boolean
   /** True while the Projects pin/scrub is active (may be mid-wipe). */
   projectsSceneActive?: boolean
+  /**
+   * Projects overlaps Experience by a viewport in scroll mode, so its section
+   * top crosses the probe before the wipe starts — ownership flags decide.
+   */
+  projectsScrollMode?: boolean
   skillsHandoffPhase?: string | null
   /** Sorted by document order; tops are getBoundingClientRect().top */
   sectionTops?: Partial<Record<Exclude<PortfolioSectionId, 'intro'>, number>>
@@ -53,16 +58,17 @@ export function detectActivePortfolioSection(
     input.projectsSceneActive ??
     (typeof document !== 'undefined' && isProjectsSceneActive())
 
-  // Mid-wipe: Projects pin is active but the panel is not finished — keep Skills
-  // chrome. Geometry alone would wrongly pick Projects (both tops ≈ 0).
-  if (projectsScene) return 'expertise'
+  // Mid-wipe: Projects pin is active but the panel is not finished — keep
+  // Experience chrome (Experience is held under the wipe).
+  if (projectsScene) return 'experience'
 
   const handoff =
     input.skillsHandoffPhase ??
     (typeof document !== 'undefined' ? readSkillsHandoffPhase() : null)
 
-  // Immersive chrome as soon as Skills alignment owns the gesture.
-  if (handoff === 'settled' || handoff === 'aligning-skills') {
+  // Skills covers the viewport. While it is still rising over About
+  // ('revealing'), the geometry probe below decides.
+  if (handoff === 'settled') {
     return 'expertise'
   }
 
@@ -83,15 +89,21 @@ export function detectActivePortfolioSection(
       Record<Exclude<PortfolioSectionId, 'intro'>, number>
     >)
 
+  const projectsScrollMode =
+    input.projectsScrollMode ??
+    (typeof document !== 'undefined' &&
+      document.getElementById('projects')?.dataset.projectsMotion === 'scroll')
+
   const order: Exclude<PortfolioSectionId, 'intro'>[] = [
     'contact',
-    'experience',
     'projects',
+    'experience',
     'expertise',
     'about',
   ]
 
   for (const id of order) {
+    if (id === 'projects' && projectsScrollMode) continue
     const top = tops[id]
     if (top == null || !Number.isFinite(top)) continue
     if (top <= probe) return id
