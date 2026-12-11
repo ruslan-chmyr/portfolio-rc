@@ -20,14 +20,15 @@ A page is indexable only when **all** of these hold:
 2. The Vite mode is `production`.
 3. The deployment is `production`: `PORTFOLIO_DEPLOYMENT=production`, or,
    when that is unset, `VERCEL_ENV=production`.
-4. `src/content/en/site.json` has a verified `siteUrl`.
+4. `PORTFOLIO_SITE_URL` is set to the verified production origin (see
+   [ENVIRONMENT.md](ENVIRONMENT.md)).
 
 Anything else (dev server, `npm run build:preview`, Vercel preview or
 development deployments, a local `npm run build` with no deployment set, a
 draft profile, a missing domain) gets
 `<meta name="robots" content="noindex, nofollow">` in the HTML itself. The
 build logs why. A production deployment that ends up noindex, for example
-without `siteUrl`, logs a warning.
+without `PORTFOLIO_SITE_URL`, logs a warning.
 
 `robots.txt` always allows crawling, so crawlers can read the noindex tag;
 blocking them would hide it. `sitemap.xml`, and the `Sitemap:` line in
@@ -40,7 +41,7 @@ blocking them would hide it. `sitemap.xml`, and the `Sitemap:` line in
 | `<title>` | `profile.json` `seo.title` | yes |
 | `meta description` | `seo.description` | yes |
 | `meta robots` | Indexing rules above | — |
-| `link rel=canonical`, `og:url` | `site.json` `siteUrl` | **no** |
+| `link rel=canonical`, `og:url` | `PORTFOLIO_SITE_URL` | **no** |
 | `og:type`, `og:title`, `og:description` | `seo.openGraph` | title and description |
 | `og:locale`, `og:site_name` | `site.json` `locale`, `name` | no |
 | `og:image` (+ alt, width, height), `twitter:image` | `seo.openGraph.image`, published at `/og/<profile>-<contenthash>.<ext>` | yes |
@@ -48,7 +49,7 @@ blocking them would hide it. `sitemap.xml`, and the `Sitemap:` line in
 | JSON-LD `@graph` | See below | professional attributes only |
 | Semantic fallback in `#root` | Shared + active-profile content | yes |
 | `robots.txt` | Indexing rules | no |
-| `sitemap.xml` | `siteUrl`, indexable builds only | no |
+| `sitemap.xml` | `PORTFOLIO_SITE_URL`, indexable builds only | no |
 
 ### Structured data
 
@@ -56,13 +57,13 @@ With a verified domain, the page carries one schema.org graph with stable
 identifiers derived from the canonical URL. They never change with the
 profile:
 
-- **`Person`** — `<siteUrl>/#person`.
+- **`Person`** — `<PORTFOLIO_SITE_URL>/#person`.
   - Shared: `name`, `url`, `sameAs` (the contact social links), and `image`
     from `site.json` `portrait` when set.
   - Profile: `jobTitle`, `description`, `knowsAbout`.
-- **`WebSite`** — `<siteUrl>/#website`: `url`, `name`, `inLanguage`;
+- **`WebSite`** — `<PORTFOLIO_SITE_URL>/#website`: `url`, `name`, `inLanguage`;
   `publisher` points to the Person.
-- **`ProfilePage`** — `<siteUrl>/#profilepage`: `url`, `name`,
+- **`ProfilePage`** — `<PORTFOLIO_SITE_URL>/#profilepage`: `url`, `name`,
   `description`, `inLanguage`; `isPartOf` points to the WebSite;
   `mainEntity` and `about` point to the Person.
 
@@ -97,10 +98,12 @@ interactive page shows.
 
 ## Current state
 
-- `site.json` `siteUrl` is `null`: the production domain hasn't been
-  confirmed. **Production deployments are noindex until it is set.** There is
-  also no canonical URL, `og:url`, `og:image`, JSON-LD `@id`s or sitemap.
-  Set it to the verified https origin, for example `"https://example.com"`.
+- `PORTFOLIO_SITE_URL` is not set in the repository; it is deployment
+  configuration. **Production deployments are noindex until it is set.**
+  Without it there is no canonical URL, `og:url`, `og:image`, JSON-LD `@id`s
+  or sitemap. Set it on the hosting provider to the verified https origin,
+  for example `https://example.com`. It is the single source of the domain;
+  `site.json` no longer has a `siteUrl` field (the build rejects one).
 - `site.json` `portrait` is `null`. The portrait is bundled with a hashed
   file name, so there's no stable public URL for it. Publish one, for example
   under `public/`, and set its path to add `Person.image`.
@@ -112,13 +115,13 @@ interactive page shows.
 
 1. The new profile resolves with `npm run build` and passes
    `VITE_PORTFOLIO_PROFILE=<id> npm test`.
-2. `jobTitle` matches the hero words (the build enforces this). `seo.title`
+2. `jobTitle` matches the hero lines (the build enforces this). `seo.title`
    and `seo.openGraph.title` read `<name> — <jobTitle>`.
 3. An Open Graph image is in `assets/`, about 1200×630, with alt text, width
    and height. Its URL is content-hashed per profile, so caches refresh
    automatically.
 4. Set `VITE_<PROFILE>_RESUME_URL` in the production environment.
-5. `siteUrl` is unchanged. The canonical URL and `@id`s must not change.
+5. `PORTFOLIO_SITE_URL` is unchanged. The canonical URL and `@id`s must not change.
 6. Deploy. Then check the live page source for:
    - the new `<title>`, description, `og:*` and `twitter:*`;
    - the JSON-LD `jobTitle`;

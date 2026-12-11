@@ -14,7 +14,7 @@ no profile switch in the UI, and every profile uses the same URL.
 ```
 src/content/
 ├── en/                         # Shared facts, identical for every profile
-│   ├── site.json               # Name, verified siteUrl, og locale, public portrait
+│   ├── site.json               # Name, og locale, public portrait (domain: PORTFOLIO_SITE_URL)
 │   ├── common.json             # Common UI labels
 │   ├── navigation.json
 │   ├── contact.json            # Email, social links, form copy
@@ -72,7 +72,7 @@ together they must equal `profile.json` `jobTitle`; the build checks this.
 | --- | --- |
 | Frontend, local dev | `npm run dev` (or `VITE_PORTFOLIO_PROFILE=frontend npm run dev` when `.env` selects another profile) |
 | Full Stack, local dev | `VITE_PORTFOLIO_PROFILE=fullstack npm run dev` |
-| Frontend, production build | `npm run build` (indexable only on a production deployment with `siteUrl`) |
+| Frontend, production build | `npm run build` (indexable only on a production deployment with `PORTFOLIO_SITE_URL`) |
 | Full Stack, preview build (noindex) | `VITE_PORTFOLIO_PROFILE=fullstack npm run build:preview`, then `npm run preview` |
 | Full Stack, Vercel preview | Set `VITE_PORTFOLIO_PROFILE=fullstack` for the Preview environment |
 | Tests against the Full Stack profile | `VITE_PORTFOLIO_PROFILE=fullstack npm test` |
@@ -122,7 +122,11 @@ Draft content that needs confirmation before publishing is listed in
 | `VITE_PORTFOLIO_PROFILE` | `frontend` \| `fullstack`. Unset = `frontend`. |
 | `VITE_FRONTEND_RESUME_URL` | HTTPS resume URL for the frontend profile. Unset = no Resume link. |
 | `VITE_FULLSTACK_RESUME_URL` | HTTPS resume URL for the fullstack profile. |
+| `PORTFOLIO_SITE_URL` | Canonical production origin (bare https). Unset = no canonical URL, noindex. Shared by every profile. |
 | `PORTFOLIO_DEPLOYMENT` | `production` \| `preview` \| `development`. Unset = `VERCEL_ENV`, else `unknown`. |
+
+The complete inventory, including the server-only contact variables, is in
+[ENVIRONMENT.md](ENVIRONMENT.md).
 
 Set them in the shell, in `.env` / `.env.local`, or in the hosting
 provider's build settings. See `.env.example`, the only tracked env file:
@@ -196,8 +200,10 @@ stops, when:
   project is selected twice.
 - The hero lines don't match `jobTitle`.
 - A keyboard board in `skills.json` has no `label`, `ariaLabel` or `title`.
-- A resume URL or `siteUrl` isn't valid HTTPS. These are parsed with the URL
-  API: `siteUrl` must be a bare origin, and credentials are rejected.
+- A resume URL or `PORTFOLIO_SITE_URL` isn't valid HTTPS. These are parsed
+  with the URL API: `PORTFOLIO_SITE_URL` must be a bare origin, and
+  credentials are rejected. A Google Drive download link is rejected as a
+  resume URL (use the share link). `site.json` must not contain `siteUrl`.
 - A declared Open Graph image doesn't exist, or isn't png, jpg or webp.
 
 Ids inside records (skill ids, story ids, related skills) are defined in
@@ -212,7 +218,7 @@ Drafts can be previewed but never published:
 | `npm run build:preview` | allowed | no |
 | Vercel preview (`VERCEL_ENV=preview`) | allowed | no |
 | `npm run build`, no deployment set | **fails** | no |
-| Production deployment | **fails** | only if published and `siteUrl` is set |
+| Production deployment | **fails** | only if published and `PORTFOLIO_SITE_URL` is set |
 
 Indexing rules are in `docs/SEO.md`.
 
@@ -252,7 +258,7 @@ profile's image would be published.
 The plugin publishes only the active profile's image, at a profile-specific,
 content-hashed path such as `/og/frontend-3f2a9c1d0b.png`. Replacing the image
 changes the URL, so social caches never keep showing a stale or other
-profile's preview. `og:image` needs `siteUrl`, because it must be an absolute
+profile's preview. `og:image` needs `PORTFOLIO_SITE_URL`, because it must be an absolute
 URL.
 
 ## Build and deployment

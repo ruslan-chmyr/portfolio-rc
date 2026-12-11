@@ -6,7 +6,7 @@ import { renderSemanticFallback, SEMANTIC_FALLBACK_STYLE } from './semanticFallb
 
 const source = memorySource(fixtureContentTree({ fullstackStatus: 'published' }))
 const render = (env: Record<string, string>) => {
-  const profile = resolvePortfolioProfile({ env: { PORTFOLIO_DEPLOYMENT: 'production', ...env }, mode: 'production', source })
+  const profile = resolvePortfolioProfile({ env: { PORTFOLIO_DEPLOYMENT: 'production', PORTFOLIO_SITE_URL: 'https://fixture.example', ...env }, mode: 'production', source })
   return renderSemanticFallback(readFallbackContent(profile, source))
 }
 

@@ -8,11 +8,13 @@ import type { PortfolioProfileId, PortfolioProfileStatus, ProfileContentSource }
 /** Appears only in the alternate (fullstack) fixture profile's copy and assets. */
 export const FIXTURE_ALT_MARKER = 'FIXTURE-ALTERNATE-PROFILE'
 export const FIXTURE_ORIGIN = 'https://fixture.example'
+/** Fictional production origin, passed like the real `PORTFOLIO_SITE_URL`. */
+export const FIXTURE_SITE_ENV = { PORTFOLIO_SITE_URL: FIXTURE_ORIGIN } as const
 
 type Tree = Record<string, unknown>
 
 const shared = (): Tree => ({
-  'en/site.json': { name: 'Fixture Person', siteUrl: FIXTURE_ORIGIN, locale: 'en_US', portrait: '/fixture-portrait.webp' },
+  'en/site.json': { name: 'Fixture Person', locale: 'en_US', portrait: '/fixture-portrait.webp' },
   'en/contact.json': {
     description: 'Fixture contact description.',
     email: 'fixture@fixture.example',

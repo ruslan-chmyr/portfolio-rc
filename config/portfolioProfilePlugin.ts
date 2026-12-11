@@ -138,7 +138,9 @@ export function portfolioProfile(options: { root?: string } = {}): Plugin {
     config(_config, env) {
       command = env.command
       profile = resolvePortfolioProfile({
-        // All prefixes: VITE_* plus PORTFOLIO_DEPLOYMENT / VERCEL_ENV.
+        // All prefixes: VITE_* plus PORTFOLIO_SITE_URL / PORTFOLIO_DEPLOYMENT / VERCEL_ENV.
+        // The resolver reads only those keys; only toRuntimeProfile() reaches the bundle,
+        // so server-only variables (RESEND_*, CONTACT_*) are never exposed.
         env: loadEnv(env.mode, root, ''),
         mode: env.mode,
         source,

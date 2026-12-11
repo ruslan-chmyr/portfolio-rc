@@ -92,6 +92,18 @@ describe('draft isolation', () => {
     expect(offenders).toEqual([])
   })
 
+  it('keeps server-only contact configuration out of client code', () => {
+    const SERVER_ONLY = /RESEND_API_KEY|CONTACT_(FROM|TO)_EMAIL|CONTACT_RATE_LIMIT_\w+|CONTACT_RESEND_TIMEOUT_MS/
+    const clientFiles = [...files('src'), ...files('config'), 'index.html', 'vite.config.ts']
+      .filter((f) => /\.(ts|tsx|html|json)$/.test(f) && !/\.test\.tsx?$/.test(f))
+    expect(clientFiles.filter((f) => SERVER_ONLY.test(readFileSync(f, 'utf8')))).toEqual([])
+    // No public (VITE_) alias of a server secret anywhere, the API included.
+    const all = [...clientFiles, ...files('api'), '.env.example']
+    expect(all.filter((f) => /VITE_(RESEND|CONTACT_(FROM|TO|RATE|RESEND))/.test(readFileSync(f, 'utf8')))).toEqual([])
+    // The runtime constant carries exactly id, indexability and the resume URL.
+    expect(Object.keys(activeProfile).sort()).toEqual(['id', 'indexable', 'resumeUrl'])
+  })
+
   it('never ships profile assets through public/', () => {
     expect(files('public').filter((f) => /\.pdf$|og-image|\/og\//i.test(f))).toEqual([])
   })

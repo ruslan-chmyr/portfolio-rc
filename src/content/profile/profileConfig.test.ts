@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { FIXTURE_ALT_MARKER, fixtureContentTree, memorySource } from './__fixtures__/profileFixtures'
+import { FIXTURE_ALT_MARKER, FIXTURE_ORIGIN, FIXTURE_SITE_ENV, fixtureContentTree, memorySource } from './__fixtures__/profileFixtures'
 import {
   DEFAULT_PORTFOLIO_PROFILE,
   parseProfileId,
   parseSiteOrigin,
   ProfileConfigError,
   resolveDeployment,
+  resolveResumeUrl,
+  resolveSiteUrl,
   resolvePortfolioProfile,
   toRuntimeProfile,
 } from './profileConfig'
 
 type Env = Record<string, string | undefined>
-const PRODUCTION: Env = { PORTFOLIO_DEPLOYMENT: 'production' }
+const PRODUCTION: Env = { PORTFOLIO_DEPLOYMENT: 'production', ...FIXTURE_SITE_ENV }
 
 const resolveWith = (
   env: Env = PRODUCTION,
@@ -48,7 +50,7 @@ describe('deployment-aware indexing', () => {
 
   it('indexes a published profile in a production deployment with a verified domain', () => {
     expect(resolveWith(PRODUCTION).indexable).toBe(true)
-    expect(resolveWith({ VERCEL_ENV: 'production' }).indexable).toBe(true)
+    expect(resolveWith({ VERCEL_ENV: 'production', ...FIXTURE_SITE_ENV }).indexable).toBe(true)
   })
 
   it.each([
@@ -63,12 +65,14 @@ describe('deployment-aware indexing', () => {
   })
 
   it('never indexes without a verified production domain', () => {
-    const tree = fixtureContentTree()
-    tree['en/site.json'] = { name: 'Fixture Person', siteUrl: null, locale: 'en_US', portrait: null }
-    const profile = resolveWith(PRODUCTION, 'production', tree)
-    expect(profile.indexable).toBe(false)
-    expect(profile.noindexReasons).toContain('en/site.json has no verified "siteUrl"')
+    for (const value of [undefined, '', '   ']) {
+      const profile = resolveWith({ PORTFOLIO_DEPLOYMENT: 'production', PORTFOLIO_SITE_URL: value })
+      expect(profile.indexable).toBe(false)
+      expect(profile.site.siteUrl).toBeNull()
+      expect(profile.noindexReasons).toContain('PORTFOLIO_SITE_URL is not set')
+    }
   })
+
 
   it('refuses a draft profile for production and unknown deployments', () => {
     const fullstack = { VITE_PORTFOLIO_PROFILE: 'fullstack' }
@@ -92,6 +96,9 @@ describe('origin and resume URLs (URL API)', () => {
     'http://example.com',
     'https://example.com/path',
     'https://example.com/?q=1',
+    'https://example.com/?',
+    'https://example.com/#top',
+    'https://example.com#',
     'https://user:pass@example.com',
     'example.com',
   ])('rejects site origin %s', (value) => {
@@ -212,5 +219,48 @@ describe('profile completeness and cross-references', () => {
     for (const key of Object.keys(tree)) if (key.startsWith('profiles/fullstack/')) delete tree[key]
     tree['profiles/fullstack/profile.json'] = { id: 'fullstack', status: 'draft' }
     expect(() => resolveWith({ VITE_PORTFOLIO_PROFILE: 'fullstack' }, 'development', tree)).toThrow(/incomplete/)
+  })
+})
+
+describe('PORTFOLIO_SITE_URL (canonical production origin)', () => {
+  it('is the only source of the domain, normalized to a bare origin', () => {
+    expect(resolveSiteUrl({})).toBeNull()
+    expect(resolveSiteUrl({ PORTFOLIO_SITE_URL: '  ' })).toBeNull()
+    expect(resolveSiteUrl({ PORTFOLIO_SITE_URL: ' https://Fixture.Example/ ' })).toBe(FIXTURE_ORIGIN)
+    expect(resolveWith(PRODUCTION).site.siteUrl).toBe(FIXTURE_ORIGIN)
+    expect(() => resolveWith({ ...PRODUCTION, PORTFOLIO_SITE_URL: 'https://fixture.example/en' })).toThrow(
+      /PORTFOLIO_SITE_URL must be an origin/,
+    )
+    expect(() => resolveWith({ ...PRODUCTION, PORTFOLIO_SITE_URL: 'http://fixture.example' })).toThrow(/https/)
+  })
+
+  it('never derives the canonical origin from a Vercel deployment URL', () => {
+    const profile = resolveWith({ VERCEL_ENV: 'preview', VERCEL_URL: 'portfolio-git-x.vercel.app' })
+    expect(profile.site.siteUrl).toBeNull()
+    // A preview build with the production origin keeps the production canonical but stays noindex.
+    const preview = resolveWith({ VERCEL_ENV: 'preview', VERCEL_URL: 'portfolio-git-x.vercel.app', ...FIXTURE_SITE_ENV })
+    expect(preview.site.siteUrl).toBe(FIXTURE_ORIGIN)
+    expect(preview.indexable).toBe(false)
+  })
+
+  it('rejects a leftover site.json "siteUrl" (one source of truth)', () => {
+    const tree = fixtureContentTree()
+    tree['en/site.json'] = { name: 'Fixture Person', siteUrl: FIXTURE_ORIGIN, locale: 'en_US', portrait: null }
+    expect(() => resolveWith(PRODUCTION, 'production', tree)).toThrow(/set PORTFOLIO_SITE_URL instead/)
+  })
+})
+
+describe('resume URLs', () => {
+  it('accepts Google Drive share links and keeps them intact', () => {
+    const share = 'https://drive.google.com/file/d/FIXTURE_ID/view?usp=sharing'
+    expect(resolveResumeUrl('frontend', { VITE_FRONTEND_RESUME_URL: share })).toBe(share)
+    expect(resolveResumeUrl('frontend', { VITE_FRONTEND_RESUME_URL: '  ' })).toBe('')
+  })
+
+  it.each([
+    'https://drive.google.com/uc?export=download&id=FIXTURE_ID',
+    'https://drive.usercontent.google.com/download?id=FIXTURE_ID',
+  ])('rejects the forced-download Drive link %s', (value) => {
+    expect(() => resolveResumeUrl('frontend', { VITE_FRONTEND_RESUME_URL: value })).toThrow(/share link/)
   })
 })

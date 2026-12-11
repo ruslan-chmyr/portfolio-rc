@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { build } from 'vite'
 import { portfolioProfile } from '../../../config/portfolioProfilePlugin'
-import { FIXTURE_ALT_MARKER, FIXTURE_ORIGIN, fixtureContentTree } from './__fixtures__/profileFixtures'
+import { FIXTURE_ALT_MARKER, FIXTURE_ORIGIN, FIXTURE_SITE_ENV, fixtureContentTree } from './__fixtures__/profileFixtures'
 
 /** Real Vite builds of a throwaway fixture project (never the repo's dist/). */
 const roots: string[] = []
@@ -14,6 +14,7 @@ const ENV_KEYS = [
   'VITE_PORTFOLIO_PROFILE',
   'PORTFOLIO_DEPLOYMENT',
   'VERCEL_ENV',
+  'PORTFOLIO_SITE_URL',
   'VITE_FRONTEND_RESUME_URL',
   'VITE_FULLSTACK_RESUME_URL',
 ]
@@ -69,7 +70,7 @@ async function buildFixture(
   return { files, read, all: files.map(read).join('\n') }
 }
 
-const PRODUCTION = { PORTFOLIO_DEPLOYMENT: 'production' }
+const PRODUCTION = { PORTFOLIO_DEPLOYMENT: 'production', ...FIXTURE_SITE_ENV }
 
 describe('profile builds (fixture project)', () => {
   it('production deployment: indexable, active profile only, hashed OG image, sitemap', async () => {

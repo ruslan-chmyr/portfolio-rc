@@ -19,6 +19,14 @@ export const RESUME_URL_ENV: Record<PortfolioProfileId, string> = {
   fullstack: 'VITE_FULLSTACK_RESUME_URL',
 }
 
+/**
+ * Canonical production origin, e.g. `https://example.com`. The only source of
+ * the domain: canonical, `og:url`, JSON-LD ids, robots.txt and sitemap.xml all
+ * derive from it. Unset = no canonical URL and noindex. Never derived from
+ * Vercel's per-deployment `VERCEL_URL`.
+ */
+export const SITE_URL_ENV = 'PORTFOLIO_SITE_URL'
+
 /** Explicit deployment environment; falls back to `VERCEL_ENV`. */
 export const DEPLOYMENT_ENV = 'PORTFOLIO_DEPLOYMENT'
 export const DEPLOYMENTS = ['production', 'preview', 'development'] as const
@@ -40,15 +48,19 @@ export const REQUIRED_PROFILE_FILES = [
   'projects.json',
 ] as const
 
-/** Shared identity (`src/content/en/site.json`), identical for every profile. */
-export type SiteConfig = {
+/** Shared identity content (`src/content/en/site.json`), identical for every profile. */
+export type SiteContentJson = {
   name: string
-  /** Verified production origin, e.g. `https://example.com`. `null` until confirmed. */
-  siteUrl: string | null
   /** Open Graph locale, e.g. `en_US`. */
   locale: string
   /** Public portrait path (under `public/`) or absolute URL, for JSON-LD. `null` if none is published. */
   portrait: string | null
+}
+
+/** Resolved site identity: shared content + the configured production origin. */
+export type SiteConfig = SiteContentJson & {
+  /** `PORTFOLIO_SITE_URL` as a bare origin, e.g. `https://example.com`; `null` when unset. */
+  siteUrl: string | null
 }
 
 export type ProfileOgImage = {
@@ -170,20 +182,53 @@ export function parseHttpsUrl(raw: string, what: string): URL {
 
 /** Bare https origin: no path, query or fragment. Returns it without a trailing slash. */
 export function parseSiteOrigin(raw: string): string {
-  const url = parseHttpsUrl(raw, 'en/site.json "siteUrl"')
-  if (url.pathname !== '/' || url.search || url.hash) {
-    throw new ProfileConfigError(`en/site.json "siteUrl" must be an origin such as "https://example.com", got "${raw}".`)
+  const url = parseHttpsUrl(raw, SITE_URL_ENV)
+  // `new URL` keeps "?" / "#" with empty values out of search/hash; reject them in the input too.
+  if (url.pathname !== '/' || url.search || url.hash || /[?#]/.test(raw)) {
+    throw new ProfileConfigError(`${SITE_URL_ENV} must be an origin such as "https://example.com", got "${raw}".`)
   }
   return url.origin
 }
 
-/** The profile's resume URL from its env variable, or `''` when unset. */
+/** The canonical production origin from `PORTFOLIO_SITE_URL`, or `null` when unset. */
+export function resolveSiteUrl(env: Readonly<Record<string, string | undefined>>): string | null {
+  const raw = env[SITE_URL_ENV]?.trim()
+  return raw ? parseSiteOrigin(raw) : null
+}
+
+/**
+ * Google Drive links that download the file instead of opening Drive's viewer
+ * (`uc?export=download`, `drive.usercontent.google.com/download`).
+ */
+function isForcedDriveDownload(url: URL): boolean {
+  const host = url.hostname
+  if (host === 'drive.usercontent.google.com') return true
+  return (
+    (host === 'drive.google.com' || host === 'docs.google.com') &&
+    url.searchParams.get('export') === 'download'
+  )
+}
+
+/**
+ * The profile's resume URL from its env variable, or `''` when unset. Any
+ * HTTPS URL works; for Google Drive use the "anyone with the link" share URL
+ * (`https://drive.google.com/file/d/<id>/view?usp=sharing`), which opens the
+ * PDF viewer. Replacing the file via Drive "Manage versions" keeps that URL.
+ */
 export function resolveResumeUrl(
   id: PortfolioProfileId,
   env: Readonly<Record<string, string | undefined>>,
 ): string {
   const raw = env[RESUME_URL_ENV[id]]?.trim()
-  return raw ? parseHttpsUrl(raw, RESUME_URL_ENV[id]).href : ''
+  if (!raw) return ''
+  const url = parseHttpsUrl(raw, RESUME_URL_ENV[id])
+  if (isForcedDriveDownload(url)) {
+    throw new ProfileConfigError(
+      `${RESUME_URL_ENV[id]} is a Google Drive download link; use the file's share link ` +
+        '(https://drive.google.com/file/d/<id>/view?usp=sharing) so the resume opens in the viewer.',
+    )
+  }
+  return url.href
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -331,11 +376,14 @@ function assertManifest(id: PortfolioProfileId, raw: unknown): ProfileManifest {
   return raw as ProfileManifest
 }
 
-function assertSite(raw: unknown): SiteConfig {
+function assertSite(raw: unknown, siteUrl: string | null): SiteConfig {
   if (!isRecord(raw) || !isText(raw.name) || !isText(raw.locale)) {
     throw new ProfileConfigError('en/site.json needs "name" and "locale".')
   }
-  const siteUrl = raw.siteUrl == null ? null : parseSiteOrigin(String(raw.siteUrl))
+  // One source of truth for the domain.
+  if ('siteUrl' in raw) {
+    throw new ProfileConfigError(`en/site.json "siteUrl" is no longer read; set ${SITE_URL_ENV} instead.`)
+  }
   const portrait = raw.portrait == null ? null : String(raw.portrait)
   if (portrait && !portrait.startsWith('/')) parseHttpsUrl(portrait, 'en/site.json "portrait"')
   return { name: raw.name, siteUrl, locale: raw.locale, portrait }
@@ -358,7 +406,7 @@ function ogImagePublicPath(id: PortfolioProfileId, file: string, hash: string): 
  *
  * Indexing needs all of: a `published` profile, Vite `production` mode, a
  * `production` deployment (`PORTFOLIO_DEPLOYMENT` or `VERCEL_ENV`) and a
- * verified `siteUrl`. Everything else is `noindex`.
+ * `PORTFOLIO_SITE_URL`. Everything else is `noindex`.
  *
  * @param mode Vite mode.
  * @param env Build environment (Vite `loadEnv` with all prefixes).
@@ -399,7 +447,7 @@ export function resolvePortfolioProfile(options: {
     throw new ProfileConfigError(`Profile "${id}" content is inconsistent: ${problems.join('; ')}.`)
   }
 
-  const site = assertSite(source.readJson('en/site.json'))
+  const site = assertSite(source.readJson('en/site.json'), resolveSiteUrl(env))
   const resumeUrl = resolveResumeUrl(id, env)
 
   const ogFile = manifest.seo.openGraph.image?.file ?? null
@@ -413,7 +461,7 @@ export function resolvePortfolioProfile(options: {
     manifest.status !== 'published' && `profile "${id}" is ${manifest.status}`,
     mode !== 'production' && `Vite mode is "${mode}"`,
     deployment !== 'production' && `deployment is "${deployment}" (set ${DEPLOYMENT_ENV}=production or deploy via VERCEL_ENV=production)`,
-    !site.siteUrl && 'en/site.json has no verified "siteUrl"',
+    !site.siteUrl && `${SITE_URL_ENV} is not set`,
   ].filter((r): r is string => typeof r === 'string')
 
   return {
