@@ -120,16 +120,14 @@ export type StoriesContent = {
   items: Record<EngineeringStoryId, StoryCopy>
 }
 
-/** Shared book labels (`<locale>/projects/index.json`); cover years come from the profile. */
-export type SharedProjectsContent = Omit<ProjectsContent, 'book'> & {
-  book: Omit<ProjectsContent['book'], 'years'>
-}
-
 export type ProjectsContent = {
   section: { ariaLabel: string }
   book: {
     coverTitle: string
-    years: string
+    /** Supporting cover label, e.g. ENGINEERING CASE STUDIES. */
+    coverLabel: string
+    /** Small secondary cover line. */
+    coverNote: string
     sceneLabel: string
     loadingLabel: string
     toolbarLabel: string
@@ -221,8 +219,6 @@ export type ProjectCaseStudyContent = ProjectFactsContent & ProjectCopyContent
 
 /** Profile project selection (`profiles/<id>/projects.json`). */
 export type ProfileProjectsContent = {
-  /** Book cover period for the selected projects. */
-  coverYears: string
   /** Selected project ids in book order (must exist in `<locale>/projects/`). */
   order: readonly string[]
   studies: Partial<Record<ProjectId, ProjectCopyContent>>

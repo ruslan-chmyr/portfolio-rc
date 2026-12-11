@@ -21,7 +21,7 @@ src/content/
 │   ├── footer.json
 │   ├── experience.json         # Employers, roles, periods, years, ids
 │   └── projects/
-│       ├── index.json          # Book UI labels and case-study field labels
+│       ├── index.json          # Book UI labels, profile-neutral cover copy, field labels
 │       └── <project-id>.json   # Confirmed facts: title, category, technologies,
 │                               # images and alt text, confidentiality, links
 ├── profiles/
@@ -32,7 +32,7 @@ src/content/
 │   │   ├── skills.json         # Keyboard skill copy and FE / AI board labels
 │   │   ├── stories.json        # Engineering Stories copy
 │   │   ├── experience.json     # Summary and tags per experience entry id
-│   │   ├── projects.json       # coverYears, order (selection) and per-project copy
+│   │   ├── projects.json       # order (selection) and per-project copy
 │   │   └── assets/             # Optional: Open Graph image
 │   └── fullstack/              # Draft placeholder (manifest + README only)
 ├── profile/
@@ -52,8 +52,7 @@ facts. Overrides are explicit and limited to these fields, combined by
 - **Experience:** the profile supplies `summary` and `tags` for each shared
   entry id. Employer names, roles, periods and years stay shared.
 - **Projects:** the profile chooses which projects appear and in what order
-  (`order`), the cover period (`coverYears`), and the presentation copy for
-  each project (`subtitle`, `overview`, `role`, `challenge`, `contributions`).
+  (`order`), and the presentation copy for each project (`subtitle`, `overview`, `role`, `challenge`, `contributions`).
   Titles, categories, technologies, images and confidentiality notices stay
   shared.
 
@@ -201,7 +200,7 @@ URL.
    - **Engineering Stories:** `stories.json`.
    - **Experience:** `experience.json`, a summary and tags for every shared
      entry id.
-   - **Projects:** `projects.json`, with the selection, cover period and copy.
+   - **Projects:** `projects.json`, with the selection and copy.
 2. Fill in `profile.json`: `jobTitle` (equal to the hero words), `seo`,
    `structuredData.knowsAbout`, and the Open Graph image if one exists.
 3. Set `VITE_FULLSTACK_RESUME_URL` if there is a resume.

@@ -6,7 +6,9 @@ import {
   createCoverCanvas,
   createProjectDetailPageCanvas,
   createProjectVisualPageCanvas,
+  type CoverCopy,
 } from './createBookPageTexture'
+import { siteContent } from '../../../content'
 import { PROJECT_BOOK_META } from '../model/projectBookConfig'
 import type { ProjectBookEntry } from '../model/projectBookData'
 
@@ -21,6 +23,16 @@ type CacheEntry = {
   paintAbort: AbortController
 }
 
+/** Profile-neutral cover copy: shared book labels and the person's name. */
+function coverCopy(): CoverCopy {
+  return {
+    title: PROJECT_BOOK_META.coverTitle,
+    label: PROJECT_BOOK_META.coverLabel,
+    name: siteContent.name,
+    note: PROJECT_BOOK_META.coverNote,
+  }
+}
+
 const textureCache = new Map<string, CacheEntry>()
 const warmupKeys = new Set<string>()
 
@@ -28,9 +40,9 @@ const warmupKeys = new Set<string>()
 export function sheetFaceCacheKey(face: BookSheetFace): string {
   switch (face.kind) {
     case 'cover':
-      return `cover:${PROJECT_BOOK_META.coverTitle}:${PROJECT_BOOK_META.years}`
+      return ['cover', ...Object.values(coverCopy())].join('|')
     case 'backCover':
-      return 'backCover'
+      return `backCover|${PROJECT_BOOK_META.coverTitle}`
     case 'visual': {
       const e = face.entry
       // Fields painted by createProjectVisualPageCanvas.
@@ -73,16 +85,9 @@ function paintFaceCanvas(
 ): HTMLCanvasElement {
   switch (face.kind) {
     case 'cover':
-      return createCoverCanvas(
-        {
-          title: PROJECT_BOOK_META.coverTitle,
-          years: PROJECT_BOOK_META.years,
-        },
-        notify,
-        signal,
-      )
+      return createCoverCanvas(coverCopy(), notify, signal)
     case 'backCover':
-      return createBackCoverCanvas(notify)
+      return createBackCoverCanvas({ title: PROJECT_BOOK_META.coverTitle }, notify, signal)
     case 'visual':
       return createProjectVisualPageCanvas(face.entry, notify, signal)
     case 'detail':

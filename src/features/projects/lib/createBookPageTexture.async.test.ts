@@ -213,7 +213,7 @@ describe('createProjectDetailPageCanvas', () => {
 describe('createCoverCanvas', () => {
   it('draws a cached logo once, even when its load event fires afterwards', () => {
     FakeImage.cacheEverything = true
-    const canvas = painter.createCoverCanvas({ title: 'T', years: 'Y' })
+    const canvas = painter.createCoverCanvas({ title: 'T', label: 'L', name: 'N', note: 'C' })
     FakeImage.instances[0]!.onload?.()
     expect(imagesIn(ctxOf(canvas).ops)).toHaveLength(1)
   })

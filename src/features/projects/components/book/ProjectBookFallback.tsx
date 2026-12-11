@@ -34,7 +34,7 @@ export function ProjectBookFallback({
         <p className="project-book-fallback__meta">
           {PROJECT_BOOK_META.coverTitle}
           <span aria-hidden> · </span>
-          {PROJECT_BOOK_META.years}
+          {PROJECT_BOOK_META.coverLabel}
         </p>
         <p className="project-book-fallback__count" aria-live="polite">
           {active.number} / {active.total}

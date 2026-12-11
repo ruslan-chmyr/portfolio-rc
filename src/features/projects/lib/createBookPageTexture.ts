@@ -1,6 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import logoSrc from '../../../assets/rc-logo-white.svg'
-import { commonContent, formatContent, projectsContent } from '../../../content'
+import { formatContent, projectsContent } from '../../../content'
 import type { ProjectBookEntry, ProjectBookImage } from '../model/projectBookData'
 
 const PAGE_COPY = projectsContent.page
@@ -709,91 +709,348 @@ function roundRect(
   ctx.closePath()
 }
 
-export function createCoverCanvas(
-  args: { title: string; years: string },
-  onPaint?: PaintNotify,
-  signal?: AbortSignal,
-): HTMLCanvasElement {
-  const { canvas, ctx } = createPageCanvas()
-  if (!ctx) return canvas
+/* —— Covers: Engineering Blueprint —— */
 
-  const bg = ctx.createLinearGradient(0, 0, PAGE_W, PAGE_H)
-  bg.addColorStop(0, '#2a2c30')
-  bg.addColorStop(0.45, '#1a1c1f')
-  bg.addColorStop(1, '#0e0f11')
+/**
+ * Cover palette. Graphite board, cool silver type and a restrained blue that
+ * echoes the Projects backdrop. Line weights are ≥ 2 layout units so the
+ * linework survives the default camera distance (~0.3 screen px per unit).
+ */
+const COVER = {
+  inset: 64,
+  ink: '#e3e7ee',
+  inkMuted: 'rgba(196,204,218,0.72)',
+  inkFaint: 'rgba(170,180,198,0.5)',
+  line: 'rgba(200,208,222,0.26)',
+  blue: 'rgba(120,160,255,',
+} as const
+
+/** Deterministic PRNG so the material grain is identical on every repaint. */
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0
+    return state / 4294967296
+  }
+}
+
+/** Matte graphite board with a fine cloth grain and soft vignette. */
+function paintCoverMaterial(ctx: CanvasRenderingContext2D, seed: number) {
+  const bg = ctx.createLinearGradient(0, 0, PAGE_W * 0.4, PAGE_H)
+  bg.addColorStop(0, '#20242b')
+  bg.addColorStop(0.5, '#15181d')
+  bg.addColorStop(1, '#0c0e12')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, PAGE_W, PAGE_H)
 
-  ctx.fillStyle = 'rgba(255,255,255,0.03)'
-  ctx.fillRect(0, 0, PAGE_W, PAGE_H * 0.35)
+  // Cloth weave: faint alternating threads, too fine to read as stripes.
+  ctx.fillStyle = 'rgba(255,255,255,0.012)'
+  for (let y = 0; y < PAGE_H; y += 6) ctx.fillRect(0, y, PAGE_W, 2)
+  ctx.fillStyle = 'rgba(0,0,0,0.05)'
+  for (let x = 0; x < PAGE_W; x += 6) ctx.fillRect(x, 0, 2, PAGE_H)
 
-  ctx.strokeStyle = 'rgba(198,204,214,0.22)'
-  ctx.lineWidth = 1.5
-  ctx.strokeRect(64, 64, PAGE_W - 128, PAGE_H - 128)
+  // Paper/cloth grain.
+  const random = seededRandom(seed)
+  for (let i = 0; i < 9000; i += 1) {
+    const light = random() > 0.5
+    ctx.fillStyle = light ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.12)'
+    ctx.fillRect(random() * PAGE_W, random() * PAGE_H, 1.6, 1.6)
+  }
 
+  const vignette = ctx.createRadialGradient(
+    PAGE_W * 0.45, PAGE_H * 0.4, PAGE_W * 0.2,
+    PAGE_W * 0.5, PAGE_H * 0.5, PAGE_H * 0.82,
+  )
+  vignette.addColorStop(0, 'rgba(0,0,0,0)')
+  vignette.addColorStop(1, 'rgba(0,0,0,0.42)')
+  ctx.fillStyle = vignette
+  ctx.fillRect(0, 0, PAGE_W, PAGE_H)
+}
+
+/** Blueprint grid inside the frame: minor and major lines, low contrast. */
+function paintBlueprintGrid(ctx: CanvasRenderingContext2D, strength: number) {
+  const { inset } = COVER
+  const x0 = inset
+  const y0 = inset
+  const x1 = PAGE_W - inset
+  const y1 = PAGE_H - inset
+  const step = 48
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x0, y0, x1 - x0, y1 - y0)
+  ctx.clip()
+  for (let i = 0, x = x0; x <= x1; i += 1, x += step) {
+    const major = i % 4 === 0
+    ctx.fillStyle = `${COVER.blue}${(major ? 0.1 : 0.045) * strength})`
+    ctx.fillRect(x - (major ? 1 : 0.75), y0, major ? 2 : 1.5, y1 - y0)
+  }
+  for (let i = 0, y = y0; y <= y1; i += 1, y += step) {
+    const major = i % 4 === 0
+    ctx.fillStyle = `${COVER.blue}${(major ? 0.1 : 0.045) * strength})`
+    ctx.fillRect(x0, y - (major ? 1 : 0.75), x1 - x0, major ? 2 : 1.5)
+  }
+  ctx.restore()
+}
+
+/** Debossed line: a dark groove with a faint lit lower lip. */
+function debossRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'
+  ctx.strokeRect(x, y - 1, w, h)
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)'
+  ctx.strokeRect(x, y + 1.5, w, h)
+  ctx.strokeStyle = COVER.line
+  ctx.strokeRect(x, y, w, h)
+}
+
+function hairline(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, style: string, width = 2) {
+  ctx.strokeStyle = style
+  ctx.lineWidth = width
+  ctx.beginPath()
+  ctx.moveTo(x0, y0)
+  ctx.lineTo(x1, y1)
+  ctx.stroke()
+}
+
+/** Printer's registration mark: circle and cross. */
+function registrationMark(ctx: CanvasRenderingContext2D, x: number, y: number, alpha: number) {
+  const style = `${COVER.blue}${alpha})`
+  ctx.strokeStyle = style
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.arc(x, y, 11, 0, Math.PI * 2)
+  ctx.stroke()
+  hairline(ctx, x - 20, y, x + 20, y, style)
+  hairline(ctx, x, y - 20, x, y + 20, style)
+}
+
+/** Embossed type: shadow below, faint highlight above, then the ink. */
+function embossText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, ink: string) {
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'
+  ctx.fillText(text, x, y + 2.5)
+  ctx.fillStyle = 'rgba(255,255,255,0.07)'
+  ctx.fillText(text, x, y - 1.5)
+  ctx.fillStyle = ink
+  ctx.fillText(text, x, y)
+}
+
+/**
+ * Draw the RC logo once it is available. A cached logo is drawn
+ * synchronously; its load event must not draw it a second time (the
+ * translucent logo would darken).
+ */
+function drawCoverLogo(
+  ctx: CanvasRenderingContext2D,
+  place: { x: number; y: number; width: number; alpha: number; align: 'left' | 'center' },
+  onPaint?: PaintNotify,
+  signal?: AbortSignal,
+) {
   const logo = new Image()
   logo.decoding = 'async'
-  let logoDone = false
-  const drawLogo = () => {
-    // A cached logo is drawn synchronously; its load event must not draw it
-    // a second time (the translucent logo would darken).
-    if (logoDone || signal?.aborted) return
-    logoDone = true
+  let done = false
+  const draw = () => {
+    if (done || signal?.aborted) return
+    done = true
     logo.onload = null
     logo.onerror = null
     try {
-      const lw = 200
+      const lw = place.width
       const lh = (logo.naturalHeight / Math.max(1, logo.naturalWidth)) * lw
+      const x = place.align === 'center' ? place.x - lw / 2 : place.x
       ctx.save()
-      ctx.globalAlpha = 0.72
-      ctx.drawImage(logo, (PAGE_W - lw) / 2, PAGE_H * 0.3 - lh / 2, lw, lh)
+      ctx.globalAlpha = place.alpha
+      ctx.drawImage(logo, x, place.y - lh / 2, lw, lh)
       ctx.restore()
     } catch {
       /* ignore */
     }
     onPaint?.()
   }
-  logo.onload = drawLogo
+  logo.onload = draw
   logo.onerror = () => {
-    if (logoDone || signal?.aborted) return
-    logoDone = true
+    if (done || signal?.aborted) return
+    done = true
     onPaint?.()
   }
   logo.src = logoSrc
-  if (logo.complete && logo.naturalWidth > 0) drawLogo()
-
-  ctx.textAlign = 'center'
-  ctx.fillStyle = 'rgba(220,224,230,0.9)'
-  ctx.font = `600 36px ${FONT}`
-  ctx.fillText(args.title, PAGE_W / 2, PAGE_H * 0.58)
-
-  ctx.fillStyle = 'rgba(170,176,186,0.55)'
-  ctx.font = `500 24px ${FONT}`
-  ctx.fillText(args.years, PAGE_W / 2, PAGE_H * 0.64)
-  ctx.textAlign = 'left'
-
-  return canvas
+  if (logo.complete && logo.naturalWidth > 0) draw()
 }
 
-/** Plain charcoal back board for the final sheet. */
-export function createBackCoverCanvas(onPaint?: PaintNotify): HTMLCanvasElement {
+/**
+ * Abstract system diagram: a measured ring with tick marks, axes and a few
+ * connected nodes — architecture, not a literal chart.
+ */
+function paintSystemDiagram(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  const blue = (a: number) => `${COVER.blue}${a})`
+  ctx.save()
+  // Axes through the ring, stopping inside the frame.
+  hairline(ctx, cx - r * 1.32, cy, cx + r * 1.32, cy, blue(0.16))
+  hairline(ctx, cx, cy - r * 1.32, cx, cy + r * 1.32, blue(0.16))
+
+  ctx.strokeStyle = blue(0.3)
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.strokeStyle = blue(0.14)
+  ctx.beginPath()
+  ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2)
+  ctx.stroke()
+
+  // Ticks every 10°, longer every 30°.
+  for (let deg = 0; deg < 360; deg += 10) {
+    const a = (deg * Math.PI) / 180
+    const long = deg % 30 === 0
+    const r0 = r + 6
+    const r1 = r + (long ? 26 : 14)
+    hairline(ctx, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, blue(long ? 0.4 : 0.22))
+  }
+
+  // Connected nodes: three on the ring, one at the core.
+  const nodes = [-150, -30, 90].map((deg) => {
+    const a = (deg * Math.PI) / 180
+    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }
+  })
+  ctx.strokeStyle = blue(0.24)
+  ctx.lineWidth = 2
+  ctx.setLineDash([10, 9])
+  ctx.beginPath()
+  for (const n of nodes) {
+    ctx.moveTo(cx, cy)
+    ctx.lineTo(n.x, n.y)
+  }
+  ctx.stroke()
+  ctx.setLineDash([])
+
+  for (const n of nodes) {
+    ctx.fillStyle = '#141820'
+    ctx.fillRect(n.x - 15, n.y - 15, 30, 30)
+    ctx.strokeStyle = blue(0.6)
+    ctx.lineWidth = 2.5
+    ctx.strokeRect(n.x - 15, n.y - 15, 30, 30)
+  }
+  ctx.fillStyle = blue(0.75)
+  ctx.beginPath()
+  ctx.arc(cx, cy, 7, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = blue(0.4)
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.arc(cx, cy, 18, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+export type CoverCopy = {
+  title: string
+  label: string
+  name: string
+  note: string
+}
+
+export function createCoverCanvas(
+  copy: CoverCopy,
+  onPaint?: PaintNotify,
+  signal?: AbortSignal,
+): HTMLCanvasElement {
   const { canvas, ctx } = createPageCanvas()
   if (!ctx) return canvas
 
-  const bg = ctx.createLinearGradient(0, 0, PAGE_W, PAGE_H)
-  bg.addColorStop(0, '#22252a')
-  bg.addColorStop(1, '#0c0d10')
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, PAGE_W, PAGE_H)
-  ctx.strokeStyle = 'rgba(198,204,214,0.16)'
-  ctx.lineWidth = 1.5
-  ctx.strokeRect(64, 64, PAGE_W - 128, PAGE_H - 128)
-  ctx.fillStyle = 'rgba(180,186,196,0.45)'
-  ctx.font = `500 22px ${FONT}`
-  ctx.textAlign = 'center'
-  ctx.fillText(commonContent.brand.monogram, PAGE_W / 2, PAGE_H * 0.52)
+  const { inset } = COVER
+  const left = 120
+  const right = PAGE_W - 120
+  const headerRule = 248
+  const footerRule = PAGE_H - 214
+
+  paintCoverMaterial(ctx, 0xc0ffee)
+  paintBlueprintGrid(ctx, 1)
+  debossRect(ctx, inset, inset, PAGE_W - inset * 2, PAGE_H - inset * 2)
+  for (const [x, y] of [
+    [inset, inset],
+    [PAGE_W - inset, inset],
+    [inset, PAGE_H - inset],
+    [PAGE_W - inset, PAGE_H - inset],
+  ] as const) {
+    registrationMark(ctx, x, y, 0.55)
+  }
+
+  // Panel divisions.
+  hairline(ctx, inset, headerRule, PAGE_W - inset, headerRule, COVER.line)
+  hairline(ctx, inset, footerRule, PAGE_W - inset, footerRule, COVER.line)
+
+  // Header: logo left, name right.
+  drawCoverLogo(ctx, { x: left, y: (inset + headerRule) / 2, width: 132, alpha: 0.86, align: 'left' }, onPaint, signal)
+  setFont(ctx, 600, 26, '7px')
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  embossText(ctx, copy.name.toUpperCase(), right, (inset + headerRule) / 2, COVER.inkMuted)
+
+  // System diagram in the open field.
+  paintSystemDiagram(ctx, PAGE_W * 0.6, 500, 176)
+
+  // Title block, left-aligned on the grid.
   ctx.textAlign = 'left'
-  onPaint?.()
+  ctx.textBaseline = 'alphabetic'
+  const titleY = 960
+  setFont(ctx, 700, 104, '3px')
+  const words = copy.title.toUpperCase().split(/\s+/)
+  const lineH = 108
+  words.forEach((word, i) => {
+    embossText(ctx, word, left - 4, titleY + i * lineH - (words.length - 1) * lineH, COVER.ink)
+  })
+  ctx.fillStyle = `${COVER.blue}0.9)`
+  ctx.fillRect(left, titleY + 44, 72, 5)
+  setFont(ctx, 600, 27, '8px')
+  embossText(ctx, copy.label.toUpperCase(), left, titleY + 104, 'rgba(160,184,230,0.92)')
+
+  // Footer: secondary line left, dimension mark right.
+  const footerY = (footerRule + PAGE_H - inset) / 2
+  setFont(ctx, 500, 21, '6px')
+  ctx.textBaseline = 'middle'
+  embossText(ctx, copy.note.toUpperCase(), left, footerY, COVER.inkFaint)
+  const dimStyle = `${COVER.blue}0.45)`
+  hairline(ctx, right - 168, footerY, right, footerY, dimStyle)
+  hairline(ctx, right - 168, footerY - 14, right - 168, footerY + 14, dimStyle)
+  hairline(ctx, right, footerY - 14, right, footerY + 14, dimStyle)
+
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.letterSpacing = '0px'
+  return canvas
+}
+
+/** Back board: the same blueprint material, quieter, with a small mark. */
+export function createBackCoverCanvas(
+  copy: Pick<CoverCopy, 'title'>,
+  onPaint?: PaintNotify,
+  signal?: AbortSignal,
+): HTMLCanvasElement {
+  const { canvas, ctx } = createPageCanvas()
+  if (!ctx) return canvas
+
+  const { inset } = COVER
+  paintCoverMaterial(ctx, 0xbac4)
+  paintBlueprintGrid(ctx, 0.6)
+  debossRect(ctx, inset, inset, PAGE_W - inset * 2, PAGE_H - inset * 2)
+  for (const [x, y] of [
+    [inset, inset],
+    [PAGE_W - inset, inset],
+    [inset, PAGE_H - inset],
+    [PAGE_W - inset, PAGE_H - inset],
+  ] as const) {
+    registrationMark(ctx, x, y, 0.35)
+  }
+
+  const markY = PAGE_H - 250
+  hairline(ctx, PAGE_W / 2 - 150, markY - 70, PAGE_W / 2 + 150, markY - 70, COVER.line)
+  drawCoverLogo(ctx, { x: PAGE_W / 2, y: markY, width: 92, alpha: 0.6, align: 'center' }, onPaint, signal)
+  setFont(ctx, 500, 19, '7px')
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  embossText(ctx, copy.title.toUpperCase(), PAGE_W / 2, markY + 74, COVER.inkFaint)
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.letterSpacing = '0px'
   return canvas
 }
 

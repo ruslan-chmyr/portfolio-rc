@@ -44,7 +44,6 @@ import type {
   ProjectFactsContent,
   ProjectsContent,
   SharedExperienceContent,
-  SharedProjectsContent,
   SiteContent,
   SkillsContent,
   StoriesContent,
@@ -65,7 +64,6 @@ export const footerContent: FooterContent = footer
 export const navigationContent: NavigationContent = navigation
 
 const sharedExperience: SharedExperienceContent = experience
-const sharedProjects: SharedProjectsContent = projects
 
 /** Confirmed facts for every known project, keyed by stable project id. */
 const projectFacts: Record<ProjectId, ProjectFactsContent> = {
@@ -92,10 +90,7 @@ export const experienceContent: ExperienceContent = {
   entries: composeExperienceEntries(sharedExperience.entries, experienceOverrides.entries),
 }
 
-export const projectsContent: ProjectsContent = {
-  ...sharedProjects,
-  book: { ...sharedProjects.book, years: profileProjectSelection.coverYears },
-}
+export const projectsContent: ProjectsContent = projects
 
 /** Book order chosen by the active profile. */
 export const projectSelection = selectProjects(

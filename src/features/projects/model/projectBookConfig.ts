@@ -1,6 +1,6 @@
 import { projectsContent } from '../../../content'
 
-/** Cover + book chrome copy (src/content/en/projects.json) — keep years configurable without touching 3D code. */
+/** Cover + book chrome copy (src/content/en/projects/index.json); profile-neutral by design. */
 export const PROJECT_BOOK_META = projectsContent.book
 
 /**
