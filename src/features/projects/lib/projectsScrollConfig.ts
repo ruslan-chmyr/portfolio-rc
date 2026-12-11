@@ -9,9 +9,14 @@ export const PROJECTS_SCROLL = {
   /** Softer scrub lag — connected to scroll, but not snappy. */
   scrub: 0.75,
   /**
-   * Extra Experience dwell (timeline already complete) before the wipe starts.
+   * Pin as Projects' section top reaches the viewport top — the same scroll
+   * position at which Experience (overlapped by one viewport) pins under it.
+   * Must stay flush: ScrollTrigger offsets take px/% only (a former
+   * `top+=12vh` parsed as 12px and pinned the scene 12px high, leaving a
+   * strip of Experience under the panel). The entrance flight itself is the
+   * dwell — the panel starts fully off-screen bottom-right.
    */
-  triggerStart: 'top+=12vh top',
+  triggerStart: 'top top',
   /** Desktop-only pin/slide (matches the Skills handoff mobile cutoff). */
   mobileMaxWidthPx: 960,
   /** Deep navy scene backdrop behind the panel once it owns the frame. */

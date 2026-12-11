@@ -11,17 +11,11 @@ export const EXPERIENCE_TIMELINE = {
    */
   progressStart: 'top 72%',
   /**
-   * Track end at mid-viewport: the timeline completes with its last card still
-   * in the upper half, so Experience needs only a ~half-viewport tail before
-   * Projects pins it (see portfolio.css) — no long blank run-out.
+   * Track end low in the viewport: the timeline completes with the last card
+   * fully on screen, just before Projects pins Experience (18vh tail — see
+   * portfolio.css), so no long blank run-out precedes the Projects entrance.
    */
-  progressEnd: 'bottom 50%',
-  /**
-   * Desktop intro pin (header + year) — CSS sticky fails under this page's
-   * scrollport, so ScrollTrigger pins through the timeline column height.
-   */
-  /** Pinned inset from the viewport top (px). */
-  introPinTopPx: 76,
+  progressEnd: 'bottom 85%',
   /**
    * Activate a milestone slightly before the progress tip reaches its center
    * so the node lights as the line arrives.

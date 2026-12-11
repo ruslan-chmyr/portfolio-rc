@@ -126,9 +126,22 @@
 }
 
 .experience-timeline__sidebar-sticky {
-  /* Pinning is owned by ScrollTrigger (CSS sticky is unreliable here). */
   position: relative;
   width: 100%;
+}
+
+/*
+ * Desktop: header + description + year stay in view through the whole
+ * timeline and release as the stretched sidebar (= track) ends. CSS sticky,
+ * not a ScrollTrigger pin: a fixed pin inside Experience is captured by the
+ * transform Projects' Experience pin applies, so it scrolled away mid-timeline.
+ * Sticky is immune to transformed ancestors and needs no refresh coordination.
+ */
+@media (min-width: 961px) {
+  .experience-timeline__sidebar-sticky {
+    position: sticky;
+    top: calc(var(--header-controls-top, 20px) + 3.5rem);
+  }
 }
 
 .experience-timeline__year-rail {

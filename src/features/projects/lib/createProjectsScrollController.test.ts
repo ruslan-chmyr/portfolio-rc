@@ -150,6 +150,13 @@ describe('createProjectsScrollController', () => {
     onUpdate({ isActive: false, progress: 1 })
     expect(isProjectsNavOwned()).toBe(false)
 
+    // Max scroll a pixel short of the pin end (Contact flush at the top):
+    // the scene counts as finished, so Contact can take the nav.
+    timelineApi.progress.mockReturnValue(0.9996)
+    onUpdate({ isActive: true, progress: 0.9996 })
+    expect(isProjectsNavOwned()).toBe(false)
+    expect(document.documentElement.dataset.projectsScene).toBeUndefined()
+
     // Before the panel has arrived, Projects never owns the nav.
     timelineApi.progress.mockReturnValue(0.1)
     onUpdate({ isActive: true, progress: 0.1 })

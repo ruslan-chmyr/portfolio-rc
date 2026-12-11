@@ -72,9 +72,13 @@ export function createProjectsScrollController(
   let scrollTimeline: gsap.core.Timeline | undefined
 
   const syncProjectsOwnership = (self: ScrollTrigger) => {
-    setProjectsSceneActive(section, self.isActive)
+    // Contact reaches the top exactly as the pin ends (one-viewport underlap),
+    // so max scroll can stop a pixel short of progress 1: treat the pin as
+    // finished at the same threshold as the rendered exit.
+    const active = self.isActive && self.progress < PROJECTS_EXIT_RENDERED_DONE
+    setProjectsSceneActive(section, active)
     // Book mounts mid-flight so it lands with the panel; reverses symmetrically.
-    setProjectsBookStaged(self.isActive && self.progress >= bookStageProgress)
+    setProjectsBookStaged(active && self.progress >= bookStageProgress)
     // Keep Experience chrome until the wipe is almost finished; drop nav on reverse.
     // Scrub lags scroll: once the pin's scroll range ends, the panel is still
     // flying out — keep Projects chrome until the rendered exit has finished,
@@ -83,7 +87,7 @@ export function createProjectsScrollController(
     const exitStillRendering =
       rendered >= navReadyProgress && rendered < PROJECTS_EXIT_RENDERED_DONE
     setProjectsNavOwned(
-      (self.isActive && self.progress >= navReadyProgress) || exitStillRendering,
+      (active && self.progress >= navReadyProgress) || exitStillRendering,
     )
   }
 
@@ -120,17 +124,13 @@ export function createProjectsScrollController(
 
     // Experience pin: hold its last viewport under Projects without adding
     // document spacing. Starts as Projects' section top reaches the viewport
-    // top (Projects overlaps Experience by one viewport). End covers the
-    // Projects trigger offset (top+=12vh) + full entrance/exit scrub.
+    // top (Projects overlaps Experience by one viewport) — the same scroll
+    // position as the Projects pin — and ends with it.
     if (experience) {
       ScrollTrigger.create({
         trigger: experience,
         start: 'bottom bottom',
-        end: () => {
-          const total = projectsTotalPinDistancePx(window.innerHeight)
-          const triggerPad = window.innerHeight * 0.12
-          return `+=${total + triggerPad}`
-        },
+        end: () => `+=${projectsTotalPinDistancePx(window.innerHeight)}`,
         pin: true,
         pinSpacing: false,
         anticipatePin: 1,
