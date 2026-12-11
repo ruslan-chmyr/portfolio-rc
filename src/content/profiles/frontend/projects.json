@@ -1,0 +1,71 @@
+{
+  "coverYears": "2022 — 2026",
+  "order": [
+    "angelbe",
+    "revealio",
+    "alty",
+    "gamification-widgets",
+    "igaming-backoffice"
+  ],
+  "studies": {
+    "angelbe": {
+      "subtitle": "Multi-Tenant Architecture & Technical Ownership",
+      "overview": "A multi-tenant SaaS platform for corporate social responsibility and community engagement. Organizations publish social-impact initiatives, run voting and present them under their own brand and domain.",
+      "role": "Frontend engineer owning the platform frontend from architecture to delivery.",
+      "challenge": "Each tenant needed its own branding, content and domain without maintaining a separate frontend for every client.",
+      "contributions": [
+        "Built a configuration-driven Next.js application that renders tenant-specific branding, content and settings from one codebase.",
+        "Separated tenant configuration from reusable React components, keeping client-specific conditions out of shared UI.",
+        "Developed the central admin panel for projects, voting configuration, users, pages and tenant branding.",
+        "Kept the admin panel and tenant-facing sites as independent frontend applications, with custom domain support per tenant."
+      ]
+    },
+    "revealio": {
+      "subtitle": "Complex Interfaces & Performance Engineering",
+      "overview": "An AI-powered market research platform for building multi-step surveys and analysing responses, with configurable question types, survey logic and branding.",
+      "role": "Frontend engineer on the survey builder and response analytics interfaces.",
+      "challenge": "Large editable response tables were expensive to render: complex input components and unnecessary React updates reduced responsiveness.",
+      "contributions": [
+        "Built configurable survey-builder interfaces: multi-step forms, question types, field properties and live preview.",
+        "Combined row virtualization with lightweight read-only cells, so only visible rows render.",
+        "Mounted expensive inputs on demand, only when a user starts editing a cell.",
+        "Refined component boundaries and state updates to cut unnecessary rendering and DOM complexity while keeping full editing."
+      ]
+    },
+    "alty": {
+      "subtitle": "Web3 Interfaces & Complex Integrations",
+      "overview": "A Web3 community management platform for crypto projects, combining chatbot configuration, Telegram and WhatsApp community integrations, analytics, market data and NFT showcases.",
+      "role": "Frontend engineer developing configuration-driven interfaces for chatbot management, messaging integrations, and data-rich Web3 applications.",
+      "challenge": "One interface had to configure bot behaviour across messaging platforms, chat modes and interaction scenarios, while presenting community activity and crypto market data.",
+      "contributions": [
+        "Built chatbot configuration interfaces: messaging integrations, group and individual chat modes, interaction scenarios and response flows.",
+        "Developed community management views for connected Telegram and WhatsApp communities, onboarding and moderation.",
+        "Implemented community analytics and cryptocurrency market data views with charts and watchlists.",
+        "Built NFT collection interfaces for community digital assets."
+      ]
+    },
+    "gamification-widgets": {
+      "subtitle": "Cross-Platform Architecture & Shared JavaScript Core",
+      "overview": "A suite of gamification widgets for an iGaming product, including achievements, level progress, challenges, missions, countdowns, leaderboards and rewards, delivered on web and mobile.",
+      "role": "Architected the shared JavaScript foundation behind the widgets.",
+      "challenge": "Multiple interactive widgets needed different web and mobile interfaces while sharing much of the same business logic. Duplicating that logic would make the system harder to maintain.",
+      "contributions": [
+        "Built a framework-independent JavaScript core with reusable state models and consistent data contracts.",
+        "Separated business logic from platform-specific presentation, so web and mobile share one implementation.",
+        "Organized shared modules in an Nx monorepo as a common foundation for 10+ interactive widgets.",
+        "Kept widget behaviour consistent across platforms while reducing duplication."
+      ]
+    },
+    "igaming-backoffice": {
+      "subtitle": "Administrative Systems & Data-Driven Interfaces",
+      "overview": "An enterprise iGaming Back Office supporting complex administrative workflows, internal operations, and data-driven management interfaces.",
+      "role": "Frontend engineer developing complex administrative workflows, reusable UI components, and scalable API-driven interfaces for an enterprise iGaming platform.",
+      "challenge": "Complex administrative workflows require consistent interfaces, maintainable component architecture, and reliable synchronization between application state and backend data.",
+      "contributions": [
+        "Developed complex administrative forms, data tables, and management interfaces.",
+        "Built reusable frontend components and shared UI patterns to improve consistency across administrative workflows.",
+        "Implemented API-driven data fetching, caching, and server-state synchronization using RTK Query."
+      ]
+    }
+  }
+}

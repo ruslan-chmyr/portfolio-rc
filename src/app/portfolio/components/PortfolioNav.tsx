@@ -5,7 +5,12 @@ import {
   EXPERIENCE_CV_PDF_URL,
   isExperienceCvPdfConfigured,
 } from '../../../features/experience/model/experienceConfig'
-import { commonContent, navigationContent } from '../../../content'
+import {
+  commonContent,
+  contactContent,
+  formatContent,
+  navigationContent,
+} from '../../../content'
 import { chromeLogoSrc, useTheme } from '../../../shared/theme'
 import { ThemeToggle } from '../../../shared/ui/ThemeToggle/ThemeToggle'
 import { usePortfolioNavigation } from '../hooks/usePortfolioNavigation'
@@ -32,29 +37,23 @@ function railMarkerSectionId(
     : activeSection
 }
 
-function ResumeControl({
-  configured,
-  className,
-}: {
-  configured: boolean
-  className?: string
-}) {
-  if (configured) {
-    return (
-      <a
-        className={className}
-        href={EXPERIENCE_CV_PDF_URL}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {navigationContent.links.resume}
-      </a>
-    )
-  }
+/**
+ * External resume (the active profile's configured HTTPS URL). Callers render
+ * it only when a URL exists, so an unconfigured profile simply has no Resume.
+ */
+function ResumeControl({ className }: { className?: string }) {
   return (
-    <span className={className ? `${className} portfolio-nav__soon` : 'portfolio-nav__soon'} title={navigationContent.links.resumeComingSoon}>
+    <a
+      className={className}
+      href={EXPERIENCE_CV_PDF_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={formatContent(contactContent.links.externalLabel, {
+        label: navigationContent.links.resume,
+      })}
+    >
       {navigationContent.links.resume}
-    </span>
+    </a>
   )
 }
 
@@ -199,9 +198,11 @@ export function PortfolioNav() {
         <div className="portfolio-nav__end">
           {showInlineLinks ? (
             <ul className="portfolio-nav__links" inert={railActive}>
-              <li>
-                <ResumeControl configured={resumeConfigured} />
-              </li>
+              {resumeConfigured ? (
+                <li>
+                  <ResumeControl />
+                </li>
+              ) : null}
               {/*
                 * Contact link collapses away while Contact is the active
                 * section (it would point at itself) and returns elsewhere —
@@ -280,9 +281,11 @@ export function PortfolioNav() {
                       </a>
                     </li>
                   ))}
-                  <li>
-                    <ResumeControl configured={resumeConfigured} />
-                  </li>
+                  {resumeConfigured ? (
+                    <li>
+                      <ResumeControl />
+                    </li>
+                  ) : null}
                 </ul>
               ) : null}
             </div>
@@ -332,12 +335,11 @@ export function PortfolioNav() {
                 {navigationContent.links.contact}
               </a>
             </li>
-            <li>
-              <ResumeControl
-                configured={resumeConfigured}
-                className="portfolio-nav-rail__link"
-              />
-            </li>
+            {resumeConfigured ? (
+              <li>
+                <ResumeControl className="portfolio-nav-rail__link" />
+              </li>
+            ) : null}
           </ul>
 
           <div className="portfolio-nav-rail__active">

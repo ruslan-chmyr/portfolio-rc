@@ -1,0 +1,24 @@
+{
+  "heroWords": {
+    "seniority": "Senior",
+    "discipline": "Frontend",
+    "role": "Engineer"
+  },
+  "greeting": {
+    "text": "Hi, I'm Ruslan",
+    "emoji": "👋"
+  },
+  "intro": {
+    "lead": "I'm a Senior Frontend Engineer with 7+ years of commercial experience building scalable, data-intensive applications with React, TypeScript, and Next.js.",
+    "detail": "I specialize in frontend architecture, performance engineering, and reusable systems, taking technical ownership from design to delivery. My experience spans multi-tenant platforms, complex administrative interfaces, cross-platform architectures, and AI-powered automation."
+  },
+  "expertise": {
+    "primary": "Frontend Architecture · Performance Engineering · AI Automation",
+    "secondary": "Technical Ownership / System Design / Product Engineering"
+  },
+  "portrait": {
+    "alt": "Ruslan Chmyr",
+    "caption": "Portrait of Ruslan Chmyr"
+  },
+  "scrollLabel": "Scroll"
+}

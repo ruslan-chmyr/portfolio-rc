@@ -83,17 +83,17 @@
     "system-design": {
       "name": "System Design",
       "shortLabel": "System",
-      "description": "Designing reusable frontend systems with clear contracts, application boundaries, and cross-platform integration."
+      "description": "Designing scalable frontend systems with clear application boundaries, reusable state models, explicit data contracts, and cross-platform integration strategies."
     },
     "micro-frontends": {
       "name": "Micro Frontends",
       "shortLabel": "MFE",
-      "description": "Structuring modular frontend applications with independent modules and reusable shared packages."
+      "description": "Designing and implementing modular frontend architectures with independent application boundaries and reusable shared packages."
     },
     "module-federation": {
       "name": "Module Federation",
       "shortLabel": "Fed",
-      "description": "Building modular frontend architectures with Webpack Module Federation and shared application dependencies."
+      "description": "Designing and implementing Micro Frontend architecture using Webpack Module Federation, enabling modular applications and shared frontend packages."
     },
     "nx-monorepos": {
       "name": "Nx / Monorepos",
@@ -103,7 +103,7 @@
     "performance-optimization": {
       "name": "Performance Optimization",
       "shortLabel": "Perf",
-      "description": "Solving React rendering bottlenecks through virtualization, lighter component trees, and selective updates."
+      "description": "Identifying and resolving React rendering bottlenecks through virtualization, lightweight component trees, optimized state updates, and selective rendering."
     },
     "virtualization": {
       "name": "Virtualization",
@@ -168,7 +168,7 @@
     "ai-agents": {
       "name": "AI Agents",
       "shortLabel": "Agents",
-      "description": "Building configuration and chat interfaces for AI-agent workflows, connecting users to automated processes."
+      "description": "Building configuration and chat interfaces for AI-agent workflows and connecting users with automated processes and external services."
     },
     "data-extraction": {
       "name": "Data Extraction",

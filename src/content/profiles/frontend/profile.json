@@ -1,0 +1,28 @@
+{
+  "id": "frontend",
+  "status": "published",
+  "jobTitle": "Senior Frontend Engineer",
+  "seo": {
+    "title": "Ruslan Chmyr — Senior Frontend Engineer",
+    "description": "Senior Frontend Engineer with 7+ years of commercial experience in frontend architecture, React, TypeScript, performance engineering, and AI automation.",
+    "openGraph": {
+      "title": "Ruslan Chmyr — Senior Frontend Engineer",
+      "description": "Selected commercial projects, frontend architecture, performance engineering, and AI-powered automation.",
+      "type": "website",
+      "image": null
+    },
+    "twitter": {
+      "card": "summary"
+    }
+  },
+  "structuredData": {
+    "knowsAbout": [
+      "Frontend Architecture",
+      "Performance Engineering",
+      "AI Automation",
+      "React",
+      "TypeScript",
+      "Next.js"
+    ]
+  }
+}

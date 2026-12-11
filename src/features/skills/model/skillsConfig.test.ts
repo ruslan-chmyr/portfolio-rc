@@ -99,7 +99,7 @@ describe('skillsConfig boards', () => {
     }
     expect(SKILLS.typescript.description).toContain('type-safe applications')
     expect(SKILLS.react.description).toContain('Architecting complex React interfaces')
-    expect(SKILLS['system-design'].description).toContain('reusable frontend systems')
+    expect(SKILLS['system-design'].description).toContain('scalable frontend systems')
     expect(SKILLS.n8n.description).toContain('multi-step AI automations')
     expect(SKILLS.mcp.description).toContain('Model Context Protocol')
   })

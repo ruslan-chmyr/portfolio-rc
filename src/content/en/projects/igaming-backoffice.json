@@ -1,16 +1,12 @@
 {
-  "title": "iGaming Back Office",
-  "subtitle": "Enterprise Applications & Administration",
+  "title": "Enterprise iGaming Back Office",
   "category": "Enterprise back office",
-  "overview": "Internal administration interfaces for an iGaming product, supporting data-driven management workflows.",
-  "role": "Frontend engineer building complex back-office interfaces and frontend architecture.",
-  "challenge": "Back-office workflows combine dense forms, tables and API data, so the interfaces must stay consistent and maintainable as they grow.",
-  "contributions": [
-    "Built complex administrative forms and data tables for internal management workflows.",
-    "Developed reusable frontend components to keep administrative interfaces consistent.",
-    "Structured API-driven data fetching and caching with RTK Query."
+  "technologies": [
+    "Next.js",
+    "React",
+    "TypeScript",
+    "RTK Query"
   ],
-  "technologies": ["Next.js", "React", "TypeScript", "RTK Query"],
   "images": {
     "cover": {
       "src": "/images/igaming/igaming-backoffice.webp",

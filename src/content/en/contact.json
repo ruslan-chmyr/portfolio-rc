@@ -4,7 +4,7 @@
     "lineOne": "Have something",
     "lineTwo": "in mind?"
   },
-  "description": "I'm interested in ambitious products, challenging engineering problems, and meaningful collaborations. Let's connect.",
+  "description": "I'm open to opportunities where I can solve complex engineering challenges, contribute to frontend architecture, and help build impactful products. Let's connect.",
   "email": "ruslan.chmyr.98@gmail.com",
   "socials": {
     "github": {
@@ -42,7 +42,7 @@
     },
     "submit": "Send Message",
     "sending": "Sending…",
-    "privacyNote": "Your details will only be used to respond to your inquiry. Delivery uses a private email relay when configured.",
+    "privacyNote": "Your details will only be used to respond to your inquiry.",
     "status": {
       "success": "Thanks for reaching out! I'll get back to you soon.",
       "error": "Something went wrong. Please try again or contact me directly by email.",

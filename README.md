@@ -171,11 +171,14 @@ npm run dev
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build` | Typecheck + production bundle |
+| `npm run build:preview` | Same, in preview mode (`noindex`; allows draft profiles) |
 | `npm run preview` | Serve the production build |
 | `npm run test` | Vitest |
 | `npm run lint` | Oxlint |
 
 Optional LAN access: `npm run dev -- --host`
+
+The build serves one professional profile, chosen with `VITE_PORTFOLIO_PROFILE` (default `frontend`). See [docs/CONTENT_PROFILES.md](docs/CONTENT_PROFILES.md) and [docs/SEO.md](docs/SEO.md).
 
 ---
 

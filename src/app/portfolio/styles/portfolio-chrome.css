@@ -292,8 +292,7 @@
   background: rgba(5, 7, 15, 0.92);
 }
 
-.portfolio-nav__menu-list a,
-.portfolio-nav__menu-list .portfolio-nav__soon {
+.portfolio-nav__menu-list a {
   display: block;
   padding: 0.45rem 0.25rem;
   font-size: 0.62rem;
@@ -432,10 +431,6 @@
 .portfolio-nav__links a:focus-visible {
   outline: 2px solid var(--chrome-fg, var(--color-foreground));
   outline-offset: 2px;
-}
-
-.portfolio-nav__soon {
-  color: var(--chrome-muted, var(--color-text-muted));
 }
 
 .portfolio-chrome .theme-toggle {
@@ -581,9 +576,6 @@
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-.portfolio-nav-rail .portfolio-nav__soon {
-  color: var(--chrome-muted);
-}
 
 .portfolio-nav-rail[data-visible='false'] {
   opacity: 0;

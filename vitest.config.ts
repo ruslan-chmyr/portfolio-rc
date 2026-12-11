@@ -1,6 +1,10 @@
 import { defineConfig } from 'vitest/config'
+import { portfolioProfile } from './config/portfolioProfilePlugin.ts'
 
 export default defineConfig({
+  // Same profile resolution as the app build (alias + __PORTFOLIO_PROFILE__).
+  // Vitest bundles its own Vite version; the plugin only uses stable hooks.
+  plugins: [portfolioProfile() as never],
   test: {
     environment: 'node',
     environmentMatchGlobs: [
