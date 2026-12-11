@@ -7,17 +7,22 @@ import {
 import {
   cancelScheduledScrollTriggerRefresh,
   scheduleScrollTriggerRefresh,
+  setProjectsBookStaged,
   setProjectsNavOwned,
   setProjectsSceneActive,
 } from '../../../shared/scene/portfolioScene'
 import {
   PROJECTS_SCROLL,
+  projectsBookStageProgress,
   projectsExitStartsAt,
   projectsNavReadyProgress,
   projectsTotalPinDistancePx,
 } from './projectsScrollConfig'
 
 gsap.registerPlugin(ScrollTrigger)
+
+/** Rendered (scrub-smoothed) timeline progress treated as "exit finished". */
+const PROJECTS_EXIT_RENDERED_DONE = 0.999
 
 /** @deprecated Prefer shared/scene/portfolioScene — kept for existing imports. */
 export {
@@ -36,8 +41,8 @@ export type ProjectsScrollController = {
 }
 
 /**
- * Pins Projects and scrubs the blue panel over Experience, then exits left/up
- * into Contact. Experience is pinned (no spacer) on its last viewport so the
+ * Pins Projects and flies the blue panel in diagonally (bottom-right → rest)
+ * over Experience, then out on the same vector (rest → top-left) into Contact. Experience is pinned (no spacer) on its last viewport so the
  * wipe shares one scene; it starts only once the Experience timeline is done
  * (CSS tail on Experience — see portfolio.css).
  *
@@ -60,12 +65,26 @@ export function createProjectsScrollController(
   section.dataset.projectsMotion = 'scroll'
   setProjectsSceneActive(section, false)
   setProjectsNavOwned(false)
+  setProjectsBookStaged(false)
   const navReadyProgress = projectsNavReadyProgress()
+  const bookStageProgress = projectsBookStageProgress()
+
+  let scrollTimeline: gsap.core.Timeline | undefined
 
   const syncProjectsOwnership = (self: ScrollTrigger) => {
     setProjectsSceneActive(section, self.isActive)
+    // Book mounts mid-flight so it lands with the panel; reverses symmetrically.
+    setProjectsBookStaged(self.isActive && self.progress >= bookStageProgress)
     // Keep Experience chrome until the wipe is almost finished; drop nav on reverse.
-    setProjectsNavOwned(self.isActive && self.progress >= navReadyProgress)
+    // Scrub lags scroll: once the pin's scroll range ends, the panel is still
+    // flying out — keep Projects chrome until the rendered exit has finished,
+    // so Contact takes the nav only when it owns the viewport.
+    const rendered = scrollTimeline?.progress() ?? self.progress
+    const exitStillRendering =
+      rendered >= navReadyProgress && rendered < PROJECTS_EXIT_RENDERED_DONE
+    setProjectsNavOwned(
+      (self.isActive && self.progress >= navReadyProgress) || exitStillRendering,
+    )
   }
 
   const experience = document.getElementById('experience')
@@ -90,8 +109,8 @@ export function createProjectsScrollController(
     gsap.set(panel, {
       x: 0,
       y: 0,
-      xPercent: 100,
-      yPercent: 0,
+      xPercent: PROJECTS_SCROLL.entranceXPercent,
+      yPercent: PROJECTS_SCROLL.entranceYPercent,
       force3D: true,
     })
     gsap.set(pin, {
@@ -121,6 +140,11 @@ export function createProjectsScrollController(
 
     const timeline = gsap.timeline({
       defaults: { ease: 'none' },
+      // Re-evaluate ownership as the scrub catches up after scrolling stops.
+      onUpdate: () => {
+        const trigger = scrollTimeline?.scrollTrigger
+        if (trigger) syncProjectsOwnership(trigger)
+      },
       scrollTrigger: {
         trigger: section,
         start: PROJECTS_SCROLL.triggerStart,
@@ -144,10 +168,19 @@ export function createProjectsScrollController(
       },
     })
 
-    // 1) Blue panel wipes in over the pinned Experience scene.
+    scrollTimeline = timeline
+
+    // 1) Blue panel flies in diagonally over the pinned Experience scene —
+    //    X and Y together, mirroring the exit vector, so it covers Experience
+    //    progressively from the bottom-right corner.
     timeline.fromTo(
       panel,
-      { x: 0, y: 0, xPercent: 100, yPercent: 0 },
+      {
+        x: 0,
+        y: 0,
+        xPercent: PROJECTS_SCROLL.entranceXPercent,
+        yPercent: PROJECTS_SCROLL.entranceYPercent,
+      },
       {
         x: 0,
         y: 0,
@@ -160,7 +193,7 @@ export function createProjectsScrollController(
       0,
     )
 
-    // 2) Experience content fades under the wipe (opacity only — no layout).
+    // 2) Experience content fades once fully covered (opacity only — no layout).
     if (experienceContent) {
       timeline.fromTo(
         experienceContent,
@@ -174,7 +207,7 @@ export function createProjectsScrollController(
       )
     }
 
-    // 3) Navy pin backdrop arrives later so early gutters still show Experience.
+    // 3) Navy pin backdrop fills the inset gutters as the panel lands.
     timeline.fromTo(
       pin,
       { backgroundColor: 'transparent', autoAlpha: 1 },
@@ -251,6 +284,7 @@ export function createProjectsScrollController(
       pin.style.minHeight = ''
       setProjectsSceneActive(section, false)
       setProjectsNavOwned(false)
+      setProjectsBookStaged(false)
       ctx.revert()
       delete section.dataset.projectsMotion
       ScrollTrigger.refresh()

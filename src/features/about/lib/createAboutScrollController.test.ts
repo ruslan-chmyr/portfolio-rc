@@ -48,7 +48,10 @@ vi.mock('./syncTypeClusterLayout', () => ({
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { aboutPinDistances, aboutRevealSkillsOffset } from './aboutScrollConfig'
-import { createAboutScrollController } from './createAboutScrollController'
+import {
+  ABOUT_REVEAL_PROGRESS_VAR,
+  createAboutScrollController,
+} from './createAboutScrollController'
 
 type TriggerVars = {
   end?: string | (() => string)
@@ -219,5 +222,26 @@ describe('createAboutScrollController dispose', () => {
 
     expect(seen).toEqual([{ revealPin: false, stackCleared: true }])
     expect(els.section.classList.contains('about-section--type-ready')).toBe(false)
+  })
+
+  it('publishes reveal progress for the Skills leading edge and clears it once covered', () => {
+    const els = mountAboutDom()
+    const stack = mountSceneStack(els.section)
+    const controller = createAboutScrollController(els)
+    const revealVars = vi.mocked(ScrollTrigger.create).mock.calls[0][0] as TriggerVars
+    const read = () => stack.style.getPropertyValue(ABOUT_REVEAL_PROGRESS_VAR)
+
+    revealVars.onUpdate?.({ progress: 0.25 })
+    expect(read()).toBe('0.2500')
+
+    // Covered: no variable (CSS falls back to 1 — no edge, full studio light).
+    revealVars.onUpdate?.({ progress: 1 })
+    expect(read()).toBe('')
+
+    // Reverse back into the reveal, then dispose mid-reveal.
+    revealVars.onUpdate?.({ progress: 0.6 })
+    expect(read()).toBe('0.6000')
+    controller.dispose()
+    expect(read()).toBe('')
   })
 })

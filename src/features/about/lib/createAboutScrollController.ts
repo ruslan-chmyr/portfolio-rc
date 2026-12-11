@@ -14,6 +14,9 @@ import { syncTypeClusterLayout } from './syncTypeClusterLayout'
 
 gsap.registerPlugin(ScrollTrigger)
 
+/** Reveal progress (0 → 1) published on the scene stack for Skills' leading edge. */
+export const ABOUT_REVEAL_PROGRESS_VAR = '--about-reveal-progress'
+
 export type AboutScrollControllerElements = {
   section: HTMLElement
   pin: HTMLElement
@@ -76,10 +79,17 @@ export function createAboutScrollController(
     if (!skillsStack) return
     if (progress >= 1) {
       gsap.set(skillsStack, { clearProps: 'transform' })
+      skillsStack.style.removeProperty(ABOUT_REVEAL_PROGRESS_VAR)
       return
     }
     const offset = aboutRevealSkillsOffset(window.innerHeight, pinDistances.reveal)
     gsap.set(skillsStack, { y: offset * (1 - progress) })
+    // Paint-only edge details (corners, top shadow, boundary, studio light)
+    // follow the same scroll progress. Unset = covered (CSS defaults to 1).
+    skillsStack.style.setProperty(
+      ABOUT_REVEAL_PROGRESS_VAR,
+      Math.max(0, progress).toFixed(4),
+    )
   }
 
   let disposed = false
@@ -221,7 +231,10 @@ export function createAboutScrollController(
     ScrollTrigger.removeEventListener('refresh', onRefreshDone)
     void fontsReady
     ctx.revert()
-    if (skillsStack) gsap.set(skillsStack, { clearProps: 'transform' })
+    if (skillsStack) {
+      gsap.set(skillsStack, { clearProps: 'transform' })
+      skillsStack.style.removeProperty(ABOUT_REVEAL_PROGRESS_VAR)
+    }
     // Restore flow first: dropping `--reveal-pin` removes the stack's -100vh
     // overlap, so the final refresh must measure the post-dispose layout.
     section.classList.remove(

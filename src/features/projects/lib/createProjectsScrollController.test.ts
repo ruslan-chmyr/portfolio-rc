@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const timelineApi = {
   fromTo: vi.fn().mockReturnThis(),
   to: vi.fn().mockReturnThis(),
+  progress: vi.fn(() => 0),
   scrollTrigger: { progress: 0, update: vi.fn() },
 }
 
@@ -32,7 +33,9 @@ vi.mock('gsap/ScrollTrigger', () => ({
   },
 }))
 
+import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { isProjectsNavOwned } from '../../../shared/scene/portfolioScene'
 import { createProjectsScrollController } from './createProjectsScrollController'
 
 function mountProjectsDom(options?: { withSkills?: boolean; withExperience?: boolean }) {
@@ -110,6 +113,57 @@ describe('createProjectsScrollController', () => {
     controller.dispose()
     expect(section.dataset.projectsMotion).toBeUndefined()
     expect(panel.style.willChange).toBe('')
+  })
+
+  it('flies the panel in diagonally on the exit vector reversed, X and Y together', () => {
+    const { section, pin, panel } = mountProjectsDom()
+    createProjectsScrollController({ section, pin, panel }).dispose()
+
+    const entrance = timelineApi.fromTo.mock.calls.find((call) => call[0] === panel)
+    expect(entrance).toBeDefined()
+    const [, from, to, position] = entrance as [Element, Record<string, number>, Record<string, number>, number]
+    expect(from).toMatchObject({ xPercent: 72, yPercent: 118 })
+    expect(to).toMatchObject({ xPercent: 0, yPercent: 0 })
+    expect(position).toBe(0)
+
+    const exit = timelineApi.to.mock.calls.find(
+      (call) => call[0] === panel && (call[1] as { xPercent?: number }).xPercent !== undefined,
+    )
+    expect(exit?.[1]).toMatchObject({ xPercent: -72, yPercent: -118 })
+  })
+
+  it('keeps Projects nav until the scrub-smoothed exit has finished rendering', () => {
+    const { section, pin, panel } = mountProjectsDom()
+    const controller = createProjectsScrollController({ section, pin, panel })
+    const vars = vi.mocked(gsap.timeline).mock.calls.at(-1)![0] as {
+      scrollTrigger: { onUpdate: (self: { isActive: boolean; progress: number }) => void }
+    }
+    const onUpdate = vars.scrollTrigger.onUpdate
+
+    // Scroll has passed the pin end, but the panel is still flying out.
+    timelineApi.progress.mockReturnValue(0.9)
+    onUpdate({ isActive: false, progress: 1 })
+    expect(isProjectsNavOwned()).toBe(true)
+
+    // Rendered exit complete → Contact may take the nav.
+    timelineApi.progress.mockReturnValue(1)
+    onUpdate({ isActive: false, progress: 1 })
+    expect(isProjectsNavOwned()).toBe(false)
+
+    // Before the panel has arrived, Projects never owns the nav.
+    timelineApi.progress.mockReturnValue(0.1)
+    onUpdate({ isActive: true, progress: 0.1 })
+    expect(isProjectsNavOwned()).toBe(false)
+
+    controller.dispose()
+    timelineApi.progress.mockReturnValue(0)
+  })
+
+  it('clears the book stage marker on dispose', () => {
+    const { section, pin, panel } = mountProjectsDom()
+    document.documentElement.setAttribute('data-projects-stage', 'book')
+    createProjectsScrollController({ section, pin, panel }).dispose()
+    expect(document.documentElement.hasAttribute('data-projects-stage')).toBe(false)
   })
 
   it('holds Experience (not Skills) under the wipe and never touches Skills', () => {

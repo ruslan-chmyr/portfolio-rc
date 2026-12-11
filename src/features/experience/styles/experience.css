@@ -33,6 +33,13 @@
   /* Avoid overflow-x:clip here — it forces a scrollport and kills position:sticky. */
 }
 
+/* Desktop left rail (above the 860px compact chrome) — keep content clear of it. */
+@media (min-width: 861px) {
+  .experience-section {
+    padding-left: calc(var(--portfolio-rail-width) + var(--experience-gutter));
+  }
+}
+
 /* Black portfolio page */
 [data-theme='light'] .experience-section {
   --experience-bg: #000000;

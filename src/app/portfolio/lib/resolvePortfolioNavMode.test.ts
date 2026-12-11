@@ -25,45 +25,28 @@ describe('resolvePortfolioNavMode', () => {
     ).toBe('standard')
   })
 
-  it('returns rail for desktop Skills and Projects only', () => {
-    expect(
-      resolvePortfolioNavMode({
-        nativeScroll: true,
-        activeSection: 'expertise',
-        viewportWidth: 1440,
-      }),
-    ).toBe('rail')
-    expect(
-      resolvePortfolioNavMode({
-        nativeScroll: true,
-        activeSection: 'projects',
-        viewportWidth: 1440,
-      }),
-    ).toBe('rail')
+  it('returns rail for desktop Skills, Experience and Projects', () => {
+    for (const activeSection of ['expertise', 'experience', 'projects'] as const) {
+      expect(
+        resolvePortfolioNavMode({
+          nativeScroll: true,
+          activeSection,
+          viewportWidth: 1440,
+        }),
+      ).toBe('rail')
+    }
   })
 
-  it('keeps Experience and Contact on standard desktop chrome', () => {
-    expect(
-      resolvePortfolioNavMode({
-        nativeScroll: true,
-        activeSection: 'experience',
-        viewportWidth: 1440,
-      }),
-    ).toBe('standard')
-    expect(
-      resolvePortfolioNavMode({
-        nativeScroll: true,
-        activeSection: 'contact',
-        viewportWidth: 1440,
-      }),
-    ).toBe('standard')
-    expect(
-      resolvePortfolioNavMode({
-        nativeScroll: true,
-        activeSection: 'about',
-        viewportWidth: 1440,
-      }),
-    ).toBe('standard')
+  it('keeps About and Contact on standard desktop chrome', () => {
+    for (const activeSection of ['about', 'contact'] as const) {
+      expect(
+        resolvePortfolioNavMode({
+          nativeScroll: true,
+          activeSection,
+          viewportWidth: 1440,
+        }),
+      ).toBe('standard')
+    }
   })
 
   it('returns compact for narrow viewports', () => {

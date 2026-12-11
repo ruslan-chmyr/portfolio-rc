@@ -49,10 +49,15 @@
   pointer-events: none;
 }
 
-/* Clear the shared Skills/Projects left rail without changing the panel language. */
-html:has(.portfolio-chrome[data-mode='rail'][data-active-section='projects'])
-  .projects-section {
-  --projects-inset-x: clamp(4.75rem, 7.2vw, 6.75rem);
+/*
+ * Clear the shared desktop left rail without changing the panel language.
+ * Static above the 860px compact chrome: the rail is already present while
+ * the panel wipes in, so the inset must not jump when Projects takes the nav.
+ */
+@media (min-width: 861px) {
+  html .projects-section {
+    --projects-inset-x: clamp(4.75rem, 7.2vw, 6.75rem);
+  }
 }
 
 .projects-section__panel {

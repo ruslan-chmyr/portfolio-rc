@@ -29,6 +29,8 @@
   /* Shared editorial micro-type + control rhythm (sections may still diverge). */
   --portfolio-gutter: clamp(1rem, 3vw, 2.25rem);
   --portfolio-gutter-wide: clamp(1.15rem, 3.5vw, 2.75rem);
+  /* Desktop left navigation rail (every section after About). */
+  --portfolio-rail-width: clamp(2.75rem, 3.6vw, 3.35rem);
   --type-label-size: 0.72rem;
   --type-label-tracking: 0.18em;
   --type-label-weight: 600;

@@ -47,6 +47,7 @@ beforeEach(() => {
   }
   vi.stubGlobal('IntersectionObserver', FakeIO)
   delete document.documentElement.dataset.projectsNav
+  document.documentElement.removeAttribute('data-projects-stage')
   host = document.createElement('div')
   document.body.append(host)
 })
@@ -78,14 +79,19 @@ describe('ProjectsSection presentation', () => {
     expect(section().dataset.projectsBook).toBe('fallback')
   })
 
-  it('keeps desktop content gated on the scroll wipe', async () => {
+  it('keeps desktop content gated on the entrance flight staging the book', async () => {
     installFakeMatchMedia({ width: 1440 })
     renderSection()
     act(() => intersect(true))
     expect(section().dataset.projectsBook).toBe('idle')
-    // Ownership arrives via a MutationObserver (microtask).
+    // Nav ownership alone (full arrival) is not the mount signal any more.
     await act(async () => {
       document.documentElement.dataset.projectsNav = 'owned'
+    })
+    expect(section().dataset.projectsBook).toBe('idle')
+    // The entrance flight stages the book mid-flight (MutationObserver, microtask).
+    await act(async () => {
+      document.documentElement.setAttribute('data-projects-stage', 'book')
     })
     expect(section().dataset.projectsBook).not.toBe('idle')
   })
