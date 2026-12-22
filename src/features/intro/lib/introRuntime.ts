@@ -1,4 +1,5 @@
 import { createFluidRenderer } from '../../../shared/graphics/fluid'
+import { hasHardwareWebGL } from '../../../shared/graphics/webglCapability'
 import type { LiquidRenderer, Vec2 } from '../../../shared/graphics/fluid/types'
 import { RC_MASK_PATHS } from '../model/monogramDesign'
 import { getBloomCoverScale } from './getBloomCoverScale'
@@ -52,9 +53,11 @@ export function resolveIntroRuntime(refs: IntroAnimationRefs): IntroRuntime | nu
 
   const bloomScale = getBloomCoverScale(svg, bloom)
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const renderer = reducedMotion
-    ? null
-    : createFluidRenderer(canvas, { maskPaths: RC_MASK_PATHS })
+  // Software-rasterised WebGL can't run the fluid sim at frame rate: SVG intro.
+  const renderer =
+    reducedMotion || !hasHardwareWebGL()
+      ? null
+      : createFluidRenderer(canvas, { maskPaths: RC_MASK_PATHS })
   const useSvgFallback = !renderer
   const inkTransition = renderer ? createInkTransitionRenderer(transitionCanvas) : null
 

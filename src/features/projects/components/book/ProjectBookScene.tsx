@@ -38,6 +38,7 @@ import { BookActivityLoop } from './BookActivityLoop'
 import { BookGestureProvider } from './BookGestureContext'
 import { BookOrbitRig } from './BookOrbitRig'
 import { BookPointerOwnership } from './BookPointerOwnership'
+import { BookProgramWarmup } from './BookProgramWarmup'
 import { BookToolbar } from './BookToolbar'
 import { ProjectBook } from './ProjectBook'
 import { ProjectBookFallback } from './ProjectBookFallback'
@@ -262,6 +263,13 @@ export function ProjectBookScene({
     bumpActivity(400)
   }, [bumpActivity, expandedView.mode])
 
+  // First frame waits for the async shader warm-up (see BookProgramWarmup).
+  const [programsReady, setProgramsReady] = useState(false)
+  const markProgramsReady = useCallback(() => setProgramsReady(true), [])
+  useEffect(() => {
+    if (programsReady && sectionVisible) bumpActivity(600)
+  }, [bumpActivity, programsReady, sectionVisible])
+
   useEffect(() => {
     if (!inputEnabled) return
     const onKey = (event: KeyboardEvent) => {
@@ -347,7 +355,7 @@ export function ProjectBookScene({
           className="project-book-scene__canvas"
           dpr={[1, PROJECT_BOOK_SCENE.dprMax]}
           shadows
-          frameloop={!sectionVisible ? 'never' : 'demand'}
+          frameloop={!sectionVisible || !programsReady ? 'never' : 'demand'}
           camera={{
             position: [
               PROJECT_BOOK_CAMERA.defaultPosition.x,
@@ -409,6 +417,7 @@ export function ProjectBookScene({
               color="#0b1240"
             />
             <BookPointerOwnership bookRootRef={bookRootRef} />
+            <BookProgramWarmup onReady={markProgramsReady} />
           </Suspense>
         </Canvas>
 

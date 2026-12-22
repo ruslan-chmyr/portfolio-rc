@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { hasHardwareWebGL } from '../../../shared/graphics/webglCapability'
 import type {
   SpectralDrapeAvailability,
   SpectralDrapeFallback,
@@ -102,6 +103,8 @@ export function ContactBackground() {
 
     const startWebGl = async () => {
       if (cancelled || starting || controller) return
+      // Software-rasterised WebGL: keep the CSS fabric (the drape is per-frame shader work).
+      if (!hasHardwareWebGL()) return
       starting = true
       try {
         const { createSpectralDrapeFallback } = await import(
