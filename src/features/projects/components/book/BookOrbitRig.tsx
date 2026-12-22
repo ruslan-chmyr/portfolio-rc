@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { OrbitControls } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { Vector3, type Camera, type Object3D } from 'three'
 import {
@@ -17,8 +17,12 @@ import {
   type BookCameraBounds,
 } from '../../lib/bookCameraApi'
 import { setBookOrbiting } from '../../lib/bookGesture'
+import { frameRateIndependentDamping } from '../../lib/frameRateDamping'
 import { PROJECT_BOOK_CAMERA } from '../../model/projectBookConfig'
 import { useBookGesture } from './BookGestureContext'
+
+/** Orbit damping per 60 Hz frame (scaled per frame for other refresh rates). */
+const BOOK_ORBIT_DAMPING = 0.08
 import { hitBookPage } from './BookPointerOwnership'
 
 type BookOrbitRigProps = {
@@ -92,6 +96,12 @@ export function BookOrbitRig({
 }: BookOrbitRigProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null)
   const { camera, gl, size, invalidate } = useThree()
+
+  // Same orbit glide at 60 / 120 / 144 Hz: runs before drei's update (-1).
+  useFrame((_, delta) => {
+    const controls = controlsRef.current
+    if (controls) controls.dampingFactor = frameRateIndependentDamping(BOOK_ORBIT_DAMPING, delta)
+  }, -2)
   const { gesture, bumpActivity, cameraApiRef } = useBookGesture()
   const listenersRef = useRef(new Set<(bounds: BookCameraBounds) => void>())
   const cancelZoomRef = useRef<(() => void) | null>(null)
@@ -349,7 +359,7 @@ export function BookOrbitRig({
       ref={controlsRef}
       makeDefault
       enableDamping={!reducedMotion}
-      dampingFactor={0.08}
+      dampingFactor={BOOK_ORBIT_DAMPING}
       enablePan={false}
       enableZoom={coarsePointer}
       zoomSpeed={0.85}
