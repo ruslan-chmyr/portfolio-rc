@@ -20,6 +20,8 @@ import {
   releaseWarmupBookTextures,
   warmupInitialBookTextures,
 } from '../../lib/sheetFaceTexture'
+import { useBookExpandedView } from '../../hooks/useBookExpandedView'
+import { getFullscreenElement } from '../../lib/bookFullscreen'
 import { isBookFullySettled } from '../../lib/bookPageSettle'
 import {
   describeBookPageChange,
@@ -183,9 +185,13 @@ export function ProjectBookScene({
   const [bonesSettled, setBonesSettled] = useState(false)
   const [fallbackSpread, setFallbackSpread] = useState(0)
   const [resetNonce, setResetNonce] = useState(0)
-  const [fullscreen, setFullscreen] = useState(false)
   const bookRootRef = useRef<Group>(null)
   const sceneRootRef = useRef<HTMLDivElement>(null)
+  const expandedView = useBookExpandedView(sceneRootRef)
+  const fullscreen = expandedView.expanded
+  // Expanded, the book is the whole screen: its input never waits for the
+  // scroll scene behind it to report "settled".
+  const inputEnabled = interactive || fullscreen
   const closingLock = useRef(false)
   const invalidateSlot = useRef<(() => void) | null>(null)
   const onVisualPageChange = useCallback((next: number) => {
@@ -220,20 +226,6 @@ export function ProjectBookScene({
     setPage(0)
   }, [page])
 
-  const toggleFullscreen = useCallback(async () => {
-    const root = sceneRootRef.current
-    if (!root) return
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen()
-      } else {
-        await root.requestFullscreen()
-      }
-    } catch {
-      // Browser may reject without user gesture or when unsupported.
-    }
-  }, [])
-
   useEffect(() => {
     // Unlock Close Book only when page index, delayed visuals, and bones agree.
     if (
@@ -266,17 +258,12 @@ export function ProjectBookScene({
   )
 
   useEffect(() => {
-    const onFs = () => {
-      const active = document.fullscreenElement === sceneRootRef.current
-      setFullscreen(active)
-      bumpActivity(400)
-    }
-    document.addEventListener('fullscreenchange', onFs)
-    return () => document.removeEventListener('fullscreenchange', onFs)
-  }, [bumpActivity])
+    // The canvas resizes on enter / exit: render a few frames to re-frame.
+    bumpActivity(400)
+  }, [bumpActivity, expandedView.mode])
 
   useEffect(() => {
-    if (!interactive) return
+    if (!inputEnabled) return
     const onKey = (event: KeyboardEvent) => {
       // Already handled (e.g. Space → continue to Contact outside the book).
       if (event.defaultPrevented) return
@@ -298,9 +285,9 @@ export function ProjectBookScene({
       ) {
         return
       }
-      // Let the browser exit fullscreen on Escape first.
+      // Escape leaves fullscreen first (browser, or the expanded view's handler).
       if (event.key === 'Escape') {
-        if (document.fullscreenElement) return
+        if (getFullscreenElement()) return
         if (page > 0) {
           event.preventDefault()
           closeBook()
@@ -330,7 +317,7 @@ export function ProjectBookScene({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [closeBook, interactive, maxPage, page, requestReset, visualPage])
+  }, [closeBook, inputEnabled, maxPage, page, requestReset, visualPage])
 
   if (preferFallback) {
     return (
@@ -347,6 +334,7 @@ export function ProjectBookScene({
       ref={sceneRootRef}
       className="project-book-scene"
       data-fullscreen={fullscreen ? 'true' : 'false'}
+      data-expanded-mode={expandedView.mode ?? undefined}
       role="region"
       aria-label={PROJECT_BOOK_META.sceneLabel}
     >
@@ -390,7 +378,7 @@ export function ProjectBookScene({
             <BookOrbitRig
               resetNonce={resetNonce}
               reducedMotion={reducedMotion}
-              wheelEnabled={interactive}
+              wheelEnabled={inputEnabled}
               bookRootRef={bookRootRef}
             />
             <BookLights />
@@ -429,9 +417,7 @@ export function ProjectBookScene({
           fullscreen={fullscreen}
           onResetView={requestReset}
           onCloseBook={closeBook}
-          onToggleFullscreen={() => {
-            void toggleFullscreen()
-          }}
+          onToggleFullscreen={expandedView.toggle}
         />
 
         <BookA11yControls

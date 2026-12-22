@@ -169,6 +169,26 @@ describe('createProjectsScrollAssist', () => {
     assist.dispose()
   })
 
+  it('stands still while the book is fullscreen / expanded (no Space exit, no assist)', () => {
+    const assist = create()
+    const { ready, exitStart } = projectsAssistAnchors()
+    scrollY = START + (END - START) * ((ready + exitStart) / 2)
+    state = trigger((ready + exitStart) / 2)
+    rendered = state.progress
+    assist.sync()
+    document.documentElement.setAttribute('data-projects-book-expanded', 'native')
+    try {
+      const key = new KeyboardEvent('keydown', { key: ' ', cancelable: true, bubbles: true })
+      document.body.dispatchEvent(key)
+      window.dispatchEvent(new Event(PROJECTS_CONTINUE_EVENT))
+      setScroll(START + (END - START) * 0.05)
+      expect(tweens).toHaveLength(0)
+    } finally {
+      document.documentElement.removeAttribute('data-projects-book-expanded')
+      assist.dispose()
+    }
+  })
+
   it('never takes Space from focused controls or the book', () => {
     document.body.innerHTML =
       '<input id="i" /><button id="b"></button><div class="project-book-scene"><span id="s"></span></div><p id="p"></p>'

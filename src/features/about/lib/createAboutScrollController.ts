@@ -10,6 +10,7 @@ import {
   type AboutScrollTimelineTargets,
 } from './buildAboutScrollTimeline'
 import { ABOUT_SCROLL, aboutPinDistances, aboutRevealSkillsOffset } from './aboutScrollConfig'
+import { runWhenLayoutLive } from '../../../shared/scene/portfolioScene'
 import { syncTypeClusterLayout } from './syncTypeClusterLayout'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -204,11 +205,13 @@ export function createAboutScrollController(
   window.addEventListener(PORTFOLIO_SCROLL_HANDOFF_EVENT, onHandoff)
   window.addEventListener(PORTFOLIO_SCROLL_REENGAGE_EVENT, onReengage)
 
-  const onResize = () => {
+  const relayoutAfterResize = () => {
     if (disposed) return
     relayoutCluster()
     ScrollTrigger.refresh()
   }
+  // Fullscreen / expanded Projects book: re-layout once the page is live again.
+  const onResize = () => runWhenLayoutLive(relayoutAfterResize)
   window.addEventListener('resize', onResize)
 
   const fontsReady =
