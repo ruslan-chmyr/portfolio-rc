@@ -65,6 +65,21 @@
    */
   --skills-inspection-pad: 1.35rem;
   --skills-inspection-h: clamp(5.1rem, 10.5vh, 6.75rem);
+  /*
+   * Inspection type scale, shared by the text rules and the band reservation
+   * below so the reserved room always tracks the rendered text.
+   * --skills-inspection-desc-lines is the longest description's line count at
+   * the breakpoint's measure (guarded by skillInspectionFit.test.ts).
+   */
+  --skills-inspection-name-size: clamp(1.25rem, 1.3vw + 0.9rem, 1.85rem);
+  --skills-inspection-desc-size: clamp(0.84rem, 0.22vw + 0.76rem, 0.98rem);
+  --skills-inspection-desc-lines: 4;
+  --skills-inspection-plane-top: 0rem;
+  /* Title row + gap + description lines + the plane's top offset. */
+  --skills-inspection-fit: calc(
+    var(--skills-inspection-plane-top) + max(var(--skills-inspection-name-size) * 1.08, 1.5rem) + 0.3rem +
+      var(--skills-inspection-desc-lines) * var(--skills-inspection-desc-size) * 1.45 + 0.25rem
+  );
   --skills-head-band: calc(var(--skills-inspection-pad) + var(--skills-inspection-h) + 4.15rem);
   --skills-col-w: calc(
     (100vw - var(--portfolio-gutter, 2rem) - var(--skills-rail-gutter) - var(--skills-shell-gap)) / 2
@@ -542,7 +557,8 @@
   margin: 0;
   /* Accent rule + heading + lede above category controls; keyboard follows. */
   padding-top: var(--skills-inspection-pad);
-  height: var(--skills-inspection-h);
+  /* Never shorter than the longest description — the slot clips its overhang. */
+  height: max(var(--skills-inspection-h), var(--skills-inspection-fit));
   box-sizing: content-box;
   overflow: hidden;
 }
@@ -673,7 +689,7 @@
 }
 
 .skills-inspection[data-mode='skill'] .skills-inspection__name {
-  font-size: clamp(1.25rem, 1.3vw + 0.9rem, 1.85rem);
+  font-size: var(--skills-inspection-name-size);
   letter-spacing: -0.035em;
   line-height: 1.08;
 }
@@ -682,7 +698,7 @@
 .skills-inspection__description {
   margin: 0;
   max-width: 34ch;
-  font-size: clamp(0.84rem, 0.22vw + 0.76rem, 0.98rem);
+  font-size: var(--skills-inspection-desc-size);
   line-height: 1.45;
   color: var(--skills-text-muted);
   overflow-wrap: anywhere;
@@ -818,8 +834,9 @@
  * - The heading block drops onto the keyboard: its band overlaps the stage's
  *   empty top-left (the board sits lower-right in its frame) and follows the
  *   board's perspective with a slight counter-clockwise tilt.
- * - The heading band is fixed-height (taller than the longest skill
- *   description) so selecting keys never reflows the stage / camera.
+ * - The heading band is fixed-height (never shorter than the longest skill
+ *   description, see --skills-inspection-fit) so selecting keys never
+ *   reflows the stage / camera.
  * - --skills-head-band stays the stage's top offset, so the stories carousel
  *   keeps sharing the keyboard's band.
  */
@@ -831,7 +848,7 @@
     --skills-controls-h: 2.75rem;
     --skills-controls-gap: clamp(0.75rem, 1.8vh, 1.15rem);
     --skills-inspection-pad: 1rem;
-    /* Fixed text room — taller than the longest skill description. */
+    /* Visual floor for the text room; the slot never drops below --skills-inspection-fit. */
     --skills-inspection-h: clamp(7.25rem, 13vh, 8.5rem);
     /*
      * Heading top → stage top. The stage slides up under the heading band;
@@ -840,6 +857,9 @@
      */
     --skills-heading-lead: clamp(1.75rem, 4vh, 2.5rem);
     --skills-inspection-tilt: -2.5deg;
+    --skills-inspection-plane-top: 0.35rem;
+    /* Rendered band height (content box) — the heading overhangs the stage by band − lead. */
+    --skills-inspection-band: max(var(--skills-inspection-h), var(--skills-inspection-fit));
     --skills-head-band: calc(
       var(--skills-controls-h) + var(--skills-controls-gap) + var(--skills-inspection-pad) +
         var(--skills-heading-lead) + 2 * var(--skills-panel-gap)
@@ -867,7 +887,7 @@
     pointer-events: none;
     /* Room for the tilted lines' overhang (the slot clips). */
     padding-inline-end: 1rem;
-    margin-bottom: calc(var(--skills-heading-lead) - var(--skills-inspection-h));
+    margin-bottom: calc(var(--skills-heading-lead) - var(--skills-inspection-band));
     z-index: 2;
   }
 
@@ -877,11 +897,24 @@
   }
 
   .skills-inspection__plane {
-    top: 0.35rem;
+    top: var(--skills-inspection-plane-top);
   }
 
   .skills-inspection__description {
     max-width: 38ch;
+  }
+
+  /*
+   * 2D fallback: unlike the 3D board (low-right in its frame), the chip grid
+   * starts at the stage's top edge — begin it below the heading's overhang so
+   * a long description never lands on the buttons.
+   */
+  .skills-fallback {
+    padding-top: calc(var(--skills-inspection-band) - var(--skills-heading-lead) + 0.85rem);
+  }
+
+  .skills-section[data-skills-keyboard='fallback'] .skills-section__stage {
+    min-height: var(--skills-stage-h);
   }
 
   /* The accent rule tilts with the heading it introduces. */
@@ -928,7 +961,7 @@
 
   .skills-section__inspection-slot {
     padding-top: 0.35rem;
-    height: clamp(5.25rem, 11vh, 6.75rem);
+    height: max(clamp(5.25rem, 11vh, 6.75rem), var(--skills-inspection-fit));
   }
 
   .skills-section__backdrop::before {
@@ -973,6 +1006,7 @@
     padding-inline: clamp(1rem, 4.2vw, 1.35rem);
     --skills-panel-gap: 0.4rem;
     --skills-inspection-tilt: 0deg;
+    --skills-inspection-name-size: clamp(1.25rem, 5vw, 1.6rem);
   }
 
   .skills-section__stage {
@@ -984,7 +1018,7 @@
 
   .skills-section__inspection-slot {
     padding-top: 0.15rem;
-    height: clamp(5.25rem, 15vh, 6.75rem);
+    height: max(clamp(5.25rem, 15vh, 6.75rem), var(--skills-inspection-fit));
   }
 
   .skills-inspection {
@@ -998,10 +1032,18 @@
   .skills-inspection__name {
     font-size: clamp(1.45rem, 6.2vw, 1.85rem);
   }
+}
 
-  .skills-inspection[data-mode='skill'] .skills-inspection__name {
-    font-size: clamp(1.25rem, 5vw, 1.6rem);
-  }
+/*
+ * Permanent 2D fallback (no WebGL, decided at mount): the chip grid is taller
+ * than the board's fixed band on short or narrow screens. Let the stage grow
+ * with it so the chips never run under the stories panel / next section. The
+ * transient loading fallback keeps the fixed band the canvas mounts into.
+ */
+.skills-section[data-skills-keyboard='fallback'] .skills-section__stage {
+  height: auto;
+  aspect-ratio: auto;
+  max-height: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
