@@ -2,6 +2,7 @@ import { useState } from 'react'
 import githubIcon from '../assets/github.svg'
 import linkedinIcon from '../assets/linkedin.svg'
 import telegramIcon from '../assets/telegram.svg'
+import { analytics } from '../../../app/analytics/portfolioAnalytics'
 import { contactContent, formatContent } from '../../../content'
 import { CONTACT_CONFIG, type ContactSocialId } from '../model/contactConfig'
 
@@ -47,6 +48,14 @@ function ExternalIcon() {
   )
 }
 
+/** Outbound clicks are reported synchronously and never delay navigation. */
+function trackSocialClick(id: ContactSocialId) {
+  const placement = 'contact_section'
+  if (id === 'github') analytics.track('github_click', { placement })
+  else if (id === 'linkedin') analytics.track('linkedin_click', { placement })
+  else analytics.track('contact_click', { method: 'telegram', placement })
+}
+
 async function copyText(value: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -79,6 +88,7 @@ export function ContactLinks() {
   const onCopy = async () => {
     const ok = await copyText(CONTACT_CONFIG.email)
     if (!ok) return
+    analytics.track('contact_click', { method: 'email_copy', placement: 'contact_section' })
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1800)
   }
@@ -89,7 +99,13 @@ export function ContactLinks() {
         <span className="contact-links__email-icon" aria-hidden="true">
           <EmailIcon />
         </span>
-        <a className="contact-links__email" href={`mailto:${CONTACT_CONFIG.email}`}>
+        <a
+          className="contact-links__email"
+          href={`mailto:${CONTACT_CONFIG.email}`}
+          onClick={() =>
+            analytics.track('contact_click', { method: 'email', placement: 'contact_section' })
+          }
+        >
           {CONTACT_CONFIG.email}
         </a>
         <button
@@ -115,6 +131,10 @@ export function ContactLinks() {
               href={social.href}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackSocialClick(social.id)}
+              onAuxClick={(event) => {
+                if (event.button === 1) trackSocialClick(social.id)
+              }}
               aria-label={formatContent(LINKS_COPY.externalLabel, {
                 label: social.label,
               })}

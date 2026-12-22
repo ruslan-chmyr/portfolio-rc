@@ -6,6 +6,7 @@ import {
   type ContactFormValues,
 } from '../lib/contactValidation'
 import { submitContactMessage } from '../lib/submitContactMessage'
+import { analytics } from '../../../app/analytics/portfolioAnalytics'
 import { contactContent } from '../../../content'
 import { CONTACT_CONFIG, CONTACT_FIELD_LIMITS } from '../model/contactConfig'
 
@@ -71,6 +72,8 @@ export function ContactForm() {
     if (!mountedRef.current || controller.signal.aborted) return
 
     if (result.ok) {
+      // Only that a message was sent: never field values.
+      analytics.track('contact_click', { method: 'form', placement: 'contact_form' })
       setValues(INITIAL)
       setErrors({})
       setStatus('success')

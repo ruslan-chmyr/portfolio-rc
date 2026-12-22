@@ -1,5 +1,19 @@
 {
   "copyright": "© 2026 Ruslan Chmyr",
   "tagline": "Built with care & code.",
-  "backToTop": "Back to top"
+  "backToTop": "Back to top",
+  "privacy": {
+    "open": "Privacy",
+    "openLabel": "Privacy and analytics settings",
+    "title": "Privacy & analytics",
+    "summary": "This site uses Umami, a cookie-free analytics service, to understand which sections, projects and links are useful. It sets no cookies, does not collect your name, email address or messages, and does not build a profile of you.",
+    "collected": "What is recorded: pages viewed, the referring website, campaign tags in the link (utm_*), approximate country, device type, browser and operating system, and interactions such as opening a project or following a link. Page speed is measured with Vercel Speed Insights. Contact form content is never sent to analytics.",
+    "switchLabel": "Anonymous analytics",
+    "on": "On",
+    "off": "Off",
+    "saved": "Your choice is saved in this browser only.",
+    "browserOptOut": "Your browser sends a Global Privacy Control or Do Not Track signal, so analytics stays off.",
+    "inactive": "Analytics is not active on this version of the site.",
+    "close": "Close"
+  }
 }

@@ -10,6 +10,7 @@ import {
 } from '../hooks/useProjectsNavOwned'
 import { useProjectsPresentation } from '../hooks/useProjectsPresentation'
 import { useProjectsScrollTransition } from '../hooks/useProjectsScrollTransition'
+import { describeSpreadChange, useProjectBookAnalytics } from '../lib/projectBookAnalytics'
 import { isProjectsContentReady } from '../lib/projectsScrollConfig'
 import { PROJECT_BOOK_ENTRIES } from '../model/projectBookData'
 import { BookLoading } from './book/BookLoading'
@@ -60,6 +61,7 @@ export function ProjectsSection() {
     useProjectsBookModule(shouldPreload)
 
   const [fallbackSpread, setFallbackSpread] = useState(0)
+  useProjectBookAnalytics(fallbackSpread, PROJECT_BOOK_ENTRIES, describeSpreadChange)
   const showBookContent = contentReady
   const show3d =
     shouldMount &&

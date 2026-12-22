@@ -3,6 +3,7 @@ import logoOnDarkBg from '../../../assets/rc-logo-white.svg'
 import logoOnLightBg from '../../../assets/rc-logo-dark.svg'
 import { portfolioLogoSrc, useTheme } from '../../../shared/theme'
 import { footerContent } from '../../../content'
+import { PrivacySettings } from './PrivacySettings'
 
 export function ContactFooter() {
   const { theme } = useTheme()
@@ -35,20 +36,23 @@ export function ContactFooter() {
             <p className="contact-footer__tagline">{footerContent.tagline}</p>
           </div>
         </div>
-        <button type="button" className="contact-footer__top" onClick={onTop}>
-          <span className="contact-footer__top-label">{footerContent.backToTop}</span>
-          <span className="contact-footer__top-icon" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
-              <path
-                d="M8 12.5V3.5M8 3.5 3.75 7.75M8 3.5l4.25 4.25"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-        </button>
+        <div className="contact-footer__actions">
+          <PrivacySettings />
+          <button type="button" className="contact-footer__top" onClick={onTop}>
+            <span className="contact-footer__top-label">{footerContent.backToTop}</span>
+            <span className="contact-footer__top-icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+                <path
+                  d="M8 12.5V3.5M8 3.5 3.75 7.75M8 3.5l4.25 4.25"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          </button>
+        </div>
       </div>
     </footer>
   )

@@ -183,6 +183,8 @@ The build serves one professional profile, chosen with `VITE_PORTFOLIO_PROFILE` 
 
 Environment variables (profile, resume URLs, `PORTFOLIO_SITE_URL`, contact API) are listed in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md); copy [.env.example](.env.example) to `.env` for local overrides.
 
+Analytics (Umami Cloud, privacy-first, off unless configured) and Vercel Speed Insights: [docs/analytics.md](docs/analytics.md).
+
 ---
 
 ## Contact API Configuration

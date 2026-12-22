@@ -22,6 +22,12 @@ configured here. The template is [`.env.example`](../.env.example).
 | `CONTACT_RESEND_TIMEOUT_MS` | Server-only | Optional | `10000` (1000–60000) | `api/contact.ts` |
 | `VITE_CONTACT_API_URL` | Public, build-time | Optional (dev) | `/api/contact` | `submitContactMessage.ts` |
 | `VITE_CONTACT_ALLOW_MOCK` | Public, build-time | Optional (dev) | off | `submitContactMessage.ts` (dev server only) |
+| `VITE_ANALYTICS_ENABLED` | Public, build-time | Optional | off | Analytics resolver → `__PORTFOLIO_ANALYTICS__` |
+| `VITE_UMAMI_WEBSITE_ID` | Public, build-time | Needed for analytics | analytics off | Analytics resolver |
+| `VITE_UMAMI_SCRIPT_URL` | Public, build-time | Needed for analytics | analytics off | Analytics resolver |
+| `VITE_ANALYTICS_ALLOW_NON_PRODUCTION` | Public, build-time | Optional | off (production only) | Analytics resolver |
+| `VITE_ANALYTICS_CONSENT_MODE` | Public, build-time | Optional | `opt-out` | Analytics resolver |
+| `VITE_SPEED_INSIGHTS_ENABLED` | Public, build-time | Optional | on for Vercel production | Analytics resolver |
 
 Notes:
 
@@ -39,6 +45,9 @@ Notes:
   be `https`; Google Drive *download* links are rejected so the resume always
   opens in Drive's viewer. Invalid values stop the build with a clear message.
   Invalid optional contact numbers fall back to their defaults.
+- **Analytics** follows the same path: `resolveAnalyticsConfig`
+  (`src/shared/analytics/analyticsConfig.ts`) runs in the same plugin and the
+  app reads only `__PORTFOLIO_ANALYTICS__` (see [analytics.md](analytics.md)).
 - **Not used:** `VERCEL_URL` (a per-deployment `*.vercel.app` host) is never
   used as the canonical URL.
 
@@ -99,6 +108,10 @@ Project → Settings → Environment Variables:
 | `CONTACT_FROM_EMAIL` | verified sender | optional | — |
 | `CONTACT_TO_EMAIL` | your inbox | optional | — |
 | `CONTACT_RATE_LIMIT_*`, `CONTACT_RESEND_TIMEOUT_MS` | optional | optional | — |
+| `VITE_ANALYTICS_ENABLED` | `true` | — (leave unset) | — |
+| `VITE_UMAMI_WEBSITE_ID`, `VITE_UMAMI_SCRIPT_URL` | from Umami | — | — |
+
+Analytics setup, consent and verification: [analytics.md](analytics.md).
 
 - Do **not** set `PORTFOLIO_DEPLOYMENT` on Vercel: `VERCEL_ENV` already
   says `production` or `preview`.
