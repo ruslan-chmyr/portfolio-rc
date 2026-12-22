@@ -310,4 +310,19 @@ export type FooterContent = {
   copyright: string
   tagline: string
   backToTop: string
+  /** Privacy notice and analytics choice (footer dialog). */
+  privacy: {
+    open: string
+    openLabel: string
+    title: string
+    summary: string
+    collected: string
+    switchLabel: string
+    on: string
+    off: string
+    saved: string
+    browserOptOut: string
+    inactive: string
+    close: string
+  }
 }

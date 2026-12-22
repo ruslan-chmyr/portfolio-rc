@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { analytics } from '../../../app/analytics/portfolioAnalytics'
 import { findPortfolioSection, formatPortfolioSectionLabel } from '../../../app/portfolio'
 import { skillsContent } from '../../../content'
 import { portfolioSurfaceTone, useTheme } from '../../../shared/theme'
@@ -12,6 +13,7 @@ import {
   type SkillEngageOptions,
 } from '../lib/skillEngagement'
 import { resolveInspectedSkill, resolveSkillInspection } from '../lib/skillSelection'
+import { useSkillInteractionAnalytics } from '../lib/skillsAnalytics'
 import { SKILLS_KEYBOARD_LOAD } from '../lib/skillsKeyboardLoadConfig'
 import { toRelatedSkillSet } from '../lib/storyHighlight'
 import type { StoryFocusPhase } from '../lib/storyFocusTransition'
@@ -106,10 +108,15 @@ export function SkillsSection() {
 
   const handleSelectCategory = useCallback(
     (category: SkillBoardCategory) => {
+      // The selector only calls this for a different, unlocked board.
+      analytics.track('skill_board_switch', {
+        previous_board: activeCategory,
+        current_board: category,
+      })
       setSelectedSkillId(null)
       selectCategory(category)
     },
-    [selectCategory],
+    [activeCategory, selectCategory],
   )
 
   const handleEngageSkill = useCallback(
@@ -135,6 +142,7 @@ export function SkillsSection() {
     (storyId: EngineeringStoryId) => {
       const story = getEngineeringStory(storyId)
       if (!story) return
+      analytics.track('story_open', { story_id: story.id })
       setFocusedStoryId(story.id)
       setSelectedSkillId((current) => {
         if (!current) return current
@@ -157,6 +165,7 @@ export function SkillsSection() {
 
   // Story Focus hides inspection for keys that are no longer interactive.
   const selectedSkill = resolveInspectedSkill(selectedSkillId, activeCategory, relatedSkillIds)
+  useSkillInteractionAnalytics(selectedSkill?.id ?? null, activeCategory)
   // Mode attribute is also driven by GSAP during transitions; keep a coherent fallback.
   const mode = storyFocusActive ? 'story-focus' : 'explore'
 

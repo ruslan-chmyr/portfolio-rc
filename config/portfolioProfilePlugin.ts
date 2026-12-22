@@ -19,6 +19,11 @@ import {
   type ResolvedPortfolioProfile,
 } from '../src/content/profile/profileConfig.ts'
 import {
+  resolveAnalyticsConfig,
+  toRuntimeAnalytics,
+  type ResolvedAnalyticsConfig,
+} from '../src/shared/analytics/analyticsConfig.ts'
+import {
   renderHeadTags,
   renderRobotsTxt,
   renderSitemapXml,
@@ -118,7 +123,8 @@ const MIME: Record<string, string> = {
 /**
  * Resolves the active professional profile once and shares it with:
  * - the app: `@profile` alias (only the active profile is bundled) and the
- *   `__PORTFOLIO_PROFILE__` constant (id, indexability, resume URL);
+ *   `__PORTFOLIO_PROFILE__` constant (id, indexability, resume URL) and the
+ *   `__PORTFOLIO_ANALYTICS__` constant (Umami / Speed Insights, see docs/analytics.md);
  * - `index.html`: title, head metadata, JSON-LD and the semantic fallback;
  * - the build output: the active profile's Open Graph image (content-hashed),
  *   robots.txt and, for indexable builds, sitemap.xml.
@@ -131,19 +137,23 @@ export function portfolioProfile(options: { root?: string } = {}): Plugin {
   const contentRoot = resolve(root, 'src/content')
   const source = createFileContentSource(contentRoot)
   let profile: ResolvedPortfolioProfile
+  let analytics: ResolvedAnalyticsConfig
   let command: 'build' | 'serve' = 'serve'
 
   return {
     name: 'portfolio-profile',
     config(_config, env) {
       command = env.command
-      profile = resolvePortfolioProfile({
-        // All prefixes: VITE_* plus PORTFOLIO_SITE_URL / PORTFOLIO_DEPLOYMENT / VERCEL_ENV.
-        // The resolver reads only those keys; only toRuntimeProfile() reaches the bundle,
-        // so server-only variables (RESEND_*, CONTACT_*) are never exposed.
-        env: loadEnv(env.mode, root, ''),
+      // All prefixes: VITE_* plus PORTFOLIO_SITE_URL / PORTFOLIO_DEPLOYMENT / VERCEL_ENV.
+      // The resolvers read only those keys; only toRuntimeProfile() / toRuntimeAnalytics()
+      // reach the bundle, so server-only variables (RESEND_*, CONTACT_*) are never exposed.
+      const buildEnv = loadEnv(env.mode, root, '')
+      profile = resolvePortfolioProfile({ env: buildEnv, mode: env.mode, source })
+      analytics = resolveAnalyticsConfig({
+        env: buildEnv,
+        deployment: profile.deployment,
+        siteUrl: profile.site.siteUrl,
         mode: env.mode,
-        source,
       })
       return {
         resolve: {
@@ -151,6 +161,7 @@ export function portfolioProfile(options: { root?: string } = {}): Plugin {
         },
         define: {
           __PORTFOLIO_PROFILE__: JSON.stringify(toRuntimeProfile(profile)),
+          __PORTFOLIO_ANALYTICS__: JSON.stringify(toRuntimeAnalytics(analytics)),
         },
       }
     },
@@ -163,6 +174,11 @@ export function portfolioProfile(options: { root?: string } = {}): Plugin {
           `[portfolio profile] Production deployment is NOT indexable: ${profile.noindexReasons.join('; ')}.`,
         )
       }
+      const umami = analytics.umami.enabled
+        ? `Umami on${analytics.umami.domains.length ? ` (${analytics.umami.domains.join(', ')})` : ''}`
+        : `Umami off (${analytics.disabledReasons.join('; ')})`
+      const speed = `Speed Insights ${analytics.speedInsights.enabled ? 'on' : 'off'}`
+      config.logger.info(`[analytics] ${umami} · ${speed} · consent ${analytics.consentMode}`)
     },
     transformIndexHtml(html) {
       const sameAs = Object.values(

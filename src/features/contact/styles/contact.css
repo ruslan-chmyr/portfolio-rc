@@ -887,3 +887,199 @@
     transition: none !important;
   }
 }
+
+/* --- Privacy control (footer) and dialog ---------------------------------- */
+
+.contact-footer__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.1rem;
+}
+
+.contact-footer__privacy {
+  appearance: none;
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0.5rem 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--contact-muted);
+  font-family: var(--contact-font);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+  transition:
+    color 200ms ease,
+    text-decoration-color 200ms ease;
+}
+
+.contact-footer__privacy:hover {
+  color: var(--contact-text);
+  text-decoration-color: currentColor;
+}
+
+.contact-footer__privacy:focus-visible {
+  color: var(--contact-text);
+  outline: 2px solid var(--contact-control-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.privacy-dialog {
+  box-sizing: border-box;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--contact-control-border);
+  border-radius: 20px;
+  background: var(--contact-card);
+  color: var(--contact-text);
+  font-family: var(--contact-font);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.privacy-dialog::backdrop {
+  background: rgba(var(--contact-veil), 0.55);
+}
+
+.privacy-dialog__body {
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(1.25rem, 4vw, 1.9rem);
+}
+
+.privacy-dialog__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.privacy-dialog__text,
+.privacy-dialog__note {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--contact-muted);
+}
+
+.privacy-dialog__note {
+  font-size: 0.78rem;
+}
+
+.privacy-dialog__setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--contact-control-border);
+  border-radius: 14px;
+  background: var(--contact-control-bg);
+}
+
+.privacy-dialog__label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.privacy-dialog__switch {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--contact-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.privacy-dialog__switch-track {
+  position: relative;
+  display: inline-block;
+  width: 2.4rem;
+  height: 1.35rem;
+  border: 1px solid var(--contact-control-border-hover);
+  border-radius: 999px;
+  background: var(--contact-control-hover);
+  transition: background-color 200ms ease;
+}
+
+.privacy-dialog__switch-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0.15rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: var(--contact-muted);
+  transform: translateY(-50%);
+  transition:
+    transform 200ms ease,
+    background-color 200ms ease;
+}
+
+.privacy-dialog__switch[aria-checked='true'] .privacy-dialog__switch-track {
+  background: var(--contact-blue);
+}
+
+.privacy-dialog__switch[aria-checked='true'] .privacy-dialog__switch-thumb {
+  background: #ffffff;
+  transform: translate(1.05rem, -50%);
+}
+
+.privacy-dialog__switch:focus-visible,
+.privacy-dialog__close:focus-visible {
+  outline: 2px solid var(--contact-control-focus);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.privacy-dialog__close {
+  justify-self: end;
+  appearance: none;
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--contact-control-border);
+  border-radius: 999px;
+  background: var(--contact-control-bg);
+  color: var(--contact-text);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.privacy-dialog__close:hover {
+  border-color: var(--contact-control-border-hover);
+  background: var(--contact-control-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .privacy-dialog__switch-thumb,
+  .privacy-dialog__switch-track,
+  .contact-footer__privacy {
+    transition: none;
+  }
+}

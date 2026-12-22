@@ -17,6 +17,12 @@ const ENV_KEYS = [
   'PORTFOLIO_SITE_URL',
   'VITE_FRONTEND_RESUME_URL',
   'VITE_FULLSTACK_RESUME_URL',
+  'VITE_ANALYTICS_ENABLED',
+  'VITE_UMAMI_WEBSITE_ID',
+  'VITE_UMAMI_SCRIPT_URL',
+  'VITE_ANALYTICS_ALLOW_NON_PRODUCTION',
+  'VITE_ANALYTICS_CONSENT_MODE',
+  'VITE_SPEED_INSIGHTS_ENABLED',
 ]
 
 function fixtureProject(fullstackStatus: 'draft' | 'published'): string {
@@ -34,7 +40,7 @@ function fixtureProject(fullstackStatus: 'draft' | 'published'): string {
   )
   writeFileSync(
     join(root, 'main.js'),
-    "import about from '@profile/about.json'\ndocument.title = about.intro.lead + JSON.stringify(__PORTFOLIO_PROFILE__)\n",
+    "import about from '@profile/about.json'\ndocument.title = about.intro.lead + JSON.stringify(__PORTFOLIO_PROFILE__) + JSON.stringify(__PORTFOLIO_ANALYTICS__)\n",
   )
   return root
 }
@@ -145,4 +151,32 @@ describe('profile builds (fixture project)', () => {
     expect(html).toContain(`<link rel="canonical" href="${FIXTURE_ORIGIN}/" />`)
     expect(html).toContain(`"@id":"${FIXTURE_ORIGIN}/#person"`)
   }, 30_000)
+
+  describe('analytics configuration', () => {
+    const UMAMI = {
+      VITE_ANALYTICS_ENABLED: 'true',
+      VITE_UMAMI_WEBSITE_ID: '3f8a1c2e-4b5d-4e6f-8a9b-0c1d2e3f4a5b',
+      VITE_UMAMI_SCRIPT_URL: 'https://analytics.example.test/script.js',
+    }
+
+    it('production deployment: inlines the Umami config restricted to the site host', async () => {
+      const out = await buildFixture({ ...PRODUCTION, ...UMAMI })
+      // Vite inlines the define as an object literal.
+      expect(out.all).toContain('3f8a1c2e-4b5d-4e6f-8a9b-0c1d2e3f4a5b')
+      expect(out.all).toContain('https://analytics.example.test/script.js')
+      expect(out.all).toMatch(/domains:\[`fixture\.example`\]|domains:\["fixture\.example"\]/)
+    }, 30_000)
+
+    it('preview deployment: analytics stays off without the explicit opt-in', async () => {
+      const out = await buildFixture({ VERCEL_ENV: 'preview', ...FIXTURE_SITE_ENV, ...UMAMI })
+      expect(out.all).not.toContain('3f8a1c2e-4b5d-4e6f-8a9b-0c1d2e3f4a5b')
+      expect(out.all).not.toContain('https://analytics.example.test/script.js')
+    }, 30_000)
+
+    it('a malformed website id stops the build', async () => {
+      await expect(buildFixture({ ...PRODUCTION, ...UMAMI, VITE_UMAMI_WEBSITE_ID: 'abc' })).rejects.toThrow(
+        /VITE_UMAMI_WEBSITE_ID/,
+      )
+    }, 30_000)
+  })
 })

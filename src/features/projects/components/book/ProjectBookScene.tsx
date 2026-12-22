@@ -22,6 +22,11 @@ import {
 } from '../../lib/sheetFaceTexture'
 import { isBookFullySettled } from '../../lib/bookPageSettle'
 import {
+  describeBookPageChange,
+  describeSpreadChange,
+  useProjectBookAnalytics,
+} from '../../lib/projectBookAnalytics'
+import {
   PROJECT_BOOK_CAMERA,
   PROJECT_BOOK_META,
   PROJECT_BOOK_SCENE,
@@ -189,6 +194,10 @@ export function ProjectBookScene({
   const onBonesSettledChange = useCallback((settled: boolean) => {
     setBonesSettled(settled)
   }, [])
+
+  // Committed page / spread changes (any input: gesture, keys, toolbar, a11y buttons).
+  useProjectBookAnalytics(page, entries, describeBookPageChange)
+  useProjectBookAnalytics(fallbackSpread, entries, describeSpreadChange)
 
   const activityUntil = useRef(0)
   const bumpActivity = useCallback((ms?: number) => {

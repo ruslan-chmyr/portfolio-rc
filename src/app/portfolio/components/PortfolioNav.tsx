@@ -11,8 +11,11 @@ import {
   formatContent,
   navigationContent,
 } from '../../../content'
+import type { AnalyticsPlacement } from '../../../shared/analytics/analyticsEvents'
 import { chromeLogoSrc, useTheme } from '../../../shared/theme'
 import { ThemeToggle } from '../../../shared/ui/ThemeToggle/ThemeToggle'
+import { analytics } from '../../analytics/portfolioAnalytics'
+import { useSectionViewAnalytics } from '../../analytics/useSectionViewAnalytics'
 import { usePortfolioNavigation } from '../hooks/usePortfolioNavigation'
 import { navigatePortfolioSection } from '../lib/navigatePortfolioSection'
 import {
@@ -41,6 +44,11 @@ function railMarkerSectionId(
  * External resume (the active profile's configured HTTPS URL). Callers render
  * it only when a URL exists, so an unconfigured profile simply has no Resume.
  */
+/** Reported on click, never awaited: the new tab opens exactly as before. */
+function trackResumeOpen() {
+  analytics.track('resume_download', {})
+}
+
 function ResumeControl({ className }: { className?: string }) {
   return (
     <a
@@ -48,6 +56,10 @@ function ResumeControl({ className }: { className?: string }) {
       href={EXPERIENCE_CV_PDF_URL}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={trackResumeOpen}
+      onAuxClick={(event) => {
+        if (event.button === 1) trackResumeOpen()
+      }}
       aria-label={formatContent(contactContent.links.externalLabel, {
         label: navigationContent.links.resume,
       })}
@@ -60,6 +72,7 @@ function ResumeControl({ className }: { className?: string }) {
 export function PortfolioNav() {
   const { theme } = useTheme()
   const { mode, activeSection, surface } = usePortfolioNavigation()
+  useSectionViewAnalytics(activeSection)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuId = useId()
   const menuRef = useRef<HTMLDivElement>(null)
@@ -150,6 +163,11 @@ export function PortfolioNav() {
     navigatePortfolioSection(id)
   }
 
+  const goToContact = (placement: AnalyticsPlacement) => {
+    analytics.track('contact_click', { method: 'section_link', placement })
+    goTo('contact')
+  }
+
   return (
     <header
       className="portfolio-chrome"
@@ -218,7 +236,7 @@ export function PortfolioNav() {
                   href="#contact"
                   onClick={(event) => {
                     event.preventDefault()
-                    goTo('contact')
+                    goToContact('nav')
                   }}
                 >
                   {navigationContent.links.contact}
@@ -233,7 +251,7 @@ export function PortfolioNav() {
               href="#contact"
               onClick={(event) => {
                 event.preventDefault()
-                goTo('contact')
+                goToContact('nav_mobile_shortcut')
               }}
             >
               {navigationContent.links.contact}
@@ -271,7 +289,8 @@ export function PortfolioNav() {
                         }
                         onClick={(event) => {
                           event.preventDefault()
-                          goTo(section.id)
+                          if (section.id === 'contact') goToContact('nav_menu')
+                          else goTo(section.id)
                         }}
                       >
                         {formatPortfolioSectionLabel(
@@ -329,7 +348,7 @@ export function PortfolioNav() {
                 href="#contact"
                 onClick={(event) => {
                   event.preventDefault()
-                  goTo('contact')
+                  goToContact('nav_rail')
                 }}
               >
                 {navigationContent.links.contact}
