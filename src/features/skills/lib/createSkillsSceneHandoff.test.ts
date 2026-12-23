@@ -28,6 +28,7 @@ vi.mock('gsap/ScrollTrigger', () => ({
 }))
 
 import { createSkillsSceneHandoff } from './createSkillsSceneHandoff'
+import { ABOUT_REVEAL_FRAME_EVENT } from '../../../shared/scene/portfolioScene'
 
 describe('createSkillsSceneHandoff (layered reveal observer)', () => {
   let rafCbs: FrameRequestCallback[]
@@ -172,6 +173,16 @@ describe('createSkillsSceneHandoff (layered reveal observer)', () => {
     trigger.onToggle()
     trigger.onRefresh()
     expect(rafCbs).toHaveLength(1)
+  })
+
+  it('re-reads Skills while the About reveal glides after scroll stops', () => {
+    const { section } = mount()
+    flushFrames()
+    expect(section.dataset.skillsHandoff).toBe('idle')
+    skillsTop = 4
+    window.dispatchEvent(new Event(ABOUT_REVEAL_FRAME_EVENT))
+    flushFrames()
+    expect(section.dataset.skillsHandoff).toBe('settled')
   })
 
   it('kills its trigger, cancels pending frames and clears the phase on dispose', () => {

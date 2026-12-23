@@ -9,8 +9,14 @@ import {
   setAboutScrollInitialStates,
   type AboutScrollTimelineTargets,
 } from './buildAboutScrollTimeline'
-import { ABOUT_SCROLL, aboutPinDistances, aboutRevealSkillsOffset } from './aboutScrollConfig'
-import { runWhenLayoutLive } from '../../../shared/scene/portfolioScene'
+import {
+  ABOUT_SCROLL,
+  aboutPinDistances,
+  aboutRevealSkillsOffset,
+  isRevealGlideOvershot,
+  shouldSnapReveal,
+} from './aboutScrollConfig'
+import { ABOUT_REVEAL_FRAME_EVENT, runWhenLayoutLive } from '../../../shared/scene/portfolioScene'
 import { syncTypeClusterLayout } from './syncTypeClusterLayout'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -70,14 +76,20 @@ export function createAboutScrollController(
   let revealTrigger: ScrollTrigger | undefined
   let refreshing = false
 
+  // Visual-only smoothing of the reveal (see ABOUT_SCROLL.revealSmoothing).
+  let renderedRevealProgress: number | null = null
+  let revealGlide: gsap.core.Tween | undefined
+  const revealMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)')
+
   /**
    * Skills offset for reveal progress p: (viewport − reveal) · (1 − p), so
    * Skills' visual top moves viewport → 0 linearly over the reveal distance.
    * No transform at p = 1: later pins in the stack go position: fixed and
    * a transformed ancestor would capture it.
    */
-  const applyRevealOffset = (progress: number) => {
+  const renderRevealOffset = (progress: number) => {
     if (!skillsStack) return
+    renderedRevealProgress = progress
     if (progress >= 1) {
       gsap.set(skillsStack, { clearProps: 'transform' })
       skillsStack.style.removeProperty(ABOUT_REVEAL_PROGRESS_VAR)
@@ -91,6 +103,55 @@ export function createAboutScrollController(
       ABOUT_REVEAL_PROGRESS_VAR,
       Math.max(0, progress).toFixed(4),
     )
+  }
+
+  const stopRevealGlide = () => {
+    revealGlide?.kill()
+    revealGlide = undefined
+  }
+  const announceRevealFrame = () => window.dispatchEvent(new Event(ABOUT_REVEAL_FRAME_EVENT))
+
+  /** Immediate: initial state, refresh, leaving the reveal, large jumps. */
+  const applyRevealOffset = (progress: number) => {
+    stopRevealGlide()
+    renderRevealOffset(progress)
+  }
+
+  const glideOvershot = () => {
+    const trigger = revealTrigger
+    if (!trigger || typeof trigger.scroll !== 'function') return false
+    return isRevealGlideOvershot({
+      scroll: trigger.scroll(),
+      start: trigger.start,
+      end: trigger.end,
+      viewportHeight: window.innerHeight,
+    })
+  }
+
+  const followRevealProgress = (progress: number) => {
+    const from = renderedRevealProgress
+    if (shouldSnapReveal({ from, to: progress, reducedMotion: revealMotionMq.matches })) {
+      applyRevealOffset(progress)
+      return
+    }
+    stopRevealGlide()
+    const glide = { progress: from as number }
+    revealGlide = gsap.to(glide, {
+      progress,
+      duration: ABOUT_SCROLL.revealSmoothing,
+      ease: 'power2.out',
+      onUpdate: () => {
+        if (refreshing || disposed) return
+        // Flung well past the reveal: land now, transform-free before later pins.
+        if (glideOvershot()) {
+          applyRevealOffset(progress)
+          announceRevealFrame()
+          return
+        }
+        renderRevealOffset(glide.progress)
+        announceRevealFrame()
+      },
+    })
   }
 
   let disposed = false
@@ -176,7 +237,7 @@ export function createAboutScrollController(
         start: () => aboutTrigger.end - pinDistances.reveal,
         end: () => aboutTrigger.end,
         onUpdate: (self) => {
-          if (!refreshing) applyRevealOffset(self.progress)
+          if (!refreshing) followRevealProgress(self.progress)
         },
       })
       applyRevealOffset(revealTrigger.progress)
@@ -190,6 +251,7 @@ export function createAboutScrollController(
   // Later triggers (Experience / Projects pins) must measure untransformed layout.
   const onRefreshInit = () => {
     refreshing = true
+    stopRevealGlide()
     pinDistances = aboutPinDistances(window.innerHeight)
     if (skillsStack && revealTrigger) gsap.set(skillsStack, { clearProps: 'transform' })
   }
@@ -226,6 +288,7 @@ export function createAboutScrollController(
   const dispose = () => {
     if (disposed) return
     disposed = true
+    stopRevealGlide()
     cancelPendingRelayout()
     window.removeEventListener(PORTFOLIO_SCROLL_HANDOFF_EVENT, onHandoff)
     window.removeEventListener(PORTFOLIO_SCROLL_REENGAGE_EVENT, onReengage)

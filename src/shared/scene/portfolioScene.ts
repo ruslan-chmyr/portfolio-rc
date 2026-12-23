@@ -116,6 +116,12 @@ let sharedRefreshPending = false
  * the page behind is covered and the viewport is the screen, so measuring
  * pins now would bake fullscreen geometry into every scene.
  */
+/**
+ * Fired on window for each frame the About → Skills reveal glides the scene
+ * stack, so geometry observers (Skills handoff) re-read the visual position.
+ */
+export const ABOUT_REVEAL_FRAME_EVENT = 'portfolio-about-reveal-frame'
+
 export function isDocumentFullscreen(doc: Document = document): boolean {
   const legacy = doc as Document & { webkitFullscreenElement?: Element | null }
   return Boolean(doc.fullscreenElement ?? legacy.webkitFullscreenElement)
