@@ -102,9 +102,15 @@ describe('Skill Inspection fit', () => {
     expect(declarations('.skills-fallback', 'padding-top')).toContain(
       'calc(var(--skills-inspection-band) - var(--skills-heading-lead) + 0.85rem)',
     )
-    // Permanent fallback: the stage grows with the chips instead of overflowing.
-    const stage = ".skills-section[data-skills-keyboard='fallback'] .skills-section__stage"
-    expect(declarations(stage, 'height')).toEqual(['auto'])
-    expect(declarations(stage, 'max-height')).toEqual(['none'])
+    // Permanent 2D layouts — no WebGL from the start, or the 3D board failed at
+    // runtime — grow the stage with the chips instead of overflowing.
+    for (const mode of ['fallback', 'error']) {
+      const stage = `.skills-section[data-skills-keyboard='${mode}'] .skills-section__stage`
+      expect(declarations(stage, 'height'), mode).toEqual(['auto'])
+      expect(declarations(stage, 'max-height'), mode).toEqual(['none'])
+      expect(declarations(stage, 'min-height'), mode).toEqual(['var(--skills-stage-h)'])
+    }
+    // The transient loading placeholder keeps the fixed band the canvas mounts into.
+    expect(declarations(".skills-section[data-skills-keyboard='loading'] .skills-section__stage", 'height')).toEqual([])
   })
 })

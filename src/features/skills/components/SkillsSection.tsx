@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { analytics } from '../../../app/analytics/portfolioAnalytics'
 import { findPortfolioSection, formatPortfolioSectionLabel } from '../../../app/portfolio'
 import { skillsContent } from '../../../content'
+import {
+  cancelScheduledScrollTriggerRefresh,
+  scheduleScrollTriggerRefresh,
+  type ScrollTriggerRefreshState,
+} from '../../../shared/scene/portfolioScene'
 import { portfolioSurfaceTone, useTheme } from '../../../shared/theme'
 import { useKeyboardSound } from '../hooks/useKeyboardSound'
 import { useNearViewport } from '../hooks/useNearViewport'
@@ -18,6 +23,7 @@ import { SKILLS_KEYBOARD_LOAD } from '../lib/skillsKeyboardLoadConfig'
 import { toRelatedSkillSet } from '../lib/storyHighlight'
 import type { StoryFocusPhase } from '../lib/storyFocusTransition'
 import { isStoryFocusActive } from '../lib/storyFocusTransition'
+import { resolveSkillsKeyboardMode } from '../lib/skillsKeyboardMode'
 import { canUseWebGL, prefersReducedMotion } from '../lib/webglSupport'
 import {
   type SkillBoardCategory,
@@ -169,8 +175,29 @@ export function SkillsSection() {
   // Mode attribute is also driven by GSAP during transitions; keep a coherent fallback.
   const mode = storyFocusActive ? 'story-focus' : 'explore'
 
-  const canvasReady =
-    webgl && keyboardModuleStatus === 'ready' && Boolean(SkillsKeyboardCanvas)
+  // The 3D board crashed after loading: same permanent 2D layout as a failed load.
+  const [canvasFailed, setCanvasFailed] = useState(false)
+  const handleCanvasError = useCallback(() => setCanvasFailed(true), [])
+  const keyboardMode = resolveSkillsKeyboardMode({
+    webgl,
+    status: keyboardModuleStatus,
+    hasComponent: Boolean(SkillsKeyboardCanvas),
+    canvasFailed,
+  })
+  const canvasReady = keyboardMode === 'webgl'
+
+  // A runtime failure grows the stage after ScrollTrigger measured the page.
+  const keyboardFailed = keyboardMode === 'error'
+  useEffect(() => {
+    if (!keyboardFailed) return
+    const refreshState: ScrollTriggerRefreshState = { raf: 0, pending: false }
+    let mounted = true
+    scheduleScrollTriggerRefresh(refreshState, () => mounted)
+    return () => {
+      mounted = false
+      cancelScheduledScrollTriggerRefresh(refreshState)
+    }
+  }, [keyboardFailed])
 
   return (
     // Settled-hold container: Skills sticks here briefly once it covers the viewport.
@@ -181,17 +208,7 @@ export function SkillsSection() {
         className="skills-section"
         data-skills-mode={mode}
         data-skills-entrance="pending"
-        data-skills-keyboard={
-          canvasReady
-            ? 'webgl'
-            : keyboardModuleStatus === 'loading'
-              ? 'loading'
-              : keyboardModuleStatus === 'error'
-                ? 'error'
-                : webgl
-                  ? 'pending'
-                  : 'fallback'
-        }
+        data-skills-keyboard={keyboardMode}
         aria-label={SKILLS_SECTION.title}
       >
         {/* Studio backdrop — one shared orbit + floor light ties keyboard and stories together. */}
@@ -241,6 +258,7 @@ export function SkillsSection() {
                     onClearInspection={handleClearInspection}
                     onFlipSwap={handleFlipSwap}
                     onFlipComplete={handleFlipComplete}
+                    onRuntimeError={handleCanvasError}
                   />
                 ) : (
                   <SkillsKeyboardFallback

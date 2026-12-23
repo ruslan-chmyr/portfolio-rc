@@ -913,7 +913,8 @@
     padding-top: calc(var(--skills-inspection-band) - var(--skills-heading-lead) + 0.85rem);
   }
 
-  .skills-section[data-skills-keyboard='fallback'] .skills-section__stage {
+  .skills-section[data-skills-keyboard='fallback'] .skills-section__stage,
+  .skills-section[data-skills-keyboard='error'] .skills-section__stage {
     min-height: var(--skills-stage-h);
   }
 
@@ -1035,12 +1036,15 @@
 }
 
 /*
- * Permanent 2D fallback (no WebGL, decided at mount): the chip grid is taller
- * than the board's fixed band on short or narrow screens. Let the stage grow
- * with it so the chips never run under the stories panel / next section. The
- * transient loading fallback keeps the fixed band the canvas mounts into.
+ * Permanent 2D layout — no WebGL from the start (`fallback`) or the 3D board
+ * failed at runtime (`error`, followed by a ScrollTrigger refresh): the chip
+ * grid is taller than the board's fixed band on short or narrow screens. Let
+ * the stage grow with it so the chips never run under the stories panel /
+ * next section. The transient loading fallback keeps the fixed band the
+ * canvas mounts into.
  */
-.skills-section[data-skills-keyboard='fallback'] .skills-section__stage {
+.skills-section[data-skills-keyboard='fallback'] .skills-section__stage,
+.skills-section[data-skills-keyboard='error'] .skills-section__stage {
   height: auto;
   aspect-ratio: auto;
   max-height: none;
