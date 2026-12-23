@@ -1,15 +1,11 @@
+import { hasHardwareWebGL } from '../../../shared/graphics/webglCapability'
+
+/**
+ * Full 3D scenes need GPU-backed WebGL; software-rasterised WebGL (or none)
+ * uses the 2D fallback layouts.
+ */
 export function canUseWebGL(): boolean {
-  if (typeof document === 'undefined') return false
-  try {
-    const canvas = document.createElement('canvas')
-    return Boolean(
-      canvas.getContext('webgl2') ||
-        canvas.getContext('webgl') ||
-        canvas.getContext('experimental-webgl'),
-    )
-  } catch {
-    return false
-  }
+  return hasHardwareWebGL()
 }
 
 export function prefersReducedMotion(): boolean {

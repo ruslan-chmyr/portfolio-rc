@@ -1,5 +1,6 @@
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ABOUT_REVEAL_FRAME_EVENT } from '../../../shared/scene/portfolioScene'
 import {
   resolveSkillsHandoffPhase,
   shouldStartSkillsEntrance,
@@ -98,6 +99,9 @@ export function createSkillsSceneHandoff(
     onRefresh: scheduleSync,
   })
 
+  // The About → Skills reveal glides the stack after scroll stops: re-read then too.
+  window.addEventListener(ABOUT_REVEAL_FRAME_EVENT, scheduleSync)
+
   // Deep links / restored scroll: resolve phase and entrance on mount.
   scheduleSync()
 
@@ -107,6 +111,7 @@ export function createSkillsSceneHandoff(
       if (disposed) return
       disposed = true
       trigger.kill()
+      window.removeEventListener(ABOUT_REVEAL_FRAME_EVENT, scheduleSync)
       if (pendingSyncRaf) cancelAnimationFrame(pendingSyncRaf)
       pendingSyncRaf = 0
       delete section.dataset.skillsHandoff

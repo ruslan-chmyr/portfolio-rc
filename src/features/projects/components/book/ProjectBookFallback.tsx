@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { projectsContent } from '../../../../content'
+import { useBookExpandedView } from '../../hooks/useBookExpandedView'
 import { PROJECT_BOOK_META } from '../../model/projectBookConfig'
 import type { ProjectBookEntry } from '../../model/projectBookData'
 
@@ -17,6 +19,8 @@ export function ProjectBookFallback({
   spreadIndex,
   onSelect,
 }: ProjectBookFallbackProps) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const expandedView = useBookExpandedView(rootRef)
   const active = entries[spreadIndex] ?? entries[0]
   if (!active) {
     return (
@@ -29,16 +33,55 @@ export function ProjectBookFallback({
   const [cover, ...supporting] = active.images
 
   return (
-    <div className="project-book-fallback" aria-label={PROJECT_BOOK_META.coverTitle}>
+    <div
+      ref={rootRef}
+      className="project-book-fallback"
+      aria-label={PROJECT_BOOK_META.coverTitle}
+      data-fullscreen={expandedView.expanded ? 'true' : 'false'}
+      data-expanded-mode={expandedView.mode ?? undefined}
+    >
       <header className="project-book-fallback__header">
         <p className="project-book-fallback__meta">
           {PROJECT_BOOK_META.coverTitle}
           <span aria-hidden> · </span>
           {PROJECT_BOOK_META.coverLabel}
         </p>
-        <p className="project-book-fallback__count" aria-live="polite">
-          {active.number} / {active.total}
-        </p>
+        <div className="project-book-fallback__header-end">
+          <p className="project-book-fallback__count" aria-live="polite">
+            {active.number} / {active.total}
+          </p>
+          <button
+            type="button"
+            className="project-book-fallback__expand"
+            aria-pressed={expandedView.expanded}
+            aria-label={
+              expandedView.expanded
+                ? PROJECT_BOOK_META.fullscreenExitLabel
+                : PROJECT_BOOK_META.fullscreenEnterLabel
+            }
+            title={
+              expandedView.expanded
+                ? PROJECT_BOOK_META.fullscreenExitLabel
+                : PROJECT_BOOK_META.fullscreenEnterLabel
+            }
+            onClick={expandedView.toggle}
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path
+                d={
+                  expandedView.expanded
+                    ? 'M9 9H4.5V4.5M15 9h4.5V4.5M9 15H4.5v4.5M15 15h4.5v4.5'
+                    : 'M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15M15 19.5h4.5V15'
+                }
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
       </header>
 
       <article

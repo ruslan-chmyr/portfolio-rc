@@ -100,6 +100,8 @@ html[data-projects-settled='true'] .projects-section__book-slot {
 .project-book-fallback {
   width: min(100%, 52rem);
   color: #f4f7fb;
+  /* Same face as the rest of the site (no global font is set on body). */
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   padding: clamp(1rem, 3vw, 1.75rem);
   box-sizing: border-box;
 }
@@ -300,5 +302,97 @@ html[data-projects-settled='true'] .projects-section__book-slot {
 @media (prefers-reduced-motion: reduce) {
   .project-book-scene__canvas {
     scroll-behavior: auto;
+  }
+}
+
+/* --- Fullscreen / expanded view ------------------------------------------- */
+
+/*
+ * The book slot passes pointer events only while the scroll scene is
+ * settled; an expanded book is the whole screen and always interactive.
+ */
+.project-book-scene[data-fullscreen='true'],
+.project-book-fallback[data-fullscreen='true'] {
+  pointer-events: auto;
+  /* Inherited from the pin if a scrub fades it while the book is expanded. */
+  visibility: visible;
+}
+
+/* Top-layer expanded view (Popover API) and the last-resort fixed overlay. */
+.project-book-scene[data-expanded-mode='layer'],
+.project-book-scene[data-expanded-mode='inline'],
+.project-book-fallback[data-expanded-mode='layer'],
+.project-book-fallback[data-expanded-mode='inline'] {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.project-book-scene[data-expanded-mode='layer']::backdrop,
+.project-book-fallback[data-expanded-mode='layer']::backdrop {
+  background: #0b1240;
+}
+
+/* 2D fallback expanded: same blue stage as the 3D fullscreen, copy scrolls inside. */
+.project-book-fallback[data-fullscreen='true'] {
+  padding: clamp(1rem, 4vw, 3rem) max(clamp(1rem, 4vw, 3rem), calc((100vw - 64rem) / 2));
+  overflow: auto;
+  background: linear-gradient(148deg, #1a1460 0%, #0b1240 36%, #122a88 62%, #1a4fd4 100%);
+  color: #f4f7fb;
+}
+
+.project-book-fallback__header-end {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.project-book-fallback__header-end .project-book-fallback__count {
+  white-space: nowrap;
+}
+
+.project-book-fallback__expand {
+  flex-shrink: 0;
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -0.5rem 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.project-book-fallback__expand:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.project-book-fallback__expand:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-book-fallback__expand {
+    transition: none;
   }
 }

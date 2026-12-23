@@ -5,6 +5,7 @@ import {
   PROJECTS_CONTINUE_EVENT,
   setProjectsSettled,
 } from '../../../shared/scene/portfolioScene'
+import { isBookExpanded } from './bookFullscreen'
 import {
   PROJECTS_ASSIST,
   isProjectsSceneSettled,
@@ -172,6 +173,8 @@ export function createProjectsScrollAssist(deps: AssistDeps): ProjectsScrollAssi
   }
 
   const evaluate = () => {
+    // The book is fullscreen / expanded: the scene behind stands still.
+    if (isBookExpanded()) return
     if (tween || pointerDown || touchActive || isPortfolioNavSessionActive()) return
     const trigger = deps.getTrigger()
     if (!trigger) return
@@ -250,11 +253,12 @@ export function createProjectsScrollAssist(deps: AssistDeps): ProjectsScrollAssi
   }
 
   const continueToContact = () => {
-    if (disposed || isPortfolioNavSessionActive()) return
+    if (disposed || isPortfolioNavSessionActive() || isBookExpanded()) return
     run('contact')
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (isBookExpanded()) return
     const isSpace = event.key === ' ' || event.key === 'Spacebar'
     if (
       isSpace &&

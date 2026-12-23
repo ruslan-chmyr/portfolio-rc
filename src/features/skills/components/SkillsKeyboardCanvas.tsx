@@ -35,18 +35,25 @@ export type SkillsKeyboardCanvasProps = {
   onClearInspection: () => void
   onFlipSwap: () => void
   onFlipComplete: () => void
+  /** The 3D board crashed after loading; the section shows its 2D layout. */
+  onRuntimeError?: () => void
 }
 
 type ErrorBoundaryState = { hasError: boolean }
 
 class SkillsKeyboardErrorBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode },
+  { fallback: ReactNode; children: ReactNode; onError?: () => void },
   ErrorBoundaryState
 > {
   state: ErrorBoundaryState = { hasError: false }
 
   static getDerivedStateFromError(): ErrorBoundaryState {
     return { hasError: true }
+  }
+
+  componentDidCatch() {
+    // Let the section switch to its permanent 2D layout (data-skills-keyboard="error").
+    this.props.onError?.()
   }
 
   render() {
@@ -203,6 +210,7 @@ export function SkillsKeyboardCanvas({
   onClearInspection,
   onFlipSwap,
   onFlipComplete,
+  onRuntimeError,
 }: SkillsKeyboardCanvasProps) {
   if (!enabled) {
     return (
@@ -217,6 +225,7 @@ export function SkillsKeyboardCanvas({
 
   return (
     <SkillsKeyboardErrorBoundary
+      onError={onRuntimeError}
       fallback={
         <SkillsKeyboardFallback
           activeCategory={displayCategory}

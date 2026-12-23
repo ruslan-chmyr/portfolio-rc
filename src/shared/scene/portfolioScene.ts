@@ -111,6 +111,115 @@ let sharedRefreshRaf = 0
 let sharedRefreshPending = false
 
 /**
+ * True while any element is in native fullscreen. ScrollTrigger ignores
+ * `resize` in this state (its own auto-refresh checks `fullscreenElement`):
+ * the page behind is covered and the viewport is the screen, so measuring
+ * pins now would bake fullscreen geometry into every scene.
+ */
+/**
+ * Fired on window for each frame the About → Skills reveal glides the scene
+ * stack, so geometry observers (Skills handoff) re-read the visual position.
+ */
+export const ABOUT_REVEAL_FRAME_EVENT = 'portfolio-about-reveal-frame'
+
+export function isDocumentFullscreen(doc: Document = document): boolean {
+  const legacy = doc as Document & { webkitFullscreenElement?: Element | null }
+  return Boolean(doc.fullscreenElement ?? legacy.webkitFullscreenElement)
+}
+
+const FULLSCREEN_CHANGE_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'] as const
+let layoutFreezes = 0
+const deferredLayoutTasks = new Set<() => void>()
+let listeningForFullscreenExit = false
+
+/**
+ * Page layout is frozen while native fullscreen is on, or while a component
+ * covers the page with an expanded view (`freezePageLayout`). App-level
+ * refreshes and re-layouts wait: measuring now would use the wrong viewport,
+ * and re-scrubbed scenes behind could hide the expanded element (an
+ * inherited `visibility: hidden` from a faded pin).
+ */
+export function isPageLayoutFrozen(): boolean {
+  return layoutFreezes > 0 || isDocumentFullscreen()
+}
+
+function flushDeferredLayoutTasks(): void {
+  if (isPageLayoutFrozen()) return
+  const tasks = [...deferredLayoutTasks]
+  deferredLayoutTasks.clear()
+  for (const run of tasks) run()
+}
+
+function onFullscreenChange(): void {
+  if (isDocumentFullscreen()) return
+  for (const type of FULLSCREEN_CHANGE_EVENTS) document.removeEventListener(type, onFullscreenChange)
+  listeningForFullscreenExit = false
+  flushDeferredLayoutTasks()
+}
+
+/**
+ * Runs `task` now, or once the page layout is live again (deduplicated by
+ * identity). After fullscreen the browser has restored the window size
+ * before `fullscreenchange`, so the task measures the real page.
+ */
+export function runWhenLayoutLive(task: () => void): void {
+  if (!isPageLayoutFrozen()) {
+    task()
+    return
+  }
+  deferredLayoutTasks.add(task)
+  if (isDocumentFullscreen() && !listeningForFullscreenExit) {
+    listeningForFullscreenExit = true
+    for (const type of FULLSCREEN_CHANGE_EVENTS) document.addEventListener(type, onFullscreenChange)
+  }
+}
+
+/** ScrollTrigger's default auto-refresh triggers (restored after a freeze). */
+const SCROLLTRIGGER_AUTO_REFRESH_EVENTS = 'visibilitychange,DOMContentLoaded,load,resize'
+
+/**
+ * Freeze page layout until the returned release function is called
+ * (idempotent). Also pauses ScrollTrigger's own resize / visibility
+ * auto-refresh: a refresh briefly takes pinned elements out of their
+ * pin-spacer, and removing an element from the document closes an open
+ * popover or fullscreen inside it.
+ */
+export function freezePageLayout(): () => void {
+  if (layoutFreezes === 0) ScrollTrigger.config({ autoRefreshEvents: 'DOMContentLoaded,load' })
+  layoutFreezes += 1
+  const size = `${window.innerWidth}x${window.innerHeight}`
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    layoutFreezes = Math.max(0, layoutFreezes - 1)
+    if (layoutFreezes === 0) {
+      ScrollTrigger.config({ autoRefreshEvents: SCROLLTRIGGER_AUTO_REFRESH_EVENTS })
+      // The window changed while frozen (rotation, resize): measure once now.
+      if (`${window.innerWidth}x${window.innerHeight}` !== size) runWhenLayoutLive(() => ScrollTrigger.refresh())
+    }
+    if (isDocumentFullscreen()) {
+      runWhenLayoutLive(() => {})
+      return
+    }
+    flushDeferredLayoutTasks()
+  }
+}
+
+function flushRefreshWaiters(): void {
+  const batch = refreshWaiters.splice(0, refreshWaiters.length)
+  let shouldRefresh = false
+  for (const waiter of batch) {
+    waiter.state.pending = false
+    waiter.state.raf = 0
+    if (!waiter.isActive()) continue
+    waiter.before?.()
+    shouldRefresh = true
+  }
+  if (shouldRefresh) ScrollTrigger.refresh()
+}
+
+/**
  * Coalesce global ScrollTrigger.refresh() across section controllers into one
  * call per animation frame. Optional `before` runs for active waiters only
  * (e.g. remasure thresholds) and must not call ScrollTrigger.refresh itself.
@@ -132,17 +241,16 @@ export function scheduleScrollTriggerRefresh(
   sharedRefreshPending = true
   sharedRefreshRaf = window.requestAnimationFrame(() => {
     sharedRefreshRaf = 0
-    sharedRefreshPending = false
-    const batch = refreshWaiters.splice(0, refreshWaiters.length)
-    let shouldRefresh = false
-    for (const waiter of batch) {
-      waiter.state.pending = false
-      waiter.state.raf = 0
-      if (!waiter.isActive()) continue
-      waiter.before?.()
-      shouldRefresh = true
+    if (isPageLayoutFrozen()) {
+      // Keep the batch pending; measure once the page is back.
+      runWhenLayoutLive(() => {
+        sharedRefreshPending = false
+        flushRefreshWaiters()
+      })
+      return
     }
-    if (shouldRefresh) ScrollTrigger.refresh()
+    sharedRefreshPending = false
+    flushRefreshWaiters()
   })
   state.raf = sharedRefreshRaf
 }

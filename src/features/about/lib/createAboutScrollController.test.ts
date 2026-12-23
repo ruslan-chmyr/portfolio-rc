@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+function instantTween(target: { progress: number }, vars: { progress: number; onUpdate?: () => void }) {
+  target.progress = vars.progress
+  vars.onUpdate?.()
+  return { kill: () => {} }
+}
+
 vi.mock('gsap', () => {
   const set = vi.fn()
   const timeline = vi.fn(() => {
@@ -21,6 +27,8 @@ vi.mock('gsap', () => {
       registerPlugin: vi.fn(),
       set,
       getProperty: vi.fn(() => 1),
+      // Instant by default (offset math tests); smoothing tests defer it.
+      to: vi.fn(instantTween),
       context,
       timeline,
     },
@@ -52,12 +60,15 @@ import {
   ABOUT_REVEAL_PROGRESS_VAR,
   createAboutScrollController,
 } from './createAboutScrollController'
+import { ABOUT_REVEAL_FRAME_EVENT } from '../../../shared/scene/portfolioScene'
 
 type TriggerVars = {
   end?: string | (() => string)
   start?: number | (() => number)
   onUpdate?: (self: { progress: number }) => void
 }
+
+type GlideVars = { progress: number; duration: number; onUpdate: () => void }
 
 function setViewportHeight(height: number) {
   Object.defineProperty(window, 'innerHeight', {
@@ -243,5 +254,112 @@ describe('createAboutScrollController dispose', () => {
     expect(read()).toBe('0.6000')
     controller.dispose()
     expect(read()).toBe('')
+  })
+
+  describe('About → Skills reveal smoothing (visual only)', () => {
+    beforeEach(() => {
+      vi.mocked(gsap.to).mockImplementation((() => ({ kill: vi.fn() })) as never)
+    })
+    afterEach(() => {
+      vi.mocked(gsap.to).mockImplementation(instantTween as never)
+    })
+
+    const setup = () => {
+      const els = mountAboutDom()
+      const stack = mountSceneStack(els.section)
+      const controller = createAboutScrollController(els)
+      const reveal = vi.mocked(ScrollTrigger.create).mock.calls[0][0] as TriggerVars
+      const read = () => stack.style.getPropertyValue(ABOUT_REVEAL_PROGRESS_VAR)
+      return { controller, reveal, read }
+    }
+    const lastGlide = () => {
+      const call = vi.mocked(gsap.to).mock.calls.at(-1)!
+      return {
+        target: call[0] as { progress: number },
+        vars: call[1] as unknown as GlideVars,
+        tween: vi.mocked(gsap.to).mock.results.at(-1)!.value as { kill: ReturnType<typeof vi.fn> },
+      }
+    }
+
+    it('glides wheel-sized steps inside the reveal and announces each frame', () => {
+      const { controller, reveal, read } = setup()
+      reveal.onUpdate?.({ progress: 0.18 })
+
+      // The step glides from the rendered position (0) instead of jumping.
+      expect(read()).toBe('0.0000')
+      const { target, vars } = lastGlide()
+      expect(target.progress).toBe(0)
+      expect(vars.progress).toBe(0.18)
+      expect(vars.duration).toBeGreaterThanOrEqual(0.15)
+      expect(vars.duration).toBeLessThanOrEqual(0.2)
+
+      const frames = vi.fn()
+      window.addEventListener(ABOUT_REVEAL_FRAME_EVENT, frames)
+      target.progress = 0.1
+      vars.onUpdate()
+      expect(read()).toBe('0.1000')
+      expect(frames).toHaveBeenCalledTimes(1)
+      window.removeEventListener(ABOUT_REVEAL_FRAME_EVENT, frames)
+      controller.dispose()
+    })
+
+    it('glides across the reveal end, landing transform-free once scroll is well past it', () => {
+      const trigger = { progress: 0.8, start: 4000, end: 4500, scroll: vi.fn(() => 4520) }
+      vi.mocked(ScrollTrigger.create).mockReturnValueOnce(trigger as never)
+      setViewportHeight(900)
+      const { controller, reveal, read } = setup()
+      expect(read()).toBe('0.8000')
+
+      // The notch crossing the end glides (no hard step) …
+      reveal.onUpdate?.({ progress: 1 })
+      const { target, vars } = lastGlide()
+      target.progress = 0.9
+      vars.onUpdate()
+      expect(read()).toBe('0.9000')
+
+      // … but a fling far past the reveal lands at once, clearing the transform.
+      trigger.scroll.mockReturnValue(4500 + 900 * 0.3)
+      vars.onUpdate()
+      expect(read()).toBe('')
+      expect(gsap.set).toHaveBeenCalledWith(expect.anything(), { clearProps: 'transform' })
+      controller.dispose()
+    })
+
+    it('applies large jumps and reduced motion immediately', () => {
+      const { controller, reveal, read } = setup()
+      vi.mocked(gsap.to).mockClear()
+      reveal.onUpdate?.({ progress: 0.9 })
+      expect(gsap.to).not.toHaveBeenCalled()
+      expect(read()).toBe('0.9000')
+      controller.dispose()
+
+      document.body.innerHTML = ''
+      vi.mocked(ScrollTrigger.create).mockClear()
+      vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+      const reduced = setup()
+      reduced.reveal.onUpdate?.({ progress: 0.1 })
+      reduced.reveal.onUpdate?.({ progress: 0.25 })
+      expect(gsap.to).not.toHaveBeenCalled()
+      expect(reduced.read()).toBe('0.2500')
+      reduced.controller.dispose()
+    })
+
+    it('stops gliding for ScrollTrigger refresh and on dispose', () => {
+      const { controller, reveal } = setup()
+      reveal.onUpdate?.({ progress: 0.3 })
+      const first = lastGlide()
+      emitScrollTrigger('refreshInit')
+      expect(first.tween.kill).toHaveBeenCalled()
+      // A late frame from the killed glide never writes during refresh.
+      vi.mocked(gsap.set).mockClear()
+      first.vars.onUpdate()
+      expect(gsap.set).not.toHaveBeenCalled()
+      emitScrollTrigger('refresh')
+
+      reveal.onUpdate?.({ progress: 0.45 })
+      const second = lastGlide()
+      controller.dispose()
+      expect(second.tween.kill).toHaveBeenCalled()
+    })
   })
 })

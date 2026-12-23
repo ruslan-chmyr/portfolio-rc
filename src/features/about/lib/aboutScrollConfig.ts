@@ -9,6 +9,21 @@ export const ABOUT_SCROLL = {
    * this shorter distance (see createAboutScrollController).
    */
   revealViewportFactor: 0.6,
+  /**
+   * Visual-only glide (s) of the Skills rise toward the scroll-locked reveal
+   * position, so discrete wheel notches don't step the stack 1.67× per frame.
+   * Trigger positions, pin distances and the transform-free state past the
+   * reveal are untouched (see shouldSnapReveal).
+   */
+  revealSmoothing: 0.18,
+  /** Reveal progress jumps larger than this (flings, navigation) apply at once. */
+  revealSnapDelta: 0.5,
+  /**
+   * A glide that is still running once scroll is this far (viewport heights)
+   * outside the reveal lands at once — long before any later pin (Experience,
+   * ≥ 1 viewport on) can engage under a transformed stack.
+   */
+  revealGlideOvershootViewport: 0.25,
   scrub: 0.9,
   triggerStart: 'top top',
 } as const
@@ -86,6 +101,31 @@ export function aboutPinDistances(viewportHeight: number) {
   const reveal =
     (story / ABOUT_SCROLL.pinViewportFactor) * ABOUT_SCROLL.revealViewportFactor
   return { story, reveal, total: story + reveal }
+}
+
+/**
+ * Whether a reveal progress change applies immediately instead of gliding:
+ * on large jumps (flings, navigation), under reduced motion, and before the
+ * first render.
+ */
+export function shouldSnapReveal(input: {
+  from: number | null
+  to: number
+  reducedMotion: boolean
+}): boolean {
+  if (input.from == null || input.reducedMotion) return true
+  return Math.abs(input.to - input.from) > ABOUT_SCROLL.revealSnapDelta
+}
+
+/** Scroll has left the reveal by more than the glide may trail behind. */
+export function isRevealGlideOvershot(input: {
+  scroll: number
+  start: number
+  end: number
+  viewportHeight: number
+}): boolean {
+  const margin = input.viewportHeight * ABOUT_SCROLL.revealGlideOvershootViewport
+  return input.scroll > input.end + margin || input.scroll < input.start - margin
 }
 
 /**

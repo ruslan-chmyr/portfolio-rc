@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { RoundedBox, Text } from '@react-three/drei'
+import { Text } from '@react-three/drei'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import type { Group, Material, Mesh, Object3D } from 'three'
 import { skillsContent } from '../../../../content'
@@ -10,6 +10,7 @@ import {
 import type { StoryKeyVisual } from '../../lib/storyHighlight'
 import { resolveKeycapLegendMode, useSvgTexture } from '../../lib/useSvgTexture'
 import type { SkillDefinition } from '../../model/skillsConfig'
+import { getRoundedBoxGeometry } from './sharedRoundedBoxGeometry'
 import { getSkillVisual, mixHex } from '../../model/skillVisuals'
 import {
   KEYCAP_HEIGHT,
@@ -223,11 +224,16 @@ export function Keycap({
       </mesh>
 
       <group ref={visualRef}>
-        <RoundedBox
+        <mesh
           ref={disableRaycast}
-          args={[keyDef.worldWidth * 0.92, KEYCAP_HEIGHT, keyDef.worldDepth * 0.9]}
-          radius={keyDef.width >= 2 ? 0.12 : 0.1}
-          smoothness={4}
+          geometry={getRoundedBoxGeometry(
+            keyDef.worldWidth * 0.92,
+            KEYCAP_HEIGHT,
+            keyDef.worldDepth * 0.9,
+            keyDef.width >= 2 ? 0.12 : 0.1,
+          )}
+          // Shared across keycaps — never dispose on unmount.
+          dispose={null}
           castShadow
           receiveShadow
         >
@@ -244,7 +250,7 @@ export function Keycap({
               liveSelected ? 0.35 : storyEmissiveIntensity
             }
           />
-        </RoundedBox>
+        </mesh>
 
         {showIcon && iconTexture ? (
           <mesh
